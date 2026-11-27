@@ -1533,7 +1533,7 @@ NAV.splice(NAV.findIndex(n=>n.id==='leave')+1,0,{id:'timeoffice',ic:'M12 8v4l3 3
 
 function timeofficePage(){
   const tab=TOT.includes(state.totab)?state.totab:'assign';
-  const body={shifts:shiftsTab,assign:assignTab,process:procTab,ot:otTab,hbank:hbankTab,hcal:hcalTab,import:importTab,exc:excTab}[tab]();
+  const body={shifts:shiftsTab,assign:assignTab,process:procTab,ot:otTab,hbank:hbankTab,hcal:hcalTab,import:importTab,exc:excTab,lunch:lunchTab}[tab]();
   const add={shifts:'sh_add',assign:'as_add',hbank:'hb_add',hcal:'hc_add'}[tab];
   const addLbl={shifts:t('to_shifts'),assign:t('to_assign'),hbank:t('to_hbank'),hcal:t('hc_new')}[tab];
   return `<div class="page-h"><div><h1>${t('timeoffice')}</h1><p>${t('timeoffice_sub')}</p></div>${add&&can('timeoffice','A')?`<button class="btn btn-p" data-toadd="${tab}">+ ${t('add')} ${addLbl.toLowerCase()}</button>`:''}</div>
@@ -8371,6 +8371,35 @@ INBOX_SRC.push((id,out)=>{
  if(canManage()&&modOn('timeoffice')){const n=excRows().filter(x=>x.type==='miss').length;if(n)ibAdd(out,{kind:'miss',title:`${n} ${L('missed punch day(s) are counted Absent','पंच छूटी वाले दिन Absent गिने गए')}`,subject:0,page:'timeoffice',tab:'exc'})}});
 rp('att_exc','timeoffice','Punch exceptions','पंच अपवाद','none','M',f=>({cols:[L('Code','कोड'),t('name'),L('Date','तारीख़'),L('What','क्या'),L('In','आना'),L('Out','जाना'),L('Hours','घंटे')],rows:excRows().map(x=>{const e=empById(x.emp);return[e.code,e.name,x.s,EXTYPE[x.type][0],x.r.in||'',x.r.out||'',x.r.hrs||'']})}));
 rp('att_fix','timeoffice','Punch corrections done','किए गए पंच सुधार','none','M',f=>({cols:[L('Ref','संदर्भ'),L('Code','कोड'),t('name'),L('Date','तारीख़'),L('Before','पहले'),L('After','बाद में'),L('Reason','कारण'),L('By','किसने'),L('At','कब')],rows:EXCLOG.map(x=>{const e=empById(x.emp);return[x.ref,e.code,e.name,x.s,x.before,x.after,x.why,x.by,x.at]})}));
+/* ---------- Lunch over stay: day wise and employee wise, from the lunch punches. The limit is the same one KPI-003 uses (SLA.lunch). Information only. ---------- */
+Object.assign(T.en,{to_lunch:'Lunch over stay'});Object.assign(T.hi,{to_lunch:'लंच में देरी'});
+Object.assign(state,{lun:{mk:'',branch:'',dept:'',emp:'',all:false}});
+function lunchData(mk,f){f=f||{};const emps=adBase().filter(e=>(!f.branch||String(e.branch)===String(f.branch))&&(!f.dept||String(e.dept)===String(f.dept)));
+ const pick=emps.filter(e=>!f.emp||String(e.id)===String(f.emp)), rows=[], sum=[];let miss=0;const n=monthDays(mk);
+ pick.forEach(e=>{const m={e,days:0,over:0,extra:0,max:0};for(let d=1;d<=n;d++){const s=mk+'-'+String(d).padStart(2,'0');if(s>TODAY_S)break;const a=ATT[e.id+'|'+s];if(!a)continue;if(a.lunchMiss)miss++;if(!a.lo||!a.li)continue;
+   const took=(toMin(a.li)-toMin(a.lo)+1440)%1440;m.days++;m.max=Math.max(m.max,took);if(took>SLA.lunch){const x=took-SLA.lunch;m.over++;m.extra+=x;rows.push({e,s,lo:a.lo,li:a.li,took,x})}}if(m.over)sum.push(m)});
+ rows.sort((a,b)=>a.s<b.s?1:a.s>b.s?-1:b.x-a.x);sum.sort((a,b)=>b.over-a.over||b.extra-a.extra);
+ return{emps,rows,sum,miss,extra:rows.reduce((q,r)=>q+r.x,0)}}
+const lunchMonths=()=>{const l=[];let [y,m]=curMk().split('-').map(Number);for(let i=0;i<6;i++){l.push(y+'-'+String(m).padStart(2,'0'));m--;if(!m){m=12;y--}}return l};
+const lunchMk=()=>lunchMonths().includes(state.lun.mk)?state.lun.mk:curMk();
+function lunchTab(){const f=state.lun, months=lunchMonths(), mk=lunchMk(), D=lunchData(mk,f), CAP=100, mn=L('min','मिनट');
+ const pill=(x,t)=>`<span class="pill ${x>10?'p-bad':'p-warn'}">${t}</span>`;
+ const sel=(k,first,list)=>`<select class="inp" data-lun="${k}" style="width:auto;min-width:150px"><option value="">${first}</option>${list.map(([v,n])=>`<option value="${v}" ${String(f[k])===String(v)?'selected':''}>${esc(n)}</option>`).join('')}</select>`;
+ const box=(c,l,v)=>`<div class="adc" style="--cc:var(--${c});border-top-color:var(--${c})"><small>${l}</small><b>${v}</b></div>`;
+ const shown=f.all?D.rows:D.rows.slice(0,CAP), none=n=>`<tr><td colspan="${n}" style="text-align:center;color:var(--muted);padding:22px">${L('No lunch over stay found','लंच में देरी नहीं मिली')}</td></tr>`;
+ const name=e=>`<b>${esc(e.name)}</b><small style="display:block;color:var(--muted)">${esc(e.code)}</small>`;
+ return `<p style="color:var(--muted);font-size:13px;margin:6px 0">${L('Lunch longer than','इससे लंबा लंच')} ${SLA.lunch} ${mn} ${L('(SLA master). Lunch is taken from the machine punches. This report is for information: it changes no score or salary.','(SLA मास्टर)। लंच मशीन की पंच से लिया जाता है। यह रिपोर्ट जानकारी के लिए है: इससे कोई स्कोर या सैलरी नहीं बदलती।')}</p>
+ <div class="tools"><select class="inp" data-lun="mk" style="width:auto;min-width:130px">${months.map(m=>`<option value="${m}" ${m===mk?'selected':''}>${mkP(m)}</option>`).join('')}</select>${sel('branch',L('All branches','सभी ब्रांच'),DATA.branches.filter(x=>!x.off).map(x=>[x.id,x.name]))}${sel('dept',L('All departments','सभी विभाग'),DATA.depts.filter(x=>!x.off).map(x=>[x.id,x.name]))}${sel('emp',L('All employees','सभी कर्मचारी'),D.emps.filter(e=>e.active!==false).map(e=>[e.id,e.code+' · '+e.name]))}<button class="btn btn-o btn-s" data-lunx>Excel</button></div>
+ <div class="adg" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${box('bad',L('Over stay cases','देरी के मामले'),D.rows.length)}${box('teal',t('employees'),D.sum.length)}${box('warn',L('Extra minutes','ज़्यादा मिनट'),D.extra)}${box('gold',L('Lunch punch missing (days)','लंच पंच छूटी (दिन)'),D.miss)}</div>
+ <div class="card tw" style="margin-bottom:16px"><h3 style="padding:18px 18px 0">${L('Day wise','दिन के हिसाब से')}</h3><table class="tbl"><thead><tr><th>${L('Date','तारीख़')}</th><th>${t('employees')}</th><th>${L('Lunch out','लंच पर गए')}</th><th>${L('Lunch in','लंच से लौटे')}</th><th>${L('Lunch taken','लंच का समय')}</th><th>${L('Over stay','देरी')}</th></tr></thead><tbody>${shown.map(r=>`<tr><td>${fmtS(r.s)}</td><td>${name(r.e)}</td><td>${r.lo}</td><td>${r.li}</td><td>${r.took} ${mn}</td><td>${pill(r.x,'+'+r.x+' '+mn)}</td></tr>`).join('')||none(6)}</tbody></table>${D.rows.length>shown.length?`<div style="padding:12px 18px"><button class="btn btn-o btn-s" data-lunall>${L('Show all','सभी दिखाएँ')} (${D.rows.length})</button></div>`:''}</div>
+ <div class="card tw"><h3 style="padding:18px 18px 0">${L('Employee wise','कर्मचारी के हिसाब से')} · ${mkP(mk)}</h3><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${L('Lunch days','लंच वाले दिन')}</th><th>${L('Over stay days','देरी वाले दिन')}</th><th>${L('Total extra','कुल ज़्यादा समय')}</th><th>${L('Longest lunch','सबसे लंबा लंच')}</th></tr></thead><tbody>${D.sum.map(m=>`<tr><td>${name(m.e)}</td><td>${m.days}</td><td><b>${m.over}</b></td><td>${m.extra} ${mn}</td><td>${m.max} ${mn}</td></tr>`).join('')||none(5)}</tbody></table></div>`}
+function lunchXlsx(){const mk=lunchMk(), D=lunchData(mk,state.lun);
+ chlnXlsx(`Lunch-over-stay-${mk}.xlsx`,'xlsx',[['Date','Code','Name','Lunch out','Lunch in','Lunch taken (min)','Over stay (min)'],...D.rows.map(r=>[r.s,r.e.code,r.e.name,r.lo,r.li,r.took,r.x]),[],['Employee wise'],['Code','Name','Lunch days','Over stay days','Total extra (min)','Longest lunch (min)'],...D.sum.map(m=>[m.e.code,m.e.name,m.days,m.over,m.extra,m.max])],[12,10,26,16,16,16,16])}
+rp('att_lunch','timeoffice','Lunch over stay (this month)','लंच में देरी (इस महीने)','none','M',f=>({cols:[L('Date','तारीख़'),L('Code','कोड'),t('name'),L('Lunch out','लंच पर गए'),L('Lunch in','लंच से लौटे'),L('Lunch taken (min)','लंच (मिनट)'),L('Over stay (min)','देरी (मिनट)')],rows:lunchData(curMk()).rows.map(r=>[r.s,r.e.code,r.e.name,r.lo,r.li,r.took,r.x])}));
+{const _bl=bindExtra;bindExtra=function(){_bl();const m=$('#main');if(!m)return;
+ m.querySelectorAll('[data-lun]').forEach(s=>s.onchange=()=>{const k=s.dataset.lun;state.lun[k]=s.value;if(k==='branch'||k==='dept')state.lun.emp='';state.lun.all=false;render()});
+ m.querySelectorAll('[data-lunall]').forEach(b=>b.onclick=()=>{state.lun.all=true;render()});
+ m.querySelectorAll('[data-lunx]').forEach(b=>b.onclick=lunchXlsx)}}
 /* two KPIs from the same data */
 {const b=KPI.find(x=>x.id==='KPI-002'), cat=b?b.cat:'Admin & HR Operations', days=(e,p,f)=>{let n=0,w=0;for(let d=KSD();d<=TODAY_D;d++){if(!inM(ds(d),p))continue;const r=dayRec(e.id,d);if(['P','L','HD'].includes(r.st))w++;if(f(r))n++}return{n,w}};
  KPI.push({id:'KPI-389',name:'Early Going Days',cat,level:'Data',max:10,freq:'Monthly',method:'Auto',rule:'Time Office — Days in the month on which the person left earlier than the shift end by more than the minutes in SLA-043. Score falls to zero at the number of days in SLA-043. A month with no working day is not counted.',active:true});
@@ -12575,7 +12604,7 @@ Object.assign(T.en,{to_atv:'Attendance check'});Object.assign(T.hi,{to_atv:'ह�
 RIGHTS.manager.timeoffice=['V'];
 const _tp79=timeofficePage;
 /* the order of the Time Office tabs follows the work of the month */
-TOT.splice(0,TOT.length,'assign','atv','exc','process','ot');
+TOT.splice(0,TOT.length,'assign','atv','exc','lunch','process','ot');
 timeofficePage=function(){const full=can('timeoffice','E');
  if(full&&state.totab!=='atv')return _tp79();
  const tabs=full?[...TOT]:asgMgr()?['assign','atv']:['atv'], tab=full?'atv':(tabs.includes(state.totab)?state.totab:'atv');
