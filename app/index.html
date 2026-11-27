@@ -2411,9 +2411,9 @@ function pmCounsel(){
   <div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('ct_reason')}</th><th>${t('ct_mgr')}</th><th>${t('ct_due')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
    vis.map(c=>{const m=ctMgr(c), od=c.status==='Open'&&c.due<TODAY_S, mine=m===me();
     return `<tr><td><b>${nmE(c.emp)}</b></td><td>${c.reasons.map(r=>`<span class="pill p-warn" style="margin-right:4px">${t('ct_'+r)}</span>`).join('')}</td>
-    <td>${m?nmE(m):canManage()?`<select class="inp" data-ctasg="${c.emp}|${c.p}"><option value="">${t('ct_asg')}</option>${DATA.emps.filter(x=>x.active&&x.id!==c.emp).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`:`<span class="pill p-warn">${t('ev_na')}</span>`}</td>
+    <td>${m?nmE(m):canManage()?`<select class="inp" data-ctasg="${ctKey(c)}"><option value="">${t('ct_asg')}</option>${DATA.emps.filter(x=>x.active&&x.id!==c.emp).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`:`<span class="pill p-warn">${t('ev_na')}</span>`}</td>
     <td>${fmtY(c.due)}</td><td><span class="pill ${c.status==='Completed'?'p-ok':od?'p-bad':'p-warn'}">${t(c.status==='Completed'?'ct_done':od?'ct_overdue':'ct_open')}</span></td>
-    <td style="text-align:right;white-space:nowrap">${c.status==='Open'&&mine?`<button class="btn btn-p btn-s" data-ctdo="${c.emp}|${c.p}">${t('ct_complete')}</button>`:''}${c.done?`<button class="btn btn-o btn-s" data-ctview="${c.emp}|${c.p}">${t('ct_view')}</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">${t('ct_none')}</td></tr>`}</tbody></table></div>`;
+    <td style="text-align:right;white-space:nowrap">${c.status==='Open'&&mine?`<button class="btn btn-p btn-s" data-ctdo="${ctKey(c)}">${t('ct_complete')}</button>`:''}${c.done?`<button class="btn btn-o btn-s" data-ctview="${ctKey(c)}">${t('ct_view')}</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">${t('ct_none')}</td></tr>`}</tbody></table></div>`;
 }
 function ctRulesModal(){
   openModal(`<h3>${t('ct_rules')}</h3><p style="color:var(--muted);font-size:13px">${t('ct_rules_note')}</p>
@@ -14403,7 +14403,7 @@ const ctFupOpen=c=>ctFupsOf(c).find(f=>!f.done)||null;
 KINDL.cnsfu=['Counselling','काउंसलिंग'];IBK.Perf+=' cnsfu';IBKM.cnsfu='Perf';
 /* from the follow-up date the manager who did the counselling finds it in the Inbox */
 INBOX_SRC.push((id,out)=>{Object.values(CT).forEach(c=>{if(c.status!=='Completed'||!c.done||+c.done.by!==id)return;const f=ctFupOpen(c);if(!f||f.due>TODAY_S)return;
-  ibAdd(out,{kind:'cnsfu',title:`${L('Follow up after counselling','काउंसलिंग के बाद फ़ॉलो-अप')}: ${nm_(c.emp)}`,subject:c.emp,page:'pms',tab:'counsel',due:f.due,ref:c.emp+'|'+c.p})})});
+  ibAdd(out,{kind:'cnsfu',title:`${L('Follow up after counselling','काउंसलिंग के बाद फ़ॉलो-अप')}: ${nm_(c.emp)}`,subject:c.emp,page:'pms',tab:'counsel',due:f.due,ref:ctKey(c)})})});
 {const _ibc=ibClass;ibClass=function(r){if(r.kind==='cnsfu')return{g:'do',v:['Follow up','फ़ॉलो-अप करें'],b:['Open and record','खोलकर दर्ज करें']};return _ibc(r)}}
 const ctResL=r=>({better:L('Improved','सुधार हुआ'),same:L('No change','कोई बदलाव नहीं'),worse:L('Not improved','सुधार नहीं हुआ')})[r]||'';
 function ctFuModal(key){
@@ -14947,6 +14947,121 @@ function tileTint(){const m=document.querySelector('#main');if(!m||state.page===
     if(kids.length>=2&&kids.length>=p.children.length/2){const all=[...p.children].filter(x=>x.classList.contains('card')&&x.textContent.length<130&&x.getBoundingClientRect().height<150&&!/(^| )(kpi|empty)( |$)|pc-/.test(x.className)&&!x.querySelector('table,input,select,textarea,button,canvas'));all.forEach((x,i)=>x.classList.add('tl','t'+(i%4)))}})}
 {const _rsb=render;render=function(){const r=_rsb.apply(this,arguments);try{sbEnhance()}catch(e){console.warn('sidebar look',e)}try{tileTint()}catch(e){}return r}}
 
+/* ================= Sales counselling: a weekly check of the personal sales target, and one fixed form for the manager =================
+   Check days: the 8th, 15th, 22nd and the 1st of the next month. The total sale till the end of the week is compared with what was due by then.
+   Only for people with an approved personal sales target. No case when the sales data of that day is not imported. */
+const CSACK={};
+const csR=(k,d)=>CRULE[k]==null?d:+CRULE[k];
+const csOn=()=>csR('sales',1)>0;
+const ctKey=c=>c.p&&c.wk?`${c.emp}|${c.p}|${c.wk}`:`${c.emp}|${c.p}`;
+const csInr=n=>'₹'+Math.round(n||0).toLocaleString('en-IN');
+const csRec=(emp,from,to)=>SALEH.filter(x=>x.k==='emp'&&+x.key===+emp&&x.date>=from&&x.date<=to&&x.sale!=null).sort((a,b)=>a.date<b.date?-1:1);
+const csPrevMk=mk=>{const y=+mk.slice(0,4), m=+mk.slice(5,7)-1;return m?y+'-'+pad(m):(y-1)+'-12'};
+/* attendance of the week: days present, and days of leave */
+function csWeekAtt(emp,mk,from,to){try{return withMonth(mk,()=>{let pr=0,lv=0,ab=0;for(let d=from;d<=to;d++){const s=(dayRec(emp,d)||{}).st;if(['P','L','H','WOP'].includes(s))pr++;else if(s==='A')ab++;else if(s&&!['W','HD','N'].includes(s))lv++}return{pr,lv,ab}})}catch(e){return{pr:0,lv:0,ab:0}}}
+let _csBusy=false;
+function csSync(){
+  if(_csBusy||!csOn()||(window.LIVE&&LIVE.asOf))return;_csBusy=true;
+  try{const pct=csR('salesPct',100)||100;
+  [curMk(),csPrevMk(curMk())].forEach(mk=>{const label=mkP(mk), md=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate();
+    [7,14,21,md].forEach((cp,i)=>{const end=mk+'-'+pad(cp), check=addD(end,1);if(TODAY_S<check||TODAY_S>addD(check,7))return;
+      SRC.tgt_emp.filter(x=>x.month===label&&x.status==='Approved'&&+x.amount>0).forEach(tg=>{const e=empById(tg.emp);if(!e||!e.id||!e.active||!(canManage()||+e.mgr===me()))return;
+        const id=`${e.id}|${mk}|W${i+1}`;if(Object.values(CT).some(c=>c.sales&&c.sales.id===id))return;
+        const from=e.doj&&e.doj.slice(0,7)===mk?+e.doj.slice(8,10):1;if((e.doj&&e.doj>end)||from>cp)return;
+        const due=Math.round(+tg.amount*(cp-from+1)/md), rec=csRec(e.id,end,addD(end,3))[0];if(!rec)return;
+        if(rec.sale>=due*pct/100)return;
+        const wFrom=Math.max(from,[1,8,15,22][i]), att=csWeekAtt(e.id,mk,wFrom,cp);if(!att.pr&&att.lv)return;
+        const wk='S'+mk.slice(5,7)+'W'+(i+1);
+        CT[`${e.id}|${CUR_P}|${wk}`]={emp:e.id,p:CUR_P,wk,reasons:['sales'],status:'Open',created:TODAY_S,due:addD(TODAY_S,csR('salesDays',2)),done:null,asg:0,
+          sales:{id,mk,week:i+1,uptoDay:cp,md,target:+tg.amount,due,ach:rec.sale,asOf:rec.date,bills:rec.bills||0,pr:att.pr,ab:att.ab,lv:att.lv,wdays:cp-wFrom+1}}})})})
+  }catch(e){console.warn('sales counselling',e)}finally{_csBusy=false}}
+{const _s=ctSync;ctSync=function(){_s.apply(this,arguments);csSync()}}
+/* while the weekly sales check is on, the old "sales bottom group" reason is not used (one person, one sales case) */
+{const _r=ctReasons;ctReasons=function(e,p){const r=_r(e,p);return csOn()?r.filter(x=>x!=='bottom'):r}}
+{const _s2=ctSync;ctSync=function(){_s2.apply(this,arguments);if(csOn())Object.values(CT).forEach(c=>{if(!c.wk&&c.status!=='Completed'&&c.reasons.includes('bottom')){c.reasons=c.reasons.filter(x=>x!=='bottom');if(!c.reasons.length)c.status='Not Required'}})}}
+Object.assign(T.en,{ct_sales:'Sales behind target'});Object.assign(T.hi,{ct_sales:'सेल टारगेट से पीछे'});
+const CS_WHY=[['foot','Fewer customers came','ग्राहक कम आए'],['stock','Wanted stock was not there','पसंद का स्टॉक नहीं था'],['rate','Customer found the rate high','ग्राहक को रेट ज़्यादा लगा'],['convince','Difficulty in convincing the customer','ग्राहक को मनाने में दिक्कत'],['know','Less product knowledge','प्रोडक्ट की जानकारी कम'],['leave','Leave / health','छुट्टी / तबीयत'],['other_work','Put on other work','दूसरे काम में लगाया गया'],['other','Any other reason','कोई और कारण']];
+const CS_ACT=[['attend','Attend every customer','हर ग्राहक को attend करना'],['options','Show two more options','2 और विकल्प दिखाना'],['addon','Sell a matching item','साथ का item बेचना'],['call','Call old customers','पुराने ग्राहक को call करना'],['newstock','Show new stock first','नया स्टॉक पहले दिखाना']];
+const CS_HELP=[['train','Product training','प्रोडक्ट ट्रेनिंग'],['practice','Selling practice','सेलिंग अभ्यास'],['stockhelp','Help with stock','स्टॉक की मदद'],['tl','Support of the TL','TL का साथ'],['none','No help needed','मदद नहीं चाहिए']];
+const CS_RATE=[['talk','Talking with customers','ग्राहक से बात'],['know','Product knowledge','प्रोडक्ट जानकारी'],['effort','Effort / interest','मेहनत / रुचि'],['groom','Grooming','Grooming']];
+const CS_TIPS=[['Attend every customer with attention.','हर ग्राहक को ध्यान से attend करें।'],['When the customer does not like it, show at least two more options.','पसंद न आने पर कम से कम दो और विकल्प दिखाएँ।'],['Tell your sale to the TL / Floor Manager every day.','हर दिन अपनी सेल TL / Floor Manager को बताएँ।']];
+const csNames=(list,keys)=>(keys||[]).map(k=>{const x=list.find(y=>y[0]===k);return x?L(x[1],x[2]):k}).join(', ');
+/* the promise of two days, checked by itself from the imported sales */
+function csPromise(c){const d=c.done, f=d&&d.form;if(!f||!f.yes||!f.amount)return null;
+  const m0=d.date.slice(0,7)+'-01', base=csRec(c.emp,m0,d.date).pop(), end=addD(d.date,2);if(!base||end.slice(0,7)!==d.date.slice(0,7))return null;
+  const r=csRec(c.emp,end,addD(end,3)).filter(x=>x.date.slice(0,7)===d.date.slice(0,7))[0];if(!r)return null;const got=r.sale-base.sale;return{got,ok:got>=f.amount}}
+const csPromL=c=>{const f=c.done&&c.done.form;if(!f)return '';if(!f.yes)return L('No commitment given','Commitment नहीं दिया');const r=csPromise(c);return `${L('Promise','वादा')} ${csInr(f.amount)} · ${r?`${L('done','हुआ')} ${csInr(r.got)} · ${r.ok?L('Kept','पूरा हुआ'):L('Not kept','पूरा नहीं हुआ')}`:L('result comes with the sales data of 2 days','नतीजा 2 दिन का sales data आने पर')}`};
+const csTile=(bg,bd,tx,l,v,s)=>`<div style="background:${bg};border:1px solid ${bd};color:${tx};border-radius:10px;padding:8px 10px;font-size:12px">${l}<b style="display:block;font-size:19px">${v}</b>${s||''}</div>`;
+const csChips=(name,list,type)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0">${list.map(x=>`<label class="cschip"><input type="${type||'checkbox'}" name="${name}" value="${x[0]}"><span>${L(x[1],x[2])}</span></label>`).join('')}</div>`;
+{const st=document.createElement('style');st.textContent='.cschip{margin:0;font-weight:400;cursor:pointer}.cschip input{position:absolute;opacity:0;width:1px;height:1px}.cschip span{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:6px 13px;font-size:13px;background:var(--card)}.cschip input:checked+span{background:#E1F5EE;border-color:#0F6E56;color:#085041;font-weight:600}.cschip input:focus-visible+span{outline:2px solid #0F6E56}.csq{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px}.csq>b{display:block;margin-bottom:4px}';document.head.appendChild(st)}
+function csFormModal(key){
+  const c=CT[key], s=c.sales, latest=csRec(c.emp,s.mk+'-01',s.mk+'-31').pop(), now=latest?latest.sale:s.ach, sameMonth=s.mk===curMk();
+  const left=sameMonth?Math.max(1,s.md-TODAY_D+1):0, need=sameMonth?Math.max(0,s.target-now)/left:0, sug=Math.round(need*2);
+  const prev=Object.values(CT).filter(x=>x.emp===c.emp&&x.sales&&x!==c&&x.done&&x.done.form).sort((a,b)=>a.done.date<b.done.date?1:-1)[0];
+  const emps=DATA.emps.filter(x=>x.active&&x.id!==c.emp);
+  const q=(h,body)=>`<div class="csq"><b>${h}</b>${body}</div>`;
+  const bg0=openModal(`<h3 style="margin-top:0">${L('Sales Counselling Form','सेल्स काउंसलिंग फ़ॉर्म')} · ${nmE(c.emp)} · ${L('Week','हफ़्ता')} ${s.week} (${mkP(s.mk)})</h3>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px">${csTile('#E6F1FB','#B5D4F4','#0C447C',L('Target of the month','महीने का टारगेट'),csInr(s.target))}${csTile('#E1F5EE','#9FE1CB','#085041',L('Sale till day '+s.uptoDay,s.uptoDay+' तारीख़ तक सेल'),csInr(s.ach),(s.ach/s.target*100).toFixed(1)+'%')}${csTile('#FCEBEB','#F7C1C1','#791F1F',L('Behind','पीछे'),csInr(s.due-s.ach),L('was due ','होना था ')+csInr(s.due))}${sameMonth?csTile('#FAEEDA','#FAC775','#633806',L('Needed per day now','अब रोज़ चाहिए'),csInr(need),left+' '+L('days left','दिन बाकी')):''}</div>
+   <p style="font-size:12.5px;color:var(--muted);margin:8px 0 0">${L('Present this week','इस हफ़्ते हाज़िर')} ${s.pr}/${s.wdays} · ${L('absent','गैरहाज़िर')} ${s.ab} · ${L('leave','छुट्टी')} ${s.lv}${s.bills?` · bills ${s.bills} · ${L('average bill','औसत bill')} ${csInr(s.ach/s.bills)}`:''}${prev?`<br>${L('Last counselling','पिछली काउंसलिंग')}: ${esc(csPromL(prev))}`:''}</p>
+   ${q(L('1. Why is the sale low? * (up to 2)','1. सेल कम आने का कारण? * (ज़्यादा से ज़्यादा 2)'),`${csChips('why',CS_WHY)}<div data-csstock style="display:none"><label>${L('Which item / size / rate was not there? *','कौन-सा item / size / रेट नहीं था? *')}</label><input class="inp" name="stock" maxlength="200"></div><label>${L('What the employee said *','कर्मचारी ने क्या बताया *')}</label><textarea class="inp" name="said" rows="2" maxlength="600"></textarea>`)}
+   ${q(L('2. What will you do to raise the sale? *','2. सेल बढ़ाने के लिए आप क्या करेंगे? *'),`${csChips('act',CS_ACT)}<label>${L('Answer of the employee *','कर्मचारी का जवाब *')}</label><textarea class="inp" name="answer" rows="2" maxlength="600"></textarea>`)}
+   ${q(L('3. What help do you need? *','3. आपको कौन-सी मदद चाहिए? *'),`${csChips('help',CS_HELP)}<div class="fgrid" data-cshelp style="display:none"><div><label>${L('Who will give the help *','मदद कौन देगा *')}</label><select class="inp" name="helper"><option value="">—</option>${emps.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></div><div><label>${L('By which date *','किस तारीख़ तक *')}</label><input class="inp" type="date" name="helpBy" min="${TODAY_S}"></div></div>`)}
+   ${q(L('4. Opinion of the manager * (not shown to the employee)','4. मैनेजर की राय * (कर्मचारी को नहीं दिखेगी)'),`<div class="fgrid">${CS_RATE.map(r=>`<div><label>${L(r[1],r[2])} (1–5)</label><select class="inp" name="rate_${r[0]}"><option value="">—</option>${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></div>`).join('')}</div><label>${L('The real reason as you see it','असली कारण आपकी नज़र में')}</label><textarea class="inp" name="opinion" rows="2" maxlength="600"></textarea>`)}
+   <div class="csq" style="background:#FAEEDA;border-color:#EF9F27;color:#412402"><b>${L('Instructions: look after your sale','निर्देश: अपनी सेल पर ध्यान दें')}</b><ul style="margin:0;padding-left:18px">${CS_TIPS.map(x=>`<li>${L(x[0],x[1])}</li>`).join('')}</ul></div>
+   ${q('5. Commitment *',`<div style="font-size:13px;color:var(--muted)">${L('Will you look after your sale?','क्या आप अपनी सेल पर ध्यान देंगे?')}</div>${csChips('yes',[['y','Yes, I will','हाँ, ध्यान दूँगा / दूँगी'],['n','No','नहीं']],'radio')}<div data-csamt style="display:none"><label>${L('Sale in the next 2 days (₹) *','आने वाले 2 दिन में कितनी सेल करेंगे? (₹) *')}${sug?` · ${L('suggested at least','सुझाव: कम से कम')} ${csInr(sug)}`:''}</label><input class="inp" type="number" min="1" name="amount"></div><label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin-top:8px"><input type="checkbox" name="read"> ${L('This commitment was read out to the employee and they accepted it. *','यह commitment कर्मचारी के सामने पढ़कर सुनाया गया और उन्होंने माना। *')}</label><div style="font-size:13px;margin-top:6px">Floor Manager: <b>${nmE(me())}</b></div>`)}
+   <div id="cse" role="alert" style="color:var(--bad);font-size:13px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Submit counselling','काउंसलिंग Submit करें')}</button></div>`,
+  (f,close,bg)=>{const fd=new FormData(f), v=Object.fromEntries(fd), why=fd.getAll('why'), act=fd.getAll('act'), help=fd.getAll('help'), tx=x=>(x||'').trim(), er=m=>{bg.querySelector('#cse').textContent=m};
+    if(!why.length||why.length>2)return er(L('Question 1: choose 1 or 2 reasons.','सवाल 1: 1 या 2 कारण चुनें।'));
+    if(why.includes('stock')&&!tx(v.stock))return er(L('Write which item was not in stock.','लिखें कि कौन-सा item स्टॉक में नहीं था।'));
+    if(!tx(v.said))return er(L('Question 1: write what the employee said.','सवाल 1: कर्मचारी ने क्या बताया, लिखें।'));
+    if(!act.length||!tx(v.answer))return er(L('Question 2: choose a step and write the answer.','सवाल 2: कदम चुनें और जवाब लिखें।'));
+    if(!help.length)return er(L('Question 3: choose the help.','सवाल 3: मदद चुनें।'));
+    const needHelp=!help.includes('none');
+    if(!needHelp&&help.length>1)return er(L('Question 3: "No help needed" cannot be chosen with other help.','सवाल 3: "मदद नहीं चाहिए" के साथ दूसरी मदद न चुनें।'));
+    if(needHelp&&(!v.helper||!v.helpBy))return er(L('Question 3: choose who will help and by which date.','सवाल 3: मदद कौन देगा और कब तक, चुनें।'));
+    if(CS_RATE.some(r=>!v['rate_'+r[0]]))return er(L('Question 4: give all four ratings.','सवाल 4: चारों रेटिंग दें।'));
+    if(!v.yes)return er(L('Commitment: choose Yes or No.','Commitment: हाँ या नहीं चुनें।'));
+    if(v.yes==='y'&&!(+v.amount>0))return er(L('Write the sale promised for 2 days.','2 दिन की सेल लिखें।'));
+    if(!v.read)return er(L('Tick that the commitment was read out.','पढ़कर सुनाने वाला बॉक्स टिक करें।'));
+    const form={why,stock:why.includes('stock')?tx(v.stock):'',said:tx(v.said),act,answer:tx(v.answer),help,helper:needHelp?+v.helper:0,helpBy:needHelp?v.helpBy:'',rate:Object.fromEntries(CS_RATE.map(r=>[r[0],+v['rate_'+r[0]]])),opinion:tx(v.opinion),yes:v.yes==='y',amount:v.yes==='y'?Math.round(+v.amount):0,needAtSave:Math.round(need)};
+    const disc=`${csNames(CS_WHY,why)}${form.stock?' ('+form.stock+')':''}. ${form.said}`, plan=`${csNames(CS_ACT,act)}. ${form.answer} ${L('Help','मदद')}: ${csNames(CS_HELP,help)}. ${form.yes?L('Sale in 2 days: ','2 दिन में सेल: ')+csInr(form.amount):L('No commitment given','Commitment नहीं दिया')}`;
+    c.done={date:TODAY_S,disc,plan,fu:addD(TODAY_S,2),by:me(),form};c.status='Completed';
+    issueLetter('Counselling Letter',c.emp,me(),'Sales counselling',`${disc}\n\n${t('ct_plan')}: ${plan}\n${t('ct_follow')}: ${fmtY(c.done.fu)}`,TODAY_S);
+    audit('Counselling','Sales counselling',empById(c.emp).name,s.id);close();toast(t('ct_letter'));render()});
+  const bg=bg0||document.querySelector('.modal-bg');if(!bg)return;const m=bg.querySelector('.modal');if(m)m.style.maxWidth='760px';
+  bg.addEventListener('change',()=>{const has=(n,v)=>!!bg.querySelector(`[name=${n}][value="${v}"]:checked`), show=(s,on)=>{const x=bg.querySelector(s);if(x)x.style.display=on?'':'none'};
+    show('[data-csstock]',has('why','stock'));show('[data-cshelp]',[...bg.querySelectorAll('[name=help]:checked')].some(x=>x.value!=='none'));show('[data-csamt]',has('yes','y'))})}
+{const _d=ctDoModal;ctDoModal=function(key){return CT[key]&&CT[key].sales?csFormModal(key):_d.apply(this,arguments)}}
+/* the full record of a sales counselling; mgr=false hides the opinion of the manager */
+function csDetail(c,mgr){const f=c.done&&c.done.form, s=c.sales;if(!f)return '';const row=(l,v)=>v?`<tr><td style="color:var(--muted);width:38%;vertical-align:top">${l}</td><td>${esc(String(v))}</td></tr>`:'';
+  return `<table class="tbl" style="font-size:13px"><tbody>${row(L('Week','हफ़्ता'),`${s.week} · ${mkP(s.mk)}`)}${row(L('Target / due / done','टारगेट / होना था / हुआ'),`${csInr(s.target)} / ${csInr(s.due)} / ${csInr(s.ach)}`)}${row(L('Reason','कारण'),csNames(CS_WHY,f.why))}${row(L('Stock not there','जो स्टॉक नहीं था'),f.stock)}${row(L('Employee said','कर्मचारी ने बताया'),f.said)}${row(L('Steps','कदम'),csNames(CS_ACT,f.act))}${row(L('Answer','जवाब'),f.answer)}${row(L('Help','मदद'),csNames(CS_HELP,f.help)+(f.helper?` · ${shNm(f.helper)} · ${fmtS(f.helpBy)}`:''))}${row(L('Commitment','Commitment'),csPromL(c))}${mgr?row(L('Ratings','रेटिंग'),CS_RATE.map(r=>`${L(r[1],r[2])} ${f.rate[r[0]]}/5`).join(' · '))+row(L('Opinion of the manager','मैनेजर की राय'),f.opinion):''}</tbody></table>`}
+/* Counselling tab: help to be given, and what the reasons of the month say */
+function csExtra(){const mine=Object.entries(CT).filter(([k,c])=>c.done&&c.done.form&&c.done.form.helper&&(canManage()||c.done.form.helper===me()));
+  const open=mine.filter(([k])=>!CSACK[k+'#help']);let h='';
+  if(open.length)h+=`<div class="card tw" style="margin-top:14px"><h3 style="padding:14px 16px 0">${L('Help to be given','जो मदद देनी है')}</h3><table class="tbl"><tbody>${open.map(([k,c])=>{const f=c.done.form;return `<tr><td><b>${nmE(c.emp)}</b></td><td>${esc(csNames(CS_HELP,f.help))}</td><td>${nmE(f.helper)}</td><td>${fmtS(f.helpBy)}</td><td style="text-align:right">${f.helper===me()||canManage()?`<button class="btn btn-p btn-s" data-cshelpdone="${k}">${L('Help given','मदद दे दी')}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+  const done=Object.values(CT).filter(c=>c.p===CUR_P&&c.done&&c.done.form&&(canManage()||ctMgr(c)===me()));
+  if(done.length){const cnt=CS_WHY.map(w=>[w,done.filter(c=>c.done.form.why.includes(w[0])).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]), res=done.map(csPromise).filter(Boolean);
+    h+=`<div class="card" style="margin-top:14px"><h3>${L('Why sales were low this month','इस महीने सेल कम क्यों रही')} (${done.length} ${L('counsellings','काउंसलिंग')})</h3>${cnt.map(([w,n])=>`<div style="display:flex;gap:10px;align-items:center;font-size:13px;margin:5px 0"><span style="width:230px">${L(w[1],w[2])}</span><span style="flex:1;height:8px;background:var(--line);border-radius:5px"><i style="display:block;height:100%;width:${Math.round(n/done.length*100)}%;background:var(--teal);border-radius:5px"></i></span><b>${n}</b></div>`).join('')}<p style="font-size:13px;color:var(--muted);margin-top:8px">${L('Promises checked','जाँचे गए वादे')}: ${res.length} · ${L('kept','पूरे हुए')} ${res.filter(r=>r.ok).length}</p></div>`}
+  return h}
+{const _pc=pmCounsel;pmCounsel=function(){return _pc.apply(this,arguments)+csExtra()}}
+/* Inbox: help to give, a refused commitment for HR, and "please read" for the employee */
+KINDL.cnshelp=['Counselling','काउंसलिंग'];KINDL.cnsno=['Counselling','काउंसलिंग'];KINDL.cnsack=['Counselling','काउंसलिंग'];IBK.Perf+=' cnshelp cnsno cnsack';IBKM.cnshelp='Perf';IBKM.cnsno='Perf';IBKM.cnsack='Perf';
+INBOX_SRC.push((id,out)=>{csSync();Object.entries(CT).forEach(([k,c])=>{const f=c.done&&c.done.form;if(!f)return;
+  if(f.helper===id&&!CSACK[k+'#help'])ibAdd(out,{kind:'cnshelp',title:`${L('Give help after counselling','काउंसलिंग के बाद मदद दें')}: ${nm_(c.emp)} · ${csNames(CS_HELP,f.help)}`,subject:c.emp,page:'pms',tab:'counsel',due:f.helpBy,ref:'h'+k});
+  if(!f.yes&&id===MYEMP.hr&&!CSACK[k+'#hr'])ibAdd(out,{kind:'cnsno',title:`${L('No commitment in sales counselling','सेल्स काउंसलिंग में commitment नहीं दिया')}: ${nm_(c.emp)}`,subject:c.emp,page:'pms',tab:'counsel',due:addD(c.done.date,2),ref:'n'+k});
+  if(c.emp===id&&!CSACK[k+'#ack'])ibAdd(out,{kind:'cnsack',title:L('Read your sales counselling','अपनी सेल्स काउंसलिंग पढ़ें'),subject:c.emp,page:'profile',due:addD(c.done.date,2),ref:'a'+k})})});
+{const _ib=ibClass;ibClass=function(r){if(r.kind==='cnshelp')return{g:'do',v:['Give help','मदद दें'],b:['Open','खोलें']};if(r.kind==='cnsno')return{g:'do',v:['Talk to the employee','कर्मचारी से बात करें'],b:['Open','खोलें']};if(r.kind==='cnsack')return{g:'do',v:['Read','पढ़ें'],b:['Open','खोलें']};return _ib(r)}}
+/* My Profile: the employee sees the form without the opinion of the manager and says "I have read it" */
+{const _cm=ctMine;ctMine=function(eid){let h=_cm.apply(this,arguments);const rows=Object.entries(CT).filter(([k,c])=>c.emp===eid&&c.done&&c.done.form);if(!rows.length)return h;
+  return h+rows.sort((a,b)=>a[1].done.date<b[1].done.date?1:-1).map(([k,c])=>`<div class="card tw" style="margin-top:12px"><h3 style="padding:14px 16px 0">${L('Sales counselling','सेल्स काउंसलिंग')} · ${fmtY(c.done.date)}</h3>${csDetail(c,false)}<div style="padding:10px 16px 14px">${CSACK[k+'#ack']?`<span class="pill p-ok">${L('Read on','पढ़ा')} ${fmtS(CSACK[k+'#ack'].at)}</span>`:eid===me()?`<button class="btn btn-p btn-s" data-csack="${k}">${L('I have read it','मैंने पढ़ लिया')}</button>`:`<span class="pill p-warn">${L('Not read yet','अभी नहीं पढ़ा')}</span>`}</div></div>`).join('')}}
+{const _bc2=bindExtra;bindExtra=function(){_bc2.apply(this,arguments);const m=$('#main');if(!m)return;
+  m.querySelectorAll('[data-csack]').forEach(b=>b.onclick=()=>{CSACK[b.dataset.csack+'#ack']={emp:me(),at:TODAY_S};toast(t('saved'));render()});
+  m.querySelectorAll('[data-cshelpdone]').forEach(b=>b.onclick=()=>{CSACK[b.dataset.cshelpdone+'#help']={emp:me(),at:TODAY_S};audit('Counselling','Help given',empById(CT[b.dataset.cshelpdone].emp).name,'');toast(t('saved'));render()});
+  m.querySelectorAll('[data-ctview]').forEach(b=>{const c=CT[b.dataset.ctview];if(c&&c.sales&&c.done&&c.done.form)b.onclick=()=>{if(MYEMP.hr===me()&&!c.done.form.yes)CSACK[b.dataset.ctview+'#hr']={emp:me(),at:TODAY_S};openModal(`<h3>${L('Sales counselling','सेल्स काउंसलिंग')} · ${nmE(c.emp)} · ${fmtY(c.done.date)}</h3>${csDetail(c,true)}<div class="acts"><button type="button" class="btn btn-o" data-close>${L('Close','बंद करें')}</button></div>`,(f,close)=>close())}})}}
+/* Rules: the weekly sales check */
+{const _rm=ctRulesModal;ctRulesModal=function(){_rm.apply(this,arguments);const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;const acts=bg.querySelector('.acts');if(!acts)return;
+  const box=document.createElement('div');box.className='csq';box.innerHTML=`<b>${L('Weekly sales target check','हफ़्ते की सेल टारगेट जाँच')}</b><p style="font-size:12.5px;color:var(--muted);margin:2px 0 6px">${L('Checked on the 8th, 15th, 22nd and 1st. While it is on, the "Sales bottom group" reason is not used.','8, 15, 22 और 1 तारीख़ को जाँच। यह चालू हो तो "Sales bottom group" वाला कारण नहीं लगता।')}</p><label>${L('On (1) or off (0)','चालू (1) या बंद (0)')}</label><input class="inp" type="number" min="0" max="1" name="sales" value="${csR('sales',1)}"><label>${L('Case when the sale is below this % of what was due','होने वाली सेल के इस % से कम पर केस')}</label><input class="inp" type="number" min="1" max="100" name="salesPct" value="${csR('salesPct',100)}"><label>${L('Days to finish the counselling','काउंसलिंग पूरी करने के दिन')}</label><input class="inp" type="number" min="1" name="salesDays" value="${csR('salesDays',2)}">`;
+  acts.parentNode.insertBefore(box,acts);const f=bg.querySelector('form')||bg;f.addEventListener('submit',()=>{['sales','salesPct','salesDays'].forEach(k=>{const i=box.querySelector(`[name=${k}]`);CRULE[k]=Math.max(k==='sales'?0:1,Math.floor(+i.value||0))})},true)}}
 {const SMALL=new Set(['and','or','of','to','for','in','on','at','by','the','a','an','with','vs','per']);
  const tc=s=>s.replace(/[A-Za-z][A-Za-z'’]*/g,(w,i)=>{if(w.length>1&&(w===w.toUpperCase()||/[A-Z]/.test(w.slice(1))))return w;const lw=w.toLowerCase();if(i>0&&SMALL.has(lw))return lw;return w[0].toUpperCase()+w.slice(1)});
  const fix=root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(!/[A-Za-z]/.test(n.nodeValue))continue;if(n.parentElement&&n.parentElement.closest('.tag,.av,input,textarea,select'))continue;const v=tc(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}};
