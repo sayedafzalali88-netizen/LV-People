@@ -3995,10 +3995,10 @@ function taModal(id){
 }
 /* the Settings page itself: new tabs first, the old org / rights / audit tabs kept */
 function settingsPage(){
-  const tabs=['general','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','nevents','nmsg','nrem','nlog','supsetup','autotask','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
+  const tabs=['general','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','nevents','nmsg','nrem','nlog','supsetup','autotask','salmethod','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
   const head=`<div class="page-h"><div><h1>${t('settings')}</h1><p>${t('settings_sub')}</p></div>${ORG[tab]&&can('settings','A')?`<button class="btn btn-p" data-sadd>+ ${t('add')} ${t(tab)}</button>`:''}</div>
    <div class="tabs">${tabs.map(k=>`<button data-stab="${k}" class="${tab===k?'on':''}">${stLabel(k)}</button>`).join('')}</div>`;
-  const body={general:generalTab,autotask:autoTaskTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
+  const body={general:generalTab,autotask:autoTaskTab,salmethod:salMethodTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
   if(body)return head+body();
   if(tab==='rights')return head+rightsTab();
   if(tab==='audit')return head+auditTab();
@@ -11645,7 +11645,7 @@ structure=function(e,mk){const s=_st73(e,mk), m=mk||'2026-10';
  if(s&&s.basic&&bonusOn(e,m)){const b=r0(bonusBase(e,m,s.basic)*(STAT.bonusPct||0)/100);if(b>0){s.bonus=b;s.fixed+=b;s.gross+=b;s.mc+=b;if(s.comps)s.comps=s.comps.concat([{id:'BONUS',name:'Bonus',head:'Bonus',method:'prorate',pf:false,full:b}]);else s.special+=b}}
  return s};
 function structTab(){
- const rows=DATA.emps.filter(e=>e.active), mk='2026-10';
+ const rows=DATA.emps.filter(e=>e.active), mk=curMk();
  return `<div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('ctc_a')}</th><th>${t('ctc_m')}</th><th>${t('ks_fixed')}</th><th>PGP</th><th>PLI</th><th>${t('ks_ret')}</th><th>${t('basic')}</th><th>${t('hra')}</th><th>${t('special')}</th><th>${L('Bonus','बोनस')}</th><th>${t('er_pf')}</th><th>${t('er_esi')}</th><th></th></tr></thead><tbody>${
   rows.map(e=>{const s=structure(e,mk);return `<tr><td><b>${esc(e.name)}</b><small style="display:block;color:var(--muted)">${e.code}</small></td><td>${inr(ctcFor(e,mk))}</td><td>${inr(s.mc)}</td><td>${inr(s.fixed)}</td><td>${inr(s.pgp)}</td><td>${inr(s.pli)}</td><td>${inr(retentionFor(e,mk))}</td><td>${inr(s.basic)}</td><td>${inr(s.hra)}</td><td>${inr(s.special)}</td><td>${s.bonus?inr(s.bonus):'—'}</td><td>${inr(s.pfEr)}</td><td>${inr(s.esiEr)}</td><td style="white-space:nowrap">${can('payroll','E')?`<button class="btn btn-o btn-s" data-srev="${e.id}">${L('Revise salary','वेतन संशोधन')}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>${revTable()}`}
 function srevModal(id){const e=empById(id), s=structure(e,curMk());
@@ -15379,6 +15379,108 @@ Object.assign(state,{sstab:'heads'});
  m.querySelectorAll('[data-sspane]').forEach(p=>p.style.display=p.dataset.sspane===state.sstab?'':'none');
  m.querySelectorAll('[data-sstab]').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-selected',o)})})}}
 /*SSTABS-END*/
+/* ---------- Salary by CTC: a company (or one employee) can set the salary directly as a monthly CTC with its break-up, instead of the level structure.
+   Both ways give the same kind of record (components), so payroll, payslips and reports do not change. ---------- */
+/*CTCSAL-START*/
+var SALM={mode:'level',emp:{},tpl:{basic:50,hra:40},inc:{grat:false,ins:false,insAmt:0}};
+var ECTC={};
+Object.assign(state,{ctcq:''});
+const salDef=()=>{if(!SALM.mode)SALM.mode='level';if(!SALM.emp)SALM.emp={};if(!SALM.tpl)SALM.tpl={basic:50,hra:40};if(!SALM.inc)SALM.inc={grat:false,ins:false,insAmt:0};return SALM};
+function salMethod(e){const m=salDef().mode;return m==='ctc'?'ctc':m==='both'?(SALM.emp[e.id]||'level'):'level'}
+/* the approved CTC salary that applies in a payroll month */
+function ctcRec(e,mk){if(!e||typeof ECTC!=='object'||!ECTC||salMethod(e)!=='ctc')return null;const A=ECTC[e.id];if(!A||!A.v||!A.v.length)return null;mk=mk||curMk();return A.v.filter(x=>x.from<=mk).pop()||null}
+{const _ls=lvlSplit;lvlSplit=function(e,mk){const r=ctcRec(e,mk);if(!r)return _ls(e,mk);
+ const l=[['BASIC','Basic','Basic',true,r.basic],['HRA','HRA','Other Misc.',false,r.hra],['SPL','Special Allowance','Special Allowance',false,r.special]];
+ const pl=l.filter(x=>x[4]>0).map(x=>({id:x[0],name:x[1],head:x[2],method:'prorate',pf:x[3],full:x[4]}));
+ return{lvl:e.level||0,desig:e.desig,fixed:r.basic+r.hra+r.special,basic:r.basic,vmax:0,pgp:0,pli:0,oth:0,vc:{},pl,total:r.ctc,ctc:true}}}
+{const _rf=retentionFor;retentionFor=function(e,mk){return ctcRec(e,mk)?0:_rf(e,mk)}}
+{const _stc=structure;structure=function(e,mk){const s=_stc(e,mk), r=ctcRec(e,mk||'2026-10');if(!r)return s;
+ const m=mk||'2026-10', sa=statAt(e,m);s.pfEr=sa&&sa.pf?ctcPf(sa,r.basic):0;s.esiOn=!!(sa&&sa.esic);s.esiEr=s.esiOn?r0(s.gross*STAT.esiEr/100):0;s.mc=r.ctc;return s}}
+const ctcPf=(sa,basic)=>r0(STAT.pfRate/100*(sa.pfBase==='full'?basic:Math.min(basic,STAT.pfCap)));
+/* every figure of one salary: the three fixed parts are given, the rest is worked out the way payroll does it */
+function ctcFigures(e,mk,basic,hra,special){const sa=statAt(e,mk)||{}, st=brOf(e).state;
+ const bonus=bonusOn(e,mk)&&basic>0?Math.max(0,r0(bonusBase(e,mk,basic)*(STAT.bonusPct||0)/100)):0, gross=basic+hra+special+bonus;
+ const pf=sa.pf?ctcPf(sa,basic):0, esiEe=sa.esic?Math.ceil(gross*STAT.esiEe/100):0, esiEr=sa.esic?r0(gross*STAT.esiEr/100):0, pt=sa.pt?ptax(st,gross):0, lwf=sa.lwf?(+STAT.lwf||0):0;
+ const grat=salDef().inc.grat?r0(basic*15/26/12):0, ins=SALM.inc.ins?r0(+SALM.inc.insAmt||0):0;
+ return{bonus,gross,pf,esiEe,esiEr,pt,lwf,grat,ins,ded:pf+esiEe+pt+lwf,hand:gross-pf-esiEe-pt-lwf,er:pf+esiEr+grat+ins,ctc:gross+pf+esiEr+grat+ins,esic:!!sa.esic}}
+/* break a monthly CTC into the parts by the company template: the largest gross whose total does not cross the CTC */
+function ctcSplit(e,mk,ctc,tpl,fixed){const parts=g=>{const basic=fixed?fixed.basic:r0(g*tpl.basic/100), hra=fixed?fixed.hra:r0(basic*tpl.hra/100);return{basic,hra}};
+ let lo=0,hi=Math.round(ctc);while(lo<hi){const g=Math.ceil((lo+hi)/2),p=parts(g),f=ctcFigures(e,mk,p.basic,p.hra,g-p.basic-p.hra);if(f.ctc>ctc)hi=g-1;else lo=g}
+ const p=parts(lo);let special=lo-p.basic-p.hra;
+ /* the statutory bonus is part of the gross, so it comes out of the balance */
+ for(let i=0;i<4;i++){const f=ctcFigures(e,mk,p.basic,p.hra,special), d=ctc-f.ctc;if(!d)break;special+=d>0?Math.floor(d/(1+(f.esic?STAT.esiEr/100:0))):d;}
+ while(ctcFigures(e,mk,p.basic,p.hra,special).ctc>ctc&&special>-ctc)special--;
+ return{basic:p.basic,hra:p.hra,special}}
+const ctcPend=id=>{const A=ECTC[id];if(!A||!A.pend)return null;const i=WFI.find(x=>x.id===A.pend.inst);return i&&i.status==='Running'?A.pend:null};
+WF_ACTIONS.ctc={
+ approved:i=>{const p=i.payload, A=ECTC[p.emp]=ECTC[p.emp]||{v:[]};A.pend=null;A.v=A.v.filter(x=>x.from!==p.rec.from);A.v.push({...p.rec,at:TODAY_S});A.v.sort((a,b)=>a.from<b.from?-1:1);audit('Salary by CTC','Approved',nm_(p.emp),inr(p.rec.ctc)+' a month from '+p.rec.from)},
+ rejected:i=>{const A=ECTC[i.payload.emp];if(A)A.pend=null}};
+function ctcModal(id){const e=empById(id);if(!e||!can('payroll','E'))return;if(ctcPend(id))return toast(L('A CTC salary of this employee is waiting for approval','इस कर्मचारी की CTC सैलरी मंज़ूरी के इंतज़ार में है'));
+ const months=[];{let d=new Date(+curMk().slice(0,4),+curMk().slice(5)-1,1);for(let i=0;i<4;i++){const m=d.getFullYear()+'-'+pad(d.getMonth()+1);if(!PAYRUN[m]||PAYRUN[m]==='draft')months.push(m);d.setMonth(d.getMonth()+1)}}
+ const sa=statAt(e,curMk());
+ if(!sa)return openModal('<h3>'+L('First: statutory assignment','पहले: स्टेट्यूटरी असाइनमेंट')+' · '+esc(e.name)+'</h3><p>'+L('PF, ESIC, PT, TDS and LWF of this employee are not assigned yet. Without them the deductions and the CTC cannot be worked out. Assign them and get the approval, then set the salary.','इस कर्मचारी का PF, ESIC, PT, TDS और LWF अभी तय नहीं है। इनके बिना कटौती और CTC का हिसाब नहीं हो सकता। पहले असाइन करके मंज़ूरी लें, फिर सैलरी भरें।')+'</p><div class="acts"><button type="button" class="btn btn-o" data-close>'+t('cancel')+'</button><button class="btn btn-p">'+L('Open statutory assignment','स्टेट्यूटरी असाइनमेंट खोलें')+'</button></div>',(f,close)=>{close();stasgModal(id)});
+ const old=ECTC[id]&&ECTC[id].v.length?ECTC[id].v[ECTC[id].v.length-1]:null, tp=salDef().tpl, yn=v=>v?L('Yes','हाँ'):L('No','नहीं');
+ const num=(n,v)=>'<input class="inp" type="number" min="0" step="1" name="'+n+'" value="'+v+'" style="width:130px;text-align:right">';
+ const row=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;border-top:1px solid var(--line);padding:5px 0"><span>'+a+'</span><span>'+b+'</span></div>';
+ openModal('<h3>'+L('Salary by CTC','CTC से सैलरी')+' · '+esc(e.name)+' <small style="color:var(--muted)">'+esc(e.code)+'</small></h3>'
+ +'<div class="card" style="margin-bottom:10px;font-size:13px"><b>'+L('Step 1. Statutory assignment','स्टेप 1. स्टेट्यूटरी असाइनमेंट')+'</b><div style="margin-top:4px">PF: '+yn(sa.pf)+(sa.pf?' ('+(sa.pfBase==='full'?L('full Basic','पूरी बेसिक'):L('up to','तक')+' '+inr(STAT.pfCap))+')':'')+' · ESIC: '+yn(sa.esic)+' · PT: '+yn(sa.pt)+' · LWF: '+yn(sa.lwf)+' · TDS: '+yn(sa.tds)+' · '+L('Bonus','बोनस')+': '+yn(sa.bonus)+'</div><button type="button" class="btn btn-o btn-s" data-ctcst style="margin-top:6px">'+L('Change statutory assignment','स्टेट्यूटरी असाइनमेंट बदलें')+'</button></div>'
+ +'<b>'+L('Step 2. Monthly CTC','स्टेप 2. मासिक CTC')+'</b><div class="fgrid"><div><label>'+L('Monthly CTC (₹)','मासिक CTC (₹)')+' *</label>'+'<input class="inp" type="number" min="1" name="ctc" value="'+(old?old.ctc:'')+'"></div><div><label>'+L('Yearly','सालाना')+'</label><div id="ctcYr" style="padding-top:8px">—</div></div></div>'
+ +'<b style="display:block;margin-top:8px">'+L('Step 3. Break-up','स्टेप 3. बँटवारा')+'</b><p style="font-size:12px;color:var(--muted);margin:2px 0">'+L('Template','टेम्पलेट')+': Basic '+tp.basic+'% '+L('of gross','ग्रॉस का')+' · HRA '+tp.hra+'% '+L('of Basic','बेसिक का')+'. '+L('Special Allowance is the balance.','Special Allowance बची रकम है।')+'</p>'
+ +row('Basic',num('basic',old?old.basic:0))+row('HRA',num('hra',old?old.hra:0))+row('Special Allowance','<b id="ctcSp">—</b>')+'<button type="button" class="btn btn-o btn-s" data-ctcfill style="margin-top:6px">'+L('Fill again from the template','टेम्पलेट से दोबारा भरें')+'</button>'
+ +'<div id="ctcOut" style="margin-top:10px"></div>'
+ +'<div class="fgrid" style="margin-top:8px"><div><label>'+L('Effective from payroll month','किस पेरोल महीने से')+'</label><select class="inp" name="from">'+months.map(m=>'<option value="'+m+'">'+mkP(m)+'</option>').join('')+'</select></div><div><label>'+L('Reason','कारण')+' *</label><input class="inp" name="reason"></div></div>'
+ +'<div id="me" role="alert" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>'+t('cancel')+'</button><button class="btn btn-p">'+L('Send for approval','अप्रूवल के लिए भेजें')+'</button></div>',
+ (f,close,bg)=>{const r=work(), er=m=>bg.querySelector('#me').textContent=m;if(r.bad)return er(r.bad);const why=f.reason.value.trim(), from=f.from.value;if(!from)return er(L('No payroll month is open','कोई पेरोल महीना खुला नहीं'));if(PAYRUN[from]&&PAYRUN[from]!=='draft')return er(L('Payroll of that month is already run','उस महीने का पेरोल चल चुका'));if(!why)return er(L('Reason is required','कारण ज़रूरी है'));
+  const rec={from,ctc:r.ctc,basic:r.basic,hra:r.hra,special:r.special,reason:why,by:USERS[state.role].name};
+  const i=wfStart({wf:'WF-008',type:'Salary revision',subject:id,title:L('Salary by CTC','CTC से सैलरी')+': '+e.name+' '+inr(r.ctc)+' '+L('a month from','महीना, लागू')+' '+mkP(from),payload:{emp:id,rec},action:'ctc',by:me(),opener:{page:'payroll',tab:'struct'}});
+  if(!i)return er(L('The approval workflow WF-008 is not active','अप्रूवल वर्कफ़्लो WF-008 चालू नहीं'));
+  if(i.status==='Running'){ECTC[id]=ECTC[id]||{v:[]};ECTC[id].pend={inst:i.id,rec}}audit('Salary by CTC','Requested',e.name,inr(r.ctc)+' from '+from);close();toast(L('Sent for approval','अप्रूवल के लिए भेजा'));render()});
+ const bg=document.querySelector('.modal-bg'), F=bg.querySelector('form'), $q=s=>bg.querySelector(s);
+ function work(){const ctc=Math.round(+F.ctc.value||0), mk=F.from.value||curMk(), basic=Math.round(+F.basic.value||0), hra=Math.round(+F.hra.value||0);
+  if(!(ctc>0))return{bad:L('Enter the monthly CTC','मासिक CTC भरें')};
+  const special=ctcSplit(e,mk,ctc,tp,{basic,hra}).special, x=ctcFigures(e,mk,basic,hra,Math.max(0,special));
+  let bad='';if(!(basic>0))bad=L('Basic must be more than zero','बेसिक शून्य से ज़्यादा हो');else if(special<0)bad=L('Basic and HRA do not fit in this CTC. Reduce them or raise the CTC.','बेसिक और HRA इस CTC में नहीं बैठते। इन्हें घटाएँ या CTC बढ़ाएँ।');else if(Math.abs(x.ctc-ctc)>1)bad=L('The parts differ from the CTC by','हिस्सों का जोड़ CTC से अलग है:')+' '+inr(Math.abs(x.ctc-ctc));
+  return{ctc,mk,basic,hra,special:Math.max(0,special),x,bad}}
+ function show(){const r=work();$q('#ctcYr').textContent=r.ctc?inr(r.ctc*12):'—';$q('#me').textContent='';if(!r.x){$q('#ctcSp').textContent='—';$q('#ctcOut').innerHTML='';return}
+  const x=r.x, mw=minwFor(e,r.mk), warn=[];if(r.bad)warn.push(r.bad);if(mw&&r.basic<+mw.month)warn.push(L('Basic is below the minimum wage','बेसिक न्यूनतम वेतन से कम है')+' ('+inr(mw.month)+')');if(x.gross&&r.basic*2<x.gross)warn.push(L('Basic is less than half of the gross: check the wage rule with your consultant.','बेसिक ग्रॉस के आधे से कम है: वेज नियम अपने सलाहकार से जाँचें।'));if(x.esic&&x.gross>STAT.esiLimit)warn.push(L('Gross is above the ESIC limit but ESIC is assigned Yes, so it is deducted.','ग्रॉस ESIC सीमा से ऊपर है पर ESIC हाँ है, इसलिए कटेगा।'));
+  $q('#ctcSp').textContent=inr(r.special);
+  const box=(h,rows)=>'<div class="card" style="font-size:13px"><b>'+h+'</b>'+rows.filter(Boolean).join('')+'</div>';
+  $q('#ctcOut').innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px">'+box(L('Employee deductions','कर्मचारी की कटौती'),[row('PF',inr(x.pf)),row('ESIC',inr(x.esiEe)),row('PT',inr(x.pt)),row('LWF',inr(x.lwf)),row('TDS',sa.tds?L('worked out in payroll','पेरोल में'):'—'),row('<b>'+L('Total','कुल')+'</b>','<b>'+inr(x.ded)+'</b>')])
+   +box(L('Company share','कंपनी का हिस्सा'),[row('PF',inr(x.pf)),row('ESIC',inr(x.esiEr)),SALM.inc.grat?row(L('Gratuity','ग्रेच्युटी'),inr(x.grat)):'',SALM.inc.ins?row(L('Insurance','बीमा'),inr(x.ins)):'',row('<b>'+L('Total','कुल')+'</b>','<b>'+inr(x.er)+'</b>')])+'</div>'
+   +'<div class="card" style="margin-top:8px;border:2px solid var(--teal)"><div style="display:flex;gap:18px;flex-wrap:wrap">'+[[L('In hand (before TDS)','हाथ में (TDS से पहले)'),x.hand],[L('Gross','ग्रॉस')+(x.bonus?' ('+L('with bonus','बोनस सहित')+' '+inr(x.bonus)+')':''),x.gross],[L('Total CTC','कुल CTC'),x.ctc]].map(a=>'<span><small style="display:block;color:var(--muted)">'+a[0]+'</small><b style="font-size:19px">'+inr(a[1])+'</b></span>').join('')+'</div>'+(warn.length?'<div style="color:var(--bad);font-size:12px;margin-top:6px">'+warn.map(esc).join('<br>')+'</div>':'')+'</div>'}
+ function fill(){const ctc=Math.round(+F.ctc.value||0);if(ctc>0){const p=ctcSplit(e,F.from.value||curMk(),ctc,tp);F.basic.value=p.basic;F.hra.value=p.hra}else{F.basic.value=0;F.hra.value=0}show()}
+ F.ctc.oninput=fill;F.from.onchange=show;F.basic.oninput=F.hra.oninput=show;$q('[data-ctcfill]').onclick=fill;$q('[data-ctcst]').onclick=()=>{bg.remove();stasgModal(id)};show()}
+/* Payroll > Employee salary: the people on the CTC way */
+function ctcCard(){const m=salDef().mode;if(m==='level'||!canManage())return '';const E=can('payroll','E'), q=String(state.ctcq||'').toLowerCase();
+ const all=DATA.emps.filter(e=>e.active), list=all.filter(e=>!q||(e.code+' '+e.name).toLowerCase().includes(q)), shown=list.slice(0,50);
+ const set=all.filter(e=>salMethod(e)==='ctc'), done=set.filter(e=>ECTC[e.id]&&ECTC[e.id].v.length).length;
+ return '<div class="card tw" style="margin-bottom:16px"><div style="padding:16px 18px 0"><h3 style="margin:0">'+L('Salary by CTC','CTC से सैलरी')+'</h3><p style="font-size:13px;color:var(--muted);margin:4px 0">'+L('On the CTC way','CTC तरीके पर')+': <b>'+set.length+'</b> · '+L('salary set','सैलरी भरी')+': <b>'+done+'</b>. '+L('Until a CTC salary is approved, the earlier salary stays.','CTC सैलरी मंज़ूर होने तक पुरानी सैलरी ही लागू रहती है।')+'</p><div class="tools"><input class="inp" id="ctcQ" placeholder="'+L('Code or name, then Enter','कोड या नाम, फिर Enter')+'" value="'+esc(state.ctcq||'')+'" style="max-width:260px"></div></div>'
+ +'<table class="tbl"><thead><tr><th>'+t('employees')+'</th>'+(m==='both'?'<th>'+L('Way','तरीका')+'</th>':'')+'<th>'+L('CTC a month','मासिक CTC')+'</th><th>'+L('From','से')+'</th><th></th></tr></thead><tbody>'
+ +shown.map(e=>{const w=salMethod(e), A=ECTC[e.id], last=A&&A.v.length?A.v[A.v.length-1]:null, p=ctcPend(e.id);return '<tr><td><b>'+esc(e.name)+'</b><small style="display:block;color:var(--muted)">'+esc(e.code)+'</small></td>'+(m==='both'?'<td><select class="inp" data-ctcway="'+e.id+'" style="width:auto" '+(state.role==='admin'||state.role==='hr'?'':'disabled')+'><option value="level"'+(w==='level'?' selected':'')+'>'+L('Level-wise','लेवल से')+'</option><option value="ctc"'+(w==='ctc'?' selected':'')+'>CTC</option></select></td>':'')+'<td>'+(w==='ctc'&&last?inr(last.ctc):'—')+(p?' <span class="pill p-warn">'+L('waiting','मंज़ूरी बाकी')+' '+inr(p.rec.ctc)+'</span>':'')+'</td><td>'+(w==='ctc'&&last?mkP(last.from):'—')+'</td><td style="text-align:right">'+(w==='ctc'&&E&&!p?'<button type="button" class="btn '+(last?'btn-o':'btn-p')+' btn-s" data-ctcset="'+e.id+'">'+(last?L('Revise CTC','CTC बदलें'):L('Set CTC salary','CTC सैलरी भरें'))+'</button>':'')+'</td></tr>'}).join('')
+ +'</tbody></table>'+(list.length>shown.length?'<p style="padding:8px 18px;font-size:12px;color:var(--muted)">'+L('First 50 shown. Search to find the others','पहले 50 दिखे हैं। बाकी के लिए खोजें')+' ('+list.length+')</p>':'')+'</div>'}
+{const _stt=structTab;structTab=function(){return ctcCard()+_stt.apply(this,arguments)}}
+/* Core Setting > Rules and numbering > Salary method */
+function salMethodTab(){const m=salDef(), E=state.role==='admin', d=E?'':' disabled';
+ const r=(v,a,b)=>'<label style="display:flex;gap:8px;font-weight:400;margin-bottom:6px"><input type="radio" name="smode" value="'+v+'"'+(m.mode===v?' checked':'')+d+'> <span><b>'+a+'</b><small style="display:block;color:var(--muted)">'+b+'</small></span></label>';
+ return '<div class="card" style="max-width:620px"><h3>'+L('How is salary set?','सैलरी कैसे तय होती है?')+'</h3>'+r('level',L('Level-wise','लेवल से'),L('The amounts of each designation and level are filled first','हर पद और लेवल की राशि पहले से भरी जाती है'))+r('ctc',L('CTC for each employee','हर कर्मचारी का CTC'),L('Statutory assignment first, then the monthly CTC and its break-up','पहले स्टेट्यूटरी असाइनमेंट, फिर मासिक CTC और बँटवारा'))+r('both',L('Both','दोनों'),L('Chosen for each employee in Payroll > Employee salary','हर कर्मचारी का तरीका Payroll > Employee salary में चुनें'))
+ +'<h3 style="margin-top:14px">'+L('Break-up template','बँटवारे का टेम्पलेट')+'</h3><div class="fgrid"><div><label>Basic % '+L('of gross','ग्रॉस का')+'</label><input class="inp" type="number" min="1" max="100" id="smB" value="'+m.tpl.basic+'"'+d+'></div><div><label>HRA % '+L('of Basic','बेसिक का')+'</label><input class="inp" type="number" min="0" max="100" id="smH" value="'+m.tpl.hra+'"'+d+'></div></div>'
+ +'<h3 style="margin-top:14px">'+L('Also counted in the CTC','CTC में यह भी गिनें')+'</h3><p style="font-size:12px;color:var(--muted)">'+L('Gross and the company share of PF and ESIC are always counted. Bonus follows the statutory assignment.','ग्रॉस और कंपनी का PF व ESIC हमेशा गिना जाता है। बोनस स्टेट्यूटरी असाइनमेंट के हिसाब से।')+'</p><label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" id="smG"'+(m.inc.grat?' checked':'')+d+'> '+L('Gratuity (15/26 of one month of Basic, for each year)','ग्रेच्युटी (हर साल के लिए एक महीने की बेसिक का 15/26)')+'</label><label style="display:flex;gap:8px;font-weight:400"><input type="checkbox" id="smI"'+(m.inc.ins?' checked':'')+d+'> '+L('Insurance','बीमा')+'</label><label>'+L('Insurance a month for each employee (₹)','हर कर्मचारी का मासिक बीमा (₹)')+'</label><input class="inp" type="number" min="0" id="smIA" value="'+m.inc.insAmt+'" style="max-width:160px"'+d+'>'
+ +'<div id="smE" role="alert" style="color:var(--bad);font-size:12px;margin-top:8px"></div>'+(E?'<div class="acts"><button type="button" class="btn btn-p" data-smsave>'+t('save')+'</button></div>':'')+'</div>'}
+function salMethodSave(){if(state.role!=='admin')return;const m=$('#main'), mode=(m.querySelector('[name=smode]:checked')||{}).value||'level', b=+m.querySelector('#smB').value, h=+m.querySelector('#smH').value;
+ if(!(b>0&&b<=100&&h>=0&&h<=100&&b*(1+h/100)<=100))return m.querySelector('#smE').textContent=L('Basic and HRA together must not cross 100% of gross','बेसिक और HRA मिलाकर ग्रॉस के 100% से ज़्यादा न हों');
+ const used=Object.keys(ECTC).filter(id=>{const e=empById(+id);return e&&salMethod(e)==='ctc'&&ECTC[id].v.length}).length;
+ if(mode==='level'&&salDef().mode!=='level'&&used&&!confirm(L('Employees with an approved CTC salary:','मंज़ूर CTC सैलरी वाले कर्मचारी:')+' '+used+'\n'+L('They go back to the earlier salary in every month whose payroll is not run. Continue?','जिन महीनों का पेरोल नहीं चला उनमें ये पुरानी सैलरी पर लौट जाएँगे। आगे बढ़ें?')))return;
+ salDef();SALM.mode=mode;SALM.tpl={basic:b,hra:h};SALM.inc={grat:m.querySelector('#smG').checked,ins:m.querySelector('#smI').checked,insAmt:Math.max(0,+m.querySelector('#smIA').value||0)};audit('Salary method','Saved',mode,'Basic '+b+'% HRA '+h+'%');toast(t('saved'));render()}
+Object.assign(NEWT,{salmethod:['Salary method','सैलरी का तरीका']});Object.assign(T.en,{salmethod:'Salary method'});Object.assign(T.hi,{salmethod:'सैलरी का तरीका'});
+SGR.find(x=>x.id==='rules').tabs.push('salmethod');
+{const _stsm=settingsTabOn;settingsTabOn=function(k){return (k==='salmethod'?modOn('payroll')&&(state.role==='admin'||state.role==='hr'):true)&&_stsm(k)}}
+{const _bct=bindExtra;bindExtra=function(){_bct();const m=$('#main'), on=(s,fn)=>m.querySelectorAll(s).forEach(fn);
+ on('[data-smsave]',b=>b.onclick=salMethodSave);on('[data-ctcset]',b=>b.onclick=()=>ctcModal(+b.dataset.ctcset));
+ on('#ctcQ',i=>i.onchange=()=>{state.ctcq=i.value.trim();render()});
+ on('[data-ctcway]',s=>s.onchange=()=>{const id=+s.dataset.ctcway, e=empById(id);if(s.value==='level'&&ECTC[id]&&ECTC[id].v.length&&!confirm(L('This employee goes back to the earlier salary in every month whose payroll is not run. Continue?','जिन महीनों का पेरोल नहीं चला उनमें यह कर्मचारी पुरानी सैलरी पर लौट जाएगा। आगे बढ़ें?')))return render();salDef().emp[id]=s.value;audit('Salary method','Changed',e.name,s.value);render()});
+ /* for a CTC employee the old Revise salary button opens the CTC screen */
+ on('[data-srev]',b=>{const e=empById(+b.dataset.srev);if(e&&salMethod(e)==='ctc')b.onclick=()=>ctcModal(e.id)})}}
+/*CTCSAL-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
