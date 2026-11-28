@@ -7040,8 +7040,13 @@ const ASG=[], TODO=[], DAILYT=[], WARNLOG={}, HOLD={}, HOLDREL={};
 function warnIssue(e,k,n,lim,why){let lt=null;
  try{lt=issueLetter('Warning Letter',e.id,hrId(),L('Warning: '+why,'चेतावनी: '+why),L(`This month you have ${k==='late'?'arrived late':'been absent without applying for leave'} ${n} time(s). The allowed number is ${lim}. This is a warning letter. Please acknowledge it in your Inbox.`,`इस महीने आप ${k==='late'?'देर से आए':'बिना छुट्टी की अर्ज़ी के अनुपस्थित रहे'} ${n} बार। अनुमत संख्या ${lim} है। यह वार्निंग लेटर है। कृपया इनबॉक्स में पावती दें।`))}catch(x){return}
  if(!lt)return;lt.auto=true;notify([...new Set([e.id,hrId(),+e.mgr].filter(Boolean))],`${L('Warning letter issued','वार्निंग लेटर जारी')}: ${e.name} · ${lt.no}`,{page:'pms',tab:'letters'},'warn'+lt.id);audit('Warning letter','Issued automatically',lt.no,`${e.name} ${k} ${n}/${lim}`)}
-function warnSweep(){try{const mk=curMk();DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')&&e.doj<=TODAY_S).forEach(e=>{if(!Object.keys(ATT).some(k=>k.startsWith(e.id+'|'+mk)))return;/* no attendance at all for this month: nothing to count, so no warning */const d=Object.values(attRow(e,mk).days);
+function warnSweep(){try{const mk=curMk();
+  const seen=new Set();for(const k in ATT){const i=k.indexOf('|');if(k.startsWith(mk,i+1))seen.add(k.slice(0,i))}
+  DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')&&e.doj<=TODAY_S).forEach(e=>{if(!seen.has(String(e.id)))return;/* no attendance at all for this month: nothing to count, so no warning */const d=Object.values(attRow(e,mk).days);
   [['late',d.filter(x=>x==='L').length,SLA.lateLimit,L('late arrival','देर से आना')],['ul',d.filter(x=>x==='A').length,SLA.ulLimit,L('absence without leave','बिना छुट्टी के अनुपस्थिति')]].forEach(([k,n,lim,why])=>{if(!(lim>=1))return;const lvl=n>lim?Math.floor((n-1)/lim):0;for(let l=1;l<=lvl;l++){const key=`${e.id}|${mk}|${k}|${l}`;if(WARNLOG[key])continue;WARNLOG[key]=TODAY_S;warnIssue(e,k,n,lim,why)}})})}catch(x){}}
+/* the warning check reads the whole month of everybody: run it when the punches, corrections or limits change, else once a minute */
+let warnAt=0, warnKey='';
+function warnSweepDue(){const k=[TODAY_S,state.role,SLA.lateLimit,SLA.ulLimit,Object.keys(ATT).length,Object.keys(ACORR).length].join('|');if(k===warnKey&&Date.now()-warnAt<60000)return;warnKey=k;warnAt=Date.now();warnSweep()}
 /* ---------- no salary while a warning or show-cause is not acknowledged ---------- */
 const HOLDL=['Warning Letter','Show Cause Notice'];
 const letterPend=e=>LETTERS.filter(l=>l.emp===e.id&&l.st!=='Cancelled'&&!l.ack&&HOLDL.includes(l.type));
@@ -7157,7 +7162,7 @@ bindExtra=function(){_bindExtra36();const m=$('#main'), on=(s,fn)=>m.querySelect
 const _render36=render;
 HOLD['2026-09']=[];const HOLDPRE={};
 function holdCapture(){try{Object.keys(PAYRUN).forEach(mk=>{if(PAYRUN[mk]==='draft')HOLDPRE[mk]=DATA.emps.filter(e=>e.active&&letterHeld(e)).map(e=>e.id);else if(!HOLD[mk])HOLD[mk]=(HOLDPRE[mk]||[]).slice()})}catch(x){}}
-render=function(){holdCapture();dailySweep();warnSweep();holdSweep();_render36()};
+render=function(){holdCapture();dailySweep();warnSweepDue();holdSweep();_render36()};
 
 /* ---------- Batch 37: employee search box, 4 priorities, KPI-006 from daily work, Big Bill KPI ---------- */
 const prioPill=p=>{const k=({Critical:'p-bad',High:'p-warn',Low:'p-gray'})[p]||'p-teal', v=p==='Normal'||!p?'Medium':p;return `<span class="pill ${k}">${L(v,{Critical:'अति ज़रूरी',High:'ज़्यादा',Medium:'मध्यम',Low:'कम'}[v])}</span>`};
@@ -15245,6 +15250,14 @@ function woTab(){const v=state.wor.view, b=(k,l)=>'<button class="btn '+(v===k?'
   if(k==='fix')return chlnXlsx('Weekly-off-'+woRef()+'.xlsx','xlsx',[['Code','Name','Shift','Weekly off','Since'],...woFixRows().filter(r=>!f.day||woKey(r)===f.day).map(r=>[r.e.code,r.e.name,r.a?((SHIFTS.find(s=>s.id===r.a.shift)||{}).name||''):'',r.a?woName(r.a):'Not set',r.a?r.a.from:''])],[10,26,16,18,12]);
   const D=woDates();chlnXlsx('Weekly-off-roster-'+D[0]+'.xlsx','xlsx',[['Code','Name',...D],...woPeople().map(e=>[e.code,e.name,...D.map(s=>woIsOff(e.id,s)?'WO':'')])],[10,26,...D.map(()=>11)])}))}}
 
+/* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
+/*SPEED-START*/
+{let depth=0;const MEMO=new Map();
+ const keep=(key,make)=>{if(!depth)return make();let v=MEMO.get(key);if(!v){v=make();MEMO.set(key,v)}return v};
+ const _ex=excRows;excRows=function(){return keep('ex|'+TODAY_S+'|'+TODAY_D,()=>_ex()).slice()};
+ const _iv=ibVirtual;ibVirtual=function(){const r=keep('ib|'+me()+'|'+lang+'|'+state.role+'|'+TODAY_S,()=>{const was=_iv.bad||ibVirtual.bad;ibVirtual.bad=false;const list=_iv();const bad=ibVirtual.bad;ibVirtual.bad=was;return{list,bad}});if(r.bad)ibVirtual.bad=true;return r.list.slice()};
+ const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
+/*SPEED-END*/
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
