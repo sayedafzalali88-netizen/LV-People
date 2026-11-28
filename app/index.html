@@ -15363,6 +15363,22 @@ function ibAckSave(ref,reply){const [k,v]=ref.split('|'), id=me(), who=nm_(id);
 {const _bik=bindExtra;bindExtra=function(){_bik();$('#main').querySelectorAll('[data-iback]').forEach(b=>b.onclick=()=>{const m=$('#main');if(!m.querySelector('#ibRead').checked){m.querySelector('#ibAckErr').textContent=L('Tick "I have read this" first.','पहले "मैंने यह पढ़ लिया है" पर टिक करें।');return}
  const y=m.querySelector('#ibReply');if(ibAckSave(b.dataset.iback,y?y.value.trim():'')){state.ibsel='';toast(L('Your acknowledgement is saved','आपकी पावती सेव हो गई'));render()}})}}
 /*IBACK-END*/
+/* ---------- Salary structure: three tabs in one page. All parts stay in the page, so typed amounts are not lost on changing the tab ---------- */
+/*SSTABS-START*/
+Object.assign(state,{sstab:'heads'});
+{const _sst=sstrTab;sstrTab=function(){const box=document.createElement('template');box.innerHTML=_sst.apply(this,arguments);
+ const kids=[...box.content.children];if(kids.length<4)return box.innerHTML;
+ const [intro,methods,master,...rest]=kids, bulk=rest.filter(x=>x.querySelector('[data-ssbtpl]')), desig=rest.filter(x=>!bulk.includes(x));
+ const T=[['heads',L('Heads and components','हेड और कंपोनेंट')],...(bulk.length?[['bulk',L('Bulk upload','बल्क अपलोड')]]:[]),['desig',L('Designation','पद')]];
+ const cur=T.some(x=>x[0]===state.sstab)?state.sstab:'heads';
+ const pane=(k,html)=>'<div data-sspane="'+k+'"'+(k===cur?'':' style="display:none"')+'>'+html+'</div>', all=a=>a.map(x=>x.outerHTML).join('');
+ const how='<details style="margin-bottom:14px"><summary style="cursor:pointer;font-weight:600;margin-bottom:8px">'+L('How is a salary made? (3 steps and the methods)','सैलरी कैसे बनती है? (3 स्टेप और तरीके)')+'</summary>'+intro.outerHTML+methods.outerHTML+'</details>';
+ return '<div class="tabs" role="tablist" style="margin-bottom:14px">'+T.map((x,i)=>'<button type="button" role="tab" aria-selected="'+(x[0]===cur)+'" data-sstab="'+x[0]+'" class="'+(x[0]===cur?'on':'')+'">'+(i+1)+'. '+x[1]+'</button>').join('')+'</div>'
+  +pane('heads',how+master.outerHTML)+(bulk.length?pane('bulk',all(bulk)):'')+pane('desig',all(desig))}}
+{const _bst=bindExtra;bindExtra=function(){_bst();const m=$('#main');m.querySelectorAll('[data-sstab]').forEach(b=>b.onclick=()=>{state.sstab=b.dataset.sstab;
+ m.querySelectorAll('[data-sspane]').forEach(p=>p.style.display=p.dataset.sspane===state.sstab?'':'none');
+ m.querySelectorAll('[data-sstab]').forEach(x=>{const o=x===b;x.classList.toggle('on',o);x.setAttribute('aria-selected',o)})})}}
+/*SSTABS-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
