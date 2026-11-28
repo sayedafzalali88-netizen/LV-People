@@ -82,6 +82,12 @@ G('dashboard', ['Dashboard', 'डैशबोर्ड'], ['Your home screen: ho
 ]);
 
 G('inbox', ['Inbox', 'इनबॉक्स'], ['Everything that is waiting for you, from every module, in one list.', 'हर मॉड्यूल का वह सब जो आपका इंतज़ार कर रहा है, एक ही लिस्ट में।'], [
+  { id: 'iback', n: ['Acknowledge in the Inbox', 'इनबॉक्स में पावती'],
+    path: ['Quick Links > Inbox', 'क्विक लिंक > इनबॉक्स'],
+    what: ['Letters, company letters, the JD and JS and decisions are read and acknowledged in the Inbox itself.', 'पत्र, कंपनी लेटर, JD और JS तथा निर्णय इनबॉक्स में ही पढ़कर पावती दी जाती है।'],
+    why: ['So that the person sees only his own paper and does not have to look for it on another page.', 'ताकि व्यक्ति को सिर्फ़ अपना काग़ज़ दिखे और उसे दूसरे पेज पर ढूँढना न पड़े।'],
+    who: ['The person who has to acknowledge.', 'जिसे पावती देनी है।'],
+    steps: [['Open the item in the Inbox. The full text shows under it.', 'इनबॉक्स में आइटम खोलें। उसके नीचे पूरा लिखा दिखता है।'], ['Read it and tick I have read this.', 'पढ़कर मैंने यह पढ़ लिया है पर टिक करें।'], ['For a letter you may write a reply. It is shown when the letter is opened with View.', 'पत्र पर चाहें तो जवाब लिखें। पत्र को View से खोलने पर वह दिखता है।'], ['Press Acknowledge. The date is saved and the item leaves the Inbox.', 'पावती दें दबाएँ। तारीख़ दर्ज होती है और आइटम इनबॉक्स से हट जाता है।']] },
   { id: 'gameview', n: ['Game view (home map)', 'गेम व्यू (होम मैप)'],
     path: ['Top bar > game button (next to the User Guide button)', 'ऊपर की पट्टी > गेम बटन (यूज़र गाइड बटन के पास)'],
     what: ['A second look for the home page. The modules are shown as tiles on a map, each with one line that says what it is for and a red number of the items waiting there. Your Inbox shows as “Today\'s missions”. Nothing else changes: the pages, the data and the rights are the same.', 'होम पेज का दूसरा रूप। मॉड्यूल मैप पर टाइल की तरह दिखते हैं, हर एक के नीचे एक लाइन में लिखा है कि वह किस काम का है और लाल नंबर बताता है कि वहाँ कितने आइटम बाकी हैं। आपका इनबॉक्स “आज के मिशन” के रूप में दिखता है। बाकी कुछ नहीं बदलता: पेज, डेटा और अधिकार वही हैं।'],

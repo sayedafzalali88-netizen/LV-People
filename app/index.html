@@ -7704,7 +7704,7 @@ const daysOver=d=>Math.round((dt(TODAY_S)-dt(d))/864e5);
 function escScan(){if(!autoOn('esc'))return 0;const n0=TASKS.length;let found=0;
  DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')).forEach(e=>{const out=[];ESCFOR=e;try{INBOX_SRC.forEach(fn=>{try{fn(e.id,out)}catch(x){}})}finally{ESCFOR=null}
   TASKS.filter(t=>t.kind!=='notice'&&t.status==='Pending'&&(t.to||[]).includes(e.id)&&t.at).forEach(t=>out.push({kind:'wf',title:t.title,due:addD(t.at,SLA.wfDays),page:'inbox',tab:null}));
-  out.forEach(it=>{if(!it.due)return;const od=daysOver(it.due);if(od<SLA.escRemind)return;const base=`${it.kind}|${e.id}|${it.title}`, op={page:it.page||'inbox',tab:it.tab||null}, mg=e.mgr?+e.mgr:0;
+  out.forEach(it=>{if(!it.due||atHidden(it))return;const od=daysOver(it.due);if(od<SLA.escRemind)return;const base=`${it.kind}|${e.id}|${it.title}`, op={page:it.page||'inbox',tab:it.tab||null}, mg=e.mgr?+e.mgr:0;
    const fire=(lv,to,title)=>{if(!to||to===e.id&&lv>1)return;const k=`esc${lv}|${base}`;if(ESCSEEN.has(k))return;ESCSEEN.add(k);const a=TASKS.length;notify([to],title,op,k);if(TASKS.length>a){found++;ESCLOG.unshift({id:++seq,at:stampNow(),lv,owner:e.id,to,title:it.title,od})}};
    fire(1,e.id,`${L('Reminder','रिमाइंडर')}: ${it.title}`);
    if(od>=SLA.escMgr)fire(2,mg,`${L('Overdue','देर से')} ${od} ${L('days','दिन')} · ${e.name}: ${it.title}`);
@@ -10287,7 +10287,7 @@ function ibList(){
   det=`<div><span class="pill ${IBGRP[g].pill}">${L(...r.cls.v)}</span> <span class="ibx-chip">${srcL(r)}</span> <span class="ibx-chip">${L(...(KINDL[r.kind]||[r.kind,r.kind]))}</span></div>
   <h3 style="margin:8px 0 2px">${esc(r.title)}</h3><p class="ibx-sub">${sub}${inst?` · ${inst.no}`:''}</p>${r.subject?`<p style="margin-top:6px">${L('About','किसके बारे में')}: ${nmE(r.subject)}</p>`:''}<p style="margin-top:6px">${L('Last date','आख़िरी तारीख़')}: ${ibDueCell(r)}</p>
   ${inst?`<div style="margin:12px 0">${inst.steps.map((s,i)=>{const dn=!!s.decision, cur=i===inst.step&&inst.status==='Running';return `<div class="ibx-st${cur?' cur':''}"><span class="ibx-n${dn?' d':''}">${dn?'✓':i+1}</span><div style="flex:1"><b>${esc(stepTxt({k:s.kind,role:s.role,multi:s.multi,emp:s.emp}))}</b><div class="ibx-sub">${s.holders.length?s.holders.map(nmE).join(', '):''}${s.decision?' · '+esc(s.decision):cur?' · '+L('waiting','इंतज़ार'):''}${s.comment?' · '+esc(s.comment):''}</div></div></div>`}).join('')}</div>`:r.kind==='notice'?`<p class="ibx-sub" style="margin:14px 0">${L('This is a notice. Nothing to approve.','यह एक सूचना है। मंज़ूर करने को कुछ नहीं।')}</p>`:''}
-  <div class="ibx-act">${btn(r)}</div>`}
+  ${ibAckBox(r)||`<div class="ibx-act">${btn(r)}</div>`}`}
  const gchip=g=>`<button class="pill ${IBGRP[g].pill}" data-ibg="${g}" style="cursor:pointer;border:${state.ibg===g?'2px solid var(--teal)':'0'}">${L(IBGRP[g].en,IBGRP[g].hi)} ${pendAll.filter(r=>r.cls.g===g).length}</button>`;
  return `<div class="tools">${gchip('decide')} ${gchip('do')} ${gchip('info')}${state.ibg?`<button class="pill p-teal" data-ibg="" style="cursor:pointer;border:0">${L('Show all','सब दिखाएँ')}</button>`:''}<div style="flex:1"></div>
    ${wfRows.length?`<label style="margin:0;font-weight:400;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ibSelAll"> ${L('Select all approvals','सभी मंज़ूरियाँ चुनें')}</label><button class="btn btn-p btn-s" data-ibbulk>${L('Approve selected','चुनी हुई मंज़ूर करें')} (<span id="ibSelN">0</span>)</button>`:''}<button class="btn btn-o btn-s" data-ibread>${L('Mark notices read','सूचनाएँ पढ़ी करें')}</button></div>
@@ -10326,7 +10326,7 @@ function ibTrack(force){
   v.forEach(x=>{if(IB_SKIP.has(x.kind))return;const key=id+'|'+ibKeyOf(x);seen.add(key);if(IBL[key])return;
    const at=x.from&&x.from<=TODAY_S?x.from:TODAY_S;IBL[key]={emp:id,kind:x.kind,t:String(x.title||'').slice(0,160),at,due:x.due||tWork(at,ibT(IB_ACK.has(x.kind)?'ibAck':'ibAppr')),done:''}});
   /* an item that is no longer in the Inbox is finished today; never when a part of the Inbox could not be read */
-  if(!bad)Object.keys(IBL).forEach(key=>{const r=IBL[key];if(r&&r.emp===id&&!r.done&&!seen.has(key))r.done=TODAY_S});
+  if(!bad)Object.keys(IBL).forEach(key=>{const r=IBL[key];if(r&&r.emp===id&&!r.done&&!seen.has(key)&&!atHidden(r))r.done=TODAY_S});
   /* HR keeps the list short: finished lines older than six months go */
   if(canManage()){const old=addD(TODAY_S,-180);Object.keys(IBL).forEach(key=>{const r=IBL[key];if(r&&r.done&&r.due<old)delete IBL[key]})}
  }catch(e){}}
@@ -10335,7 +10335,7 @@ function ibRecs(empId){const out=[];
  TASKS.forEach(t=>{if(!t||!Array.isArray(t.to)||!t.to.includes(empId)||String(t.key||'').startsWith('ibr'))return;const wf=t.kind==='wf', last=((t.log||[])[(t.log||[]).length-1]||{}).at||t.at;let done='';
   if(wf){if(t.status!=='Pending')done=last}else{const r=t.read&&t.read[empId];if(typeof r==='string')done=r;else if(r)done=t.at;else if(t.status!=='Pending')done=last}
   out.push({kind:t.kind,title:t.title,at:t.at,due:ibTaskDue(t),done})});
- Object.keys(IBL).forEach(k=>{const r=IBL[k];if(r&&r.emp===empId)out.push({kind:r.kind,title:r.t,at:r.at,due:r.due,done:r.done||''})});
+ Object.keys(IBL).forEach(k=>{const r=IBL[k];if(r&&r.emp===empId&&(r.done||!atHidden(r)))out.push({kind:r.kind,title:r.t,at:r.at,due:r.due,done:r.done||''})});
  return out}
 const ibState=r=>r.done?(r.done<=r.due?'ok':'late'):(r.due<TODAY_S?'over':'open');
 function ibStat(empId,mk,all){const s={tot:0,ok:0,late:0,over:0,open:0};ibRecs(empId).forEach(r=>{if(String(r.due).slice(0,7)!==mk||(!all&&r.due<IB_FROM))return;s.tot++;s[ibState(r)]++});return s}
@@ -11045,10 +11045,12 @@ async function ltPdf(x){x=x.r!==undefined?x:{r:x,no:x.no,type:x.type,subject:x.s
  try{const cv=await html2canvas(d,{scale:2,backgroundColor:'#fff'}),pdf=new window.jspdf.jsPDF('p','pt','a4'),pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),ih=cv.height*pw/cv.width,img=cv.toDataURL('image/jpeg',.92);
   pdf.addImage(img,'JPEG',0,0,pw,ih);for(let off=ph;off<ih-4;off+=ph){pdf.addPage();pdf.addImage(img,'JPEG',0,-off,pw,ih)}
   pdf.save(String(x.no||'letter').replace(/[\/\\]/g,'-')+'.pdf');toast(L('PDF downloaded','PDF डाउनलोड हुआ'))}finally{d.remove()}}
+const ltReply=k=>{if(k[0]!=='L')return '';const l=LETTERS.find(x=>x.id===+k.slice(1));return l&&l.reply?`<p style="font-size:13px;margin-top:8px"><b>${L('Reply of the employee','कर्मचारी का जवाब')}:</b> ${esc(l.reply)}</p>`:''};
 const ltPdfK=k=>{const x=ltRecOf(k);return ltPdf(x)};
 function ltView(k){const x=ltRecOf(k);
  openModal(`<h3>${esc(L(ltInfo0(x.type)[0],ltInfo0(x.type)[1]))} ${ltPill(x.st)}</h3><div style="max-height:62vh;overflow:auto;background:#fff;color:#000;padding:22px;border:1px solid var(--line);border-radius:8px">${ltDoc(x)}</div>
  ${x.r&&x.r.hist.length?`<div class="list" style="margin-top:10px">${x.r.hist.map(h=>`<div><div class="grow"><b>${esc(h.act)}</b><small style="display:block;color:var(--muted)">${fmtS(h.at)} · ${esc(h.by)}${h.note?' · '+esc(h.note):''}</small></div></div>`).join('')}</div>`:''}
+ ${ltReply(k)}
  <div class="acts">${x.st==='Issued'?`<button type="button" class="btn btn-p" data-ltpdf>${L('Download PDF','PDF डाउनलोड')}</button>`:''}<button type="button" class="btn btn-o" data-close>${L('Close','बंद करें')}</button></div>`,(f,close)=>close());
  const b=document.querySelector('form.modal [data-ltpdf]');if(b)b.onclick=()=>ltPdf(x)}
 /* ---- PMS gives up the letters tab; every link into it lands here ---- */
@@ -15267,7 +15269,44 @@ const AT_G=[['Letters and salary','लेटर और सैलरी',[
  ['r_inbox','Inbox: last date reminder','इनबॉक्स: आख़िरी तारीख़ की याद','Reminder of work due tomorrow or overdue','कल देय या समय निकले काम की याद'],
  ['r_login','Reminder to people who never signed in','कभी साइन-इन न करने वालों को याद','Reminder to sign in','साइन-इन करने की याद'],
  ['r_att','Old attendance request reminder','पुरानी हाज़िरी माँग की याद','Requests waiting for more than 2 days','2 दिन से ज़्यादा रुकी माँग']]]];
+const k_=(k,i)=>k==='ik_letter'?['Warning and show cause letters stay in the Inbox while the salary hold is on','सैलरी रोकना चालू हो तो वार्निंग और कारण बताओ पत्र इनबॉक्स में रहते हैं'][i]:['Only the Inbox line and its reminder stop. The work stays on its page','सिर्फ़ इनबॉक्स की लाइन और उसकी याद बंद होती है। काम अपने पेज पर रहता है'][i];
+/* ---------- the Inbox reminders: each kind of work can be hidden from the Inbox; the work stays on its own page. Approvals and the KYC and bank checks have no switch ---------- */
+var AT_IB=[['Inbox: hiring and joining','इनबॉक्स: भर्ती और जॉइनिंग',[
+ ['ik_onb','Complete onboarding','ऑनबोर्डिंग पूरी करें',['onb']],
+ ['ik_iv','Interview feedback','इंटरव्यू फ़ीडबैक',['iv']],
+ ['ik_salstr','Set the salary structure','सैलरी स्ट्रक्चर तय करें',['salstr']],
+ ['ik_stasg','Set the statutory assignment (PF, ESIC, PT)','स्टेट्यूटरी असाइनमेंट (PF, ESIC, PT) तय करें',['stasg']],
+ ['ik_jdhr','JD and JS to publish, and pending acknowledgements (HR)','JD और JS publish करना और बाकी पावती (HR)',['jdneed','jdpend']]]],
+ ['Inbox: induction and training','इनबॉक्स: इंडक्शन और ट्रेनिंग',[
+ ['ik_ind','Induction work and confirmation','इंडक्शन के काम और पुष्टि',['ind','ind-w','ind-c']],
+ ['ik_trn','OJT, training test, attendance, feedback and courses','OJT, ट्रेनिंग टेस्ट, हाज़िरी, फ़ीडबैक और कोर्स',['ojt','test','fb','trn-done','learn']]]],
+ ['Inbox: follow-up','इनबॉक्स: फ़ॉलो-अप',[
+ ['ik_cns','Counselling and its follow-up','काउंसलिंग और उसका फ़ॉलो-अप',['cns','cnsfu','cnshelp','cnsno','cnsack']],
+ ['ik_pip','PIP follow-up','PIP फ़ॉलो-अप',['pip']],
+ ['ik_pc','Performance case dates','परफॉर्मेंस केस की तारीख़',['pc']],
+ ['ik_sup','Support tickets and their follow-up','सपोर्ट टिकट और फ़ॉलो-अप',['sup','sup-r','sup-c','sup-fu']],
+ ['ik_astfu','Asset follow-up','एसेट फ़ॉलो-अप',['ast-m']],
+ ['ik_exit','Exit interview','एक्ज़िट इंटरव्यू',['xt']]]],
+ ['Inbox: acknowledge','इनबॉक्स: पावती',[
+ ['ik_letter','Letter acknowledgement','पत्र की पावती',['letter','eng']],
+ ['ik_jd','JD and JS acknowledgement','JD और JS की पावती',['jd']],
+ ['ik_doc','Decision and policy document acknowledgement','निर्णय और पॉलिसी दस्तावेज़ की पावती',['dec-ack','doc']],
+ ['ik_ast','Asset received confirmation','एसेट मिलने की पुष्टि',['ast']]]],
+ ['Inbox: performance, attendance and daily work','इनबॉक्स: परफॉर्मेंस, हाज़िरी और रोज़ का काम',[
+ ['ik_score','Scoring, ratings and audits','स्कोरिंग, रेटिंग और ऑडिट',['dscore','eval','audit']],
+ ['ik_miss','Missed punch','पंच छूटी',['miss']],
+ ['ik_todo','To Do and assigned tasks','टू-डू और दिए गए काम',['todo','asg','asg-c']],
+ ['ik_store',"Store work: alteration, stock, Today's Challenge, marketing entries",'स्टोर के काम: अल्टरेशन, स्टॉक, आज की चुनौती, मार्केटिंग एंट्री',['alt','alt-d','stk','stk-r','stk-v','stock','chal','chal-m','aud']],
+ ['ik_engage','Surveys, polls and reward voting','सर्वे, पोल और रिवॉर्ड वोटिंग',['survey','poll','rwvote','rwnom']]]]];
+var AT_KINDS={};AT_IB.forEach(g=>g[2].forEach(r=>r[3].forEach(k=>AT_KINDS[k]=r[0])));
+/* a warning or show cause letter that holds the salary is never hidden */
+function atHidden(x){let k=typeof AT_KINDS==='object'&&AT_KINDS?AT_KINDS[x.kind]:'';
+ /* a notice or a poll of the Engage page is not a letter */
+ if(x.kind==='eng'&&/^(Notice|Poll|नोटिस|पोल):/.test(String(x.title||x.t||'')))k='ik_engage';if(!k||autoOn(k))return false;
+ if(x.kind==='letter'&&autoOn('hold')&&LETTERS.some(l=>HOLDL.includes(l.type)&&!l.ack&&l.st==='Issued'&&String(x.title||x.t||'').endsWith(l.no)))return false;return true}
+AT_IB.forEach(g=>AT_G.push([g[0],g[1],g[2].map(r=>[r[0],r[1],r[2],k_(r[0],0),k_(r[0],1)])]));
 const AT_ALL=AT_G.flatMap(g=>g[2]);
+{const _ivAT=ibVirtual;ibVirtual=function(){return _ivAT().filter(x=>!atHidden(x))}}
 /* what is already made and can be cancelled when the switch goes off */
 const atOldLetters=()=>LETTERS.filter(l=>l.auto&&l.type==='Warning Letter'&&l.st!=='Cancelled'&&!l.ack);
 const atOldDaily=()=>TODO.filter(x=>x.src==='Daily'&&x.status!=='Done'&&x.status!=='Cancelled');
@@ -15303,6 +15342,27 @@ SGR.find(x=>x.id==='auto').tabs.push('autotask');
 /* switched off: the scheduled reminder does nothing */
 [['Remind people who never signed in','r_login'],['Attendance requests waiting more than 2 days','r_att'],['Inbox: remind about items due tomorrow or overdue','r_inbox']].forEach(([name,k])=>{const j=SCHEDJOBS.find(x=>x[0]===name);if(!j)return console.warn('automatic task job missing',name);const run=j[2];j[2]=function(){return autoOn(k)?run.apply(this,arguments):0}});
 /*AUTOTASK-END*/
+/* ---------- acknowledge inside the Inbox: the person reads it there and does not go to a page with everybody's records ---------- */
+/*IBACK-START*/
+function ibAckItem(r){if(!r||!r.virtual||!['letter','eng','jd','dec-ack'].includes(r.kind))return null;const id=me(), title=String(r.title||'');
+ if(r.kind==='letter'){const l=LETTERS.find(x=>x.emp===id&&!x.ack&&x.st==='Issued'&&title.endsWith(x.no));return l?{ref:'letter|'+l.id,html:ltDoc(ltRecOf('L'+l.id)),reply:true}:null}
+ if(r.kind==='eng'){const l=LTR.find(x=>x.status==='Issued'&&x.needAck&&!x.ref&&!x.ack[id]&&title.endsWith(x.no+' · '+x.subject));return l?{ref:'eng|'+l.id,html:ltDoc(ltRecOf('R'+l.id)),reply:true}:null}
+ if(r.kind==='dec-ack'){const d=DEC.find(x=>['Approved','Action Complete'].includes(x.status)&&!x.acks[id]&&decShare(x).map(Number).includes(id)&&title.endsWith(x.no));return d?{ref:'dec|'+d.id,html:'<b>'+esc(d.no)+(d.title?' · '+esc(d.title):'')+'</b><p style="white-space:pre-wrap;margin-top:8px">'+esc(d.text||'')+'</p>'}:null}
+ const e=empById(id), c=e&&jdCur(e.desig);return c&&!jdAck(id,e.desig,c.ver)?{ref:'jd|'+e.desig+':'+c.ver,html:'<b>'+esc(nm('desigs',e.desig))+' · v'+c.ver+'</b>'+jdHTML(c)}:null}
+function ibAckBox(r){const x=ibAckItem(r);if(!x)return '';
+ return '<style>.ibdoc div{flex-wrap:wrap}.ibdoc *{max-width:100%;min-width:0;overflow-wrap:anywhere}</style><div class="ibdoc" style="border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-top:12px;max-height:420px;overflow-y:auto;overflow-x:hidden;background:#fff;color:#000;font-size:13px">'+x.html+'</div>'
+ +'<label style="display:flex;gap:8px;font-weight:400;margin:10px 18px 0"><input type="checkbox" id="ibRead"> '+L('I have read this','मैंने यह पढ़ लिया है')+'</label>'
+ +(x.reply?'<label for="ibReply">'+L('Your reply (not needed)','आपका जवाब (ज़रूरी नहीं)')+'</label><textarea class="inp" id="ibReply" rows="2" style="width:calc(100% - 36px)"></textarea>':'')
+ +'<div id="ibAckErr" role="alert" style="color:var(--bad);font-size:12px"></div><div class="ibx-act"><button type="button" class="btn btn-p" data-iback="'+x.ref+'">'+L('Acknowledge','पावती दें')+'</button></div>'}
+function ibAckSave(ref,reply){const [k,v]=ref.split('|'), id=me(), who=nm_(id);
+ if(k==='letter'){const l=LETTERS.find(x=>x.id===+v);if(!l||l.emp!==id||l.ack||l.st!=='Issued')return false;l.ack=TODAY_S;if(reply)l.reply=reply;audit('Letters','Acknowledged',l.no,who+(reply?' · '+reply:''))}
+ else if(k==='eng'){const l=LTR.find(x=>x.id===+v);if(!l||l.ack[id])return false;l.ack[id]=TODAY_S;if(reply)(l.reply=l.reply||{})[id]=reply;audit('Letters','Acknowledged',l.no,who+(reply?' · '+reply:''))}
+ else if(k==='dec'){const d=DEC.find(x=>x.id===+v);if(!d||d.acks[id])return false;d.acks[id]=TODAY_S;d.log.push({at:TODAY_S,by:who,act:'Acknowledged',note:''});audit('Decision register','Acknowledged',d.no,who)}
+ else{const [desig,ver]=v.split(':').map(Number);JDACK[id+'|'+desig+'|'+ver]={emp:id,desig,ver,at:TODAY_S};audit('JD & JS','Acknowledged',who,nm('desigs',desig)+' v'+ver)}
+ return true}
+{const _bik=bindExtra;bindExtra=function(){_bik();$('#main').querySelectorAll('[data-iback]').forEach(b=>b.onclick=()=>{const m=$('#main');if(!m.querySelector('#ibRead').checked){m.querySelector('#ibAckErr').textContent=L('Tick "I have read this" first.','पहले "मैंने यह पढ़ लिया है" पर टिक करें।');return}
+ const y=m.querySelector('#ibReply');if(ibAckSave(b.dataset.iback,y?y.value.trim():'')){state.ibsel='';toast(L('Your acknowledgement is saved','आपकी पावती सेव हो गई'));render()}})}}
+/*IBACK-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
