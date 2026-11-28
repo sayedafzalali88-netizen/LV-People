@@ -656,6 +656,22 @@ async function startSession(user){
   try{enterApp(e,LIVE.profile.role,false)}catch(x){console.error('enterApp',x);LIVE.err=L('A part of this screen could not be drawn: ','इस स्क्रीन का एक हिस्सा नहीं बन सका: ')+(x&&x.message||x)}
   try{LIVE.afterLoad&&LIVE.afterLoad()}catch(x){}
 }
+/* ---------- the waiting screen while the data of the account is loaded (after sign in or a page refresh) ---------- */
+/*LOADSCREEN-START*/
+let loadTick=null;
+function loadHide(){clearInterval(loadTick);const x=document.getElementById('loadScr');if(x)x.remove()}
+function loadBox(inner){let x=document.getElementById('loadScr');if(!x){x=document.createElement('div');x.id='loadScr';x.setAttribute('role','status');x.style.cssText='position:fixed;inset:0;z-index:100000;background:var(--bg,#eef3f2);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(x)}
+  x.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center;padding:28px 22px">'+inner+'</div>';return x}
+function loadWait(){clearInterval(loadTick);const t0=Date.now();
+  loadBox('<style>@keyframes ldspin{to{transform:rotate(360deg)}}</style><div aria-hidden="true" style="width:38px;height:38px;margin:0 auto 14px;border-radius:50%;border:4px solid var(--line,#d8e2e0);border-top-color:var(--teal,#0f766e);animation:ldspin 1s linear infinite"></div><h3 style="margin:0 0 6px;justify-content:center;text-align:center">'+L('Opening your account…','आपका अकाउंट खुल रहा है…')+'</h3><p style="margin:0;color:var(--muted,#667);font-size:13px">'+L('You are signed in. The data is coming, please wait.','आप लॉगिन हैं। डेटा आ रहा है, कृपया रुकें।')+'</p><p id="loadSec" style="margin:10px 0 0;font-size:13px;color:var(--muted,#667)">0 '+L('seconds','सेकंड')+'</p>');
+  loadTick=setInterval(()=>{const e=document.getElementById('loadSec');if(!e)return;const n=Math.round((Date.now()-t0)/1000);e.textContent=n+' '+L('seconds','सेकंड')+(n>=60?'. '+L('This is taking long: check the internet.','बहुत समय लग रहा है: इंटरनेट जाँचें।'):'')},1000)}
+function loadFailed(why){clearInterval(loadTick);
+  const x=loadBox('<div aria-hidden="true" style="font-size:34px;color:var(--bad,#b91c1c)">⚠</div><h3 style="margin:6px 0;justify-content:center;text-align:center">'+L('The data could not be opened','डेटा नहीं खुल पाया')+'</h3><p style="margin:0;color:var(--bad,#b91c1c);font-size:13px;overflow-wrap:anywhere">'+String(why).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</p><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn btn-p" id="loadAgain">'+L('Try again','दोबारा कोशिश करें')+'</button><button type="button" class="btn btn-o" id="loadOut">'+L('Logout','लॉगआउट')+'</button></div>');
+  x.querySelector('#loadAgain').onclick=()=>location.reload();
+  x.querySelector('#loadOut').onclick=async()=>{try{await sb.auth.signOut({scope:'local'})}catch(e){}location.reload()}}
+/* only these mean the sign in itself is no good; any other error keeps the person signed in */
+const loadBadLogin=m=>/JWT|refresh token|invalid claim|This login is not active|यह लॉगिन चालू नहीं|No employee record is linked|कोई कर्मचारी रिकॉर्ड नहीं/i.test(String(m||''));
+/*LOADSCREEN-END*/
 const fail=m=>{LV.msg=m;const u=$('#lgU')&&$('#lgU').value, c=$('#lgC')&&$('#lgC').value;drawLogin();if($('#lgU'))$('#lgU').value=u||'';if($('#lgC'))$('#lgC').value=c||''};
 doSignin=async function(){
   const c=($('#lgC')&&$('#lgC').value||'').trim().toLowerCase(), u=($('#lgU').value||'').trim(), pw=$('#lgP').value;
@@ -663,9 +679,10 @@ doSignin=async function(){
   const email=c?`${u.toLowerCase()}.${c}@login.example.com`:u;
   if(!c&&!u.includes('@'))return fail(L('Enter the company code','कंपनी कोड भरें'));
   const btn=document.querySelector('#loginForm .btn-p');if(btn){btn.disabled=true;btn.textContent='…'}
+  let signed=false;
   try{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw new Error(L('User id or password is wrong','यूज़र आईडी या पासवर्ड ग़लत है'));
-    try{if(c)localStorage.setItem('lv_company',c)}catch(x){}LV.msg='';await startSession(r.data.user)}
-  catch(e){await sb.auth.signOut();LIVE.on=false;fail(e.message||String(e))}};
+    signed=true;try{if(c)localStorage.setItem('lv_company',c)}catch(x){}LV.msg='';loadWait();await startSession(r.data.user);loadHide()}
+  catch(e){const why=(e&&e.message)||String(e);LIVE.on=false;if(signed&&!loadBadLogin(why))return loadFailed(why);loadHide();await sb.auth.signOut();fail(why)}};
 const _doChange=doChange;
 doChange=async function(){const p=LV.pend;if(!p||!p.live)return _doChange();
   const n=$('#lgN').value, n2=$('#lgN2').value, err=(n.length<8||!/[A-Za-z]/.test(n)||!/\d/.test(n))?L('At least 8 characters with letters and digits','कम से कम 8 अक्षर, अक्षर और अंक दोनों'):(n!==n2?L('The two passwords are different','दोनों पासवर्ड अलग हैं'):'');
@@ -684,8 +701,12 @@ const lo=document.getElementById('logout');if(lo)lo.onclick=doLogout;
 const lf=document.getElementById('loginForm');if(lf)lf.addEventListener('click',e=>{const b=e.target.closest('[data-lg]');if(b&&(b.dataset.lg==='forgot'||b.dataset.lg.startsWith('demo:')||b.dataset.lg==='mailbox')){e.stopImmediatePropagation();e.preventDefault();toast(L('Ask your HR to reset the password.','पासवर्ड रीसेट के लिए अपने HR से कहें।'))}},true);
 drawLogin();
 /* an open session from before */
-(async()=>{try{const res=await Promise.race([sb.auth.getSession(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),6000))]);const s=res&&res.data&&res.data.session;if(s)await startSession(s.user)}
-  catch(e){if(e&&e.message==='timeout')return;try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(x){}}})();
+(async()=>{let stored=false;try{stored=Object.keys(localStorage).some(k=>k.startsWith('sb-')&&k.includes('auth-token'))}catch(x){}
+  if(stored)loadWait();
+  try{const res=await Promise.race([sb.auth.getSession(),new Promise((_,j)=>setTimeout(()=>j(new Error('timeout')),20000))]);const s=res&&res.data&&res.data.session;if(s){loadWait();await startSession(s.user)}
+    else if(res&&res.error&&!loadBadLogin(res.error.message))throw res.error;loadHide()}
+  catch(e){LIVE.on=false;let why=(e&&e.message)||String(e);if(why==='timeout')why=L('No answer from the server. Check the internet.','सर्वर से जवाब नहीं आया। इंटरनेट जाँचें।');
+    if(!loadBadLogin(why))return loadFailed(why);loadHide();try{await sb.auth.signOut({scope:'local'})}catch(x){}fail(why)}})();
 /* ---------- Enquiries: a prospect fills the public form (#enquiry); the Mirror-HR team (platform admin, and Sales logins) works on it here ---------- */
 const ENQ_ST={new:['New','नया','p-teal'],discussion:['In discussion','बातचीत में','p-warn'],hold:['On hold','रोका हुआ','p-bad'],lost:['Lost','खोया','p-bad'],quoted:['Quotation sent','कोटेशन भेजी','p-teal'],accepted:['Accepted','स्वीकार','p-ok'],signed:['Signed','साइन हुआ','p-ok'],live:['Live','लाइव','p-ok']};
 const ENQ_TYPES=['Proprietorship','Partnership','LLP','Private Limited','Public Limited','Trust / Society','Other'];
