@@ -10970,7 +10970,10 @@ const ltInfo0=ty=>LTI.find(x=>x[0]===ty)||[ty,ty,'LTR','e','','','',''];
 /* one number series for every letter: only the code changes with the type */
 for(let i=SERIES.length;i--;)if(LPRE[SERIES[i].key])SERIES.splice(i,1);
 function ltSeries(){let s=SERIES.find(x=>x.key==='Letter');if(!s){s={key:'Letter',prefix:'(type code)',format:'{CODE}/{FY}/{SEQ}',digits:4,start:1,next:1,reset:'Yearly',status:'Active'};SERIES.push(s)}return s}ltSeries();
-function elNo(ty){const s=ltSeries(),n=s.next++;let code=LPRE[ty]||'LTR';try{code=LTC[ty]||code}catch(e){}return s.format.replace('{CODE}',code).replace('{PREFIX}',code).replace('{FY}',FYS).replace('{SEQ}',String(n).padStart(s.digits,'0'))}
+function elNo(ty){const s=ltSeries();
+ /* a letter saved by a manager does not move this counter: never repeat a number that is already used */
+ const top=LETTERS.reduce((a,l)=>Math.max(a,+((/(d+)$/.exec(l.no||'')||[])[1]||0)),0);if(typeof LIVE!=='undefined'&&LIVE.on&&s.next<=top)s.next=top+1;
+ const n=s.next++;let code=LPRE[ty]||'LTR';try{code=LTC[ty]||code}catch(e){}return s.format.replace('{CODE}',code).replace('{PREFIX}',code).replace('{FY}',FYS).replace('{SEQ}',String(n).padStart(s.digits,'0'))}
 function issueLetter(ty,emp,by,subject,body,date){
  const l={id:++seq,no:elNo(ty),type:ty,emp:+emp,by:+by,date:date||TODAY_S,subject,body,ack:'',st:'Issued'};LETTERS.unshift(l);
  if(ty==='PIP Letter')[15,30,60].forEach(n=>SRC.pip.push({id:++seq,emp:+emp,letter:l.no,due:addD(l.date,n),doneOn:'',progress:'',result:''}));

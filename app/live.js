@@ -148,6 +148,7 @@ async function loadStores(){
   let mx=0;rows.forEach(r=>{if(r.store==='AUDIT')return;const id=r.data&&+r.data.id;if(id&&id<1e15&&id>mx)mx=id});
   try{if(mx>=seq)seq=mx+1}catch(e){}
 }
+const mgr0=()=>!!(LIVE.profile&&LIVE.profile.role==='manager');
 /* a person who is not HR cannot write the letter stores: only the acknowledgement of the own letter goes up, through the server function */
 async function syncMyAcks(){
   const me=LIVE.rev.emps[LIVE.profile.employee_id];if(!me)return;
@@ -158,9 +159,19 @@ async function syncMyAcks(){
       const r=await sb.rpc('ack_my_letter',{p_store:n,p_key:k,p_reply:reply});
       if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}else snap[k]=JSON.stringify(x)}}
 }
+/* a manager cannot write the letter store: the counselling letter made by the manager goes up through the server function */
+async function syncMyLetters(){
+  const me=LIVE.rev.emps[LIVE.profile.employee_id];if(!me)return;const items=itemsOf('LETTERS');if(!items)return;const snap=LIVE.stSnap.LETTERS||(LIVE.stSnap.LETTERS={});
+  for(const k of Object.keys(items)){const x=items[k];if(snap[k]||!x||x.type!=='Counselling Letter'||+x.by!==me)continue;
+    const r=await sb.rpc('add_counselling_letter',{p_data:{id:x.id,no:x.no,emp:x.emp,date:x.date,subject:x.subject,body:x.body}});
+    if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}continue}
+    /* the server keeps the number free of repeats: take its id and number */
+    if(r.data){x.id=+r.data.id;x.no=r.data.no}snap['id:'+x.id]=JSON.stringify(x)}
+}
 async function syncStores(){
   const hr=isHRrole();
   if(!hr)await syncMyAcks();
+  if(mgr0())await syncMyLetters();
   /* a reporting manager also saves the shift and weekly off of the own team */
   const mgr=LIVE.profile.role==='manager';
   for(const n of [...CONFIG,...DATASTORES]){if(!hr&&!EMPSTORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
