@@ -8248,6 +8248,7 @@ bindExtra=function(){_bindExtra46();const m=$('#main'), on=(s,fn)=>m.querySelect
    if(!s){s={id:++seq,name:BIMP.esl?'eSSL server':L('File import','फ़ाइल इम्पोर्ट'),con:BIMP.esl?'essl_lite':'file',branch:'',every:0,key:bioKey(),st:'Active',last:''};BIOSRC.push(s);audit('Biometric source','Add',s.name,(BIMP.esl?'eSSL server':'file')+' (automatic)')}
    const a=bioIngest(s,r.ok), emps=new Set(), days=new Set(), dts=[];
    r.ok.forEach(x=>{const e=bioEmp(x.code);if(e){emps.add(e.id);days.add(e.id+'|'+x.ts.slice(0,10))}dts.push(x.ts.slice(0,10))});dts.sort();
+   {const rg=BIMP.esl&&/(\d{4}-\d\d-\d\d) to (\d{4}-\d\d-\d\d)/.exec(BIMP.file||'');if(rg){if(!BIMP.errs){const all=[];for(let s=rg[1],i=0;s<=rg[2]&&i<400;s=addD(s,1),i++)all.push(s);covMark(all)}}else covMark([...new Set(dts)])}
    BIOIMP.unshift({at:new Date().toLocaleString(loc(),{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),file:BIMP.file||'pasted rows',src:s.name,by:USERS[state.role].name,ok:a.added+a.nomatch,total:r.ok.length+r.bad.length});
    audit('Biometric import','Applied',BIMP.file||'pasted rows',`${a.added} matched, ${a.nomatch} unmatched, ${a.dup} repeat, ${r.bad.length} errors`);
    BIMP.text='';BIMP.res=null;BIMP.file='';BIMP.esl=false;render();
@@ -8335,7 +8336,7 @@ function calendar(emp){
  let cells='<div></div>'.repeat(first);
  for(let d=1;d<=n;d++){
   const r=dayRec(emp,d), lab=r.st==='F'?'':r.st==='W'?'':r.st==='H'?'H':r.st==='LV'?'LV':r.st==='N'?'—':r.st==='A'&&r.miss?'A*':r.st;
-  const tip=[t('s_'+r.st),r.miss?L('Missed punch','पंच छूटी'):'',r.short?L('Short duty','कम ड्यूटी'):'',r.early?L('Early going','जल्दी गए'):'',r.hrs?r.hrs+' h':''].filter(x=>x).join(' · ');
+  const tip=[t('s_'+r.st),r.pending?(r.waiting?L('Waiting for the punches','पंच का इंतज़ार'):L('The day is running','दिन चल रहा है')):'',r.miss?L('Missed punch','पंच छूटी'):'',r.short?L('Short duty','कम ड्यूटी'):'',r.early?L('Early going','जल्दी गए'):'',r.hrs?r.hrs+' h':''].filter(x=>x).join(' · ');
   cells+=`<div class="d ${r.st} ${d===TODAY_D?'today':''}" title="${esc(tip)}"><b>${d}</b><small>${lab}</small></div>`}
  const bg={P:'--ok-l',L:'--warn-l',HD:'--warn-l',A:'--bad-l',LV:'--teal-l',H:'--gold-l',W:'--line',WOP:'--ok-l',HP:'--gold-l',LWP:'--bad-l'};
  return `<div class="cal">${heads}${cells}</div><div class="legend">${['P','L','HD','A','LV','LWP','H','W','WOP','HP'].map(k=>`<span><i class="d ${k}" style="background:var(${bg[k]})"></i>${t('s_'+k)}</span>`).join('')}<span>A* = ${L('missed punch','पंच छूटी')}</span></div>`}
@@ -13373,7 +13374,7 @@ function esslCard(){
    if(r.error){let msg=r.error.message||'';try{const j=await r.error.context.json();if(j&&j.message)msg=j.message}catch(e){}throw new Error(msg||L('Something went wrong. Please try again.','कुछ गड़बड़ हुई। फिर कोशिश करें।'))}
    const d=r.data||{}, rows=(d.rows||[]).map(x=>({code:String(x.code),ts:String(x.ts),dev:x.dev||'',dir:''})).filter(x=>x.ts.slice(0,10)<=TODAY_S);
    const known=rows.filter(x=>bioEmp(x.code)).length;
-   BIMP.esl=true;BIMP.res={ok:rows,bad:[],known};BIMP.file=`eSSL server ${from} to ${to}`;BIMP.text='';
+   BIMP.esl=true;BIMP.errs=(d.errors||[]).length;BIMP.res={ok:rows,bad:[],known};BIMP.file=`eSSL server ${from} to ${to}`;BIMP.text='';
    state.esMsg=Object.keys(d.per_device||{}).map(k=>`${k}: ${d.per_device[k]} ${L('punches','पंच')}`).join('\n')+((d.errors||[]).length?'\n'+L('Problems','दिक़्क़तें')+':\n'+d.errors.join('\n'):'');
   }catch(e){state.esMsg=(e&&e.message)||String(e);BIMP.res=null}
   state.esBusy=false;render()})}}
@@ -15487,6 +15488,31 @@ SGR.find(x=>x.id==='rules').tabs.push('salmethod');
  /* for a CTC employee the old Revise salary button opens the CTC screen */
  on('[data-srev]',b=>{const e=empById(+b.dataset.srev);if(e&&salMethod(e)==='ctc')b.onclick=()=>ctcModal(e.id)})}}
 /*CTCSAL-END*/
+/* ---------- A day is decided only after its punches are brought in on a later date. Till then it shows only Present or Late:
+   no Half day, Absent, Early going or lunch exception, and it is not listed in Punch exceptions. BIOCOV: day -> the last date its punches were brought in. ---------- */
+/*DAYOPEN-START*/
+var BIOCOV={};
+var COV_FROM='2026-11-28'; /* days before this date were decided with the earlier rule and stay as they are */
+let WM_TODAY=null;
+{const _wm=withMonth;withMonth=function(mk,fn){const prev=WM_TODAY;if(!WM_TODAY)WM_TODAY=TODAY_S;try{return _wm(mk,fn)}finally{WM_TODAY=prev}}}
+const realToday=()=>WM_TODAY||TODAY_S;
+const covDone=(s,night)=>String((BIOCOV||{})[s]||'')>(night?addD(s,1):s);
+function dayOpen(emp,s){const now=realToday();if(s>now)return false;if(s===now)return true;if(s<COV_FROM||!BIOIMP.length)return false;if(ACORR[emp+'|'+s])return false;
+ const a=ATT[emp+'|'+s];if(a&&!a.bio)return false;let night=false;try{const sh=shiftFor(emp,s);night=sh.end<=sh.start}catch(x){}return !covDone(s,night)}
+{const _drO=dayRec;dayRec=function(emp,d){const r=_drO(emp,d);if(!r)return r;const s=ds(d);if(!dayOpen(emp,s))return r;
+ if(!['P','L','HD','A','N'].includes(r.st))return r;
+ let late=false;if(r.in){try{const sh=shiftFor(emp,s);let i=toMin(r.in);if(sh.end<=sh.start&&i<sh.end)i+=1440;late=i>sh.start+sh.grace}catch(x){}}
+ const n={...r,st:r.in?(late?'L':'P'):'N',pending:true,waiting:s<realToday()};delete n.miss;delete n.short;delete n.early;delete n.why;delete n.lunchMiss;return n}}
+{const _exO=excRows;excRows=function(){return _exO().filter(x=>!dayOpen(x.emp,x.s))}}
+/* the days whose punches have to be brought in again */
+function covWaiting(){if(!BIOIMP.length)return[];const out=[], now=realToday();for(let s=COV_FROM, i=0;s<now&&i<92;s=addD(s,1),i++)if(!covDone(s,false))out.push(s);return out}
+function covBanner(){const w=covWaiting();if(!w.length)return '';
+ return '<div class="card" role="status" style="border-left:4px solid var(--warn,#b7791f);margin-bottom:12px;font-size:13px"><b>'+L('Punches have to be brought in again for','इन दिनों के पंच दोबारा लाने हैं:')+' '+w.slice(0,6).map(fmtS).join(', ')+(w.length>6?' +'+(w.length-6):'')+'</b><p style="margin:4px 0 8px;color:var(--muted)">'+L('These days are not checked yet: Half day, Absent and loss of pay are not decided for them. Fetch their punches before the salary is worked out.','ये दिन अभी जाँचे नहीं गए: इनका आधा दिन, Absent और LOP तय नहीं हुआ। सैलरी बनाने से पहले इनके पंच लाएँ।')+'</p><button type="button" class="btn btn-o btn-s" data-adimp>'+L('Open the punch import','पंच लाने की स्क्रीन खोलें')+'</button></div>'}
+{const _etO=excTab;excTab=function(){return covBanner()+'<p style="font-size:13px;color:var(--muted);margin:0 0 8px">'+L('Today is not listed here. A day shows after its punches are brought in on a later date.','आज के दिन यहाँ नहीं दिखते। कोई दिन अगली तारीख़ को पंच लाने के बाद दिखता है।')+'</p>'+_etO.apply(this,arguments)}}
+{const _ptO=procTab;procTab=function(){return covBanner()+_ptO.apply(this,arguments)}}
+/* remember which days were brought in, and when */
+function covMark(days){const now=realToday();days.forEach(d=>{if(d<=now&&!(String(BIOCOV[d]||'')>=now))BIOCOV[d]=now})}
+/*DAYOPEN-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
