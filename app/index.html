@@ -1533,7 +1533,7 @@ NAV.splice(NAV.findIndex(n=>n.id==='leave')+1,0,{id:'timeoffice',ic:'M12 8v4l3 3
 
 function timeofficePage(){
   const tab=TOT.includes(state.totab)?state.totab:'assign';
-  const body={shifts:shiftsTab,assign:assignTab,process:procTab,ot:otTab,hbank:hbankTab,hcal:hcalTab,import:importTab,exc:excTab,lunch:lunchTab}[tab]();
+  const body={shifts:shiftsTab,assign:assignTab,process:procTab,ot:otTab,hbank:hbankTab,hcal:hcalTab,import:importTab,exc:excTab,lunch:lunchTab,wo:woTab}[tab]();
   const add={shifts:'sh_add',assign:'as_add',hbank:'hb_add',hcal:'hc_add'}[tab];
   const addLbl={shifts:t('to_shifts'),assign:t('to_assign'),hbank:t('to_hbank'),hcal:t('hc_new')}[tab];
   return `<div class="page-h"><div><h1>${t('timeoffice')}</h1><p>${t('timeoffice_sub')}</p></div>${add&&can('timeoffice','A')?`<button class="btn btn-p" data-toadd="${tab}">+ ${t('add')} ${addLbl.toLowerCase()}</button>`:''}</div>
@@ -12604,12 +12604,12 @@ Object.assign(T.en,{to_atv:'Attendance check'});Object.assign(T.hi,{to_atv:'ह�
 RIGHTS.manager.timeoffice=['V'];
 const _tp79=timeofficePage;
 /* the order of the Time Office tabs follows the work of the month */
-TOT.splice(0,TOT.length,'assign','atv','exc','lunch','process','ot');
+TOT.splice(0,TOT.length,'assign','wo','atv','exc','lunch','process','ot');
 timeofficePage=function(){const full=can('timeoffice','E');
  if(full&&state.totab!=='atv')return _tp79();
- const tabs=full?[...TOT]:asgMgr()?['assign','atv']:['atv'], tab=full?'atv':(tabs.includes(state.totab)?state.totab:'atv');
+ const tabs=full?[...TOT]:asgMgr()?['assign','wo','atv']:['atv'], tab=full?'atv':(tabs.includes(state.totab)?state.totab:'atv');
  const addB=tab==='assign'&&asgMgr()?`<button class="btn btn-p" data-toadd="assign">+ ${t('add')} ${t('to_assign').toLowerCase()}</button>`:'';
- const body=tab==='assign'?`<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Your team only. A change is recorded with your name. It is not allowed for a month whose attendance is already processed.','सिर्फ़ आपकी टीम। हर बदलाव आपके नाम से दर्ज होता है। जिस महीने की हाज़िरी प्रोसेस हो चुकी है उसमें बदलाव नहीं हो सकता।')}</span></div>${assignTab()}`:atvBody();
+ const body=tab==='assign'?`<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Your team only. A change is recorded with your name. It is not allowed for a month whose attendance is already processed.','सिर्फ़ आपकी टीम। हर बदलाव आपके नाम से दर्ज होता है। जिस महीने की हाज़िरी प्रोसेस हो चुकी है उसमें बदलाव नहीं हो सकता।')}</span></div>${assignTab()}`:tab==='wo'?woTab():atvBody();
  return `<div class="page-h"><div><h1>${t('timeoffice')}</h1><p>${t('timeoffice_sub')}</p></div>${addB}</div><div class="tabs">${tabs.map(k=>`<button data-totab="${k}" class="${k===tab?'on':''}">${t('to_'+k)}</button>`).join('')}</div>${body}`};
 /* ---- Reporting manager: shift assignment and weekly off of the own team; Change weekly off (for HR and Admin too) ---- */
 const asgMgr=()=>state.role==='manager'&&!canManage();
@@ -15097,6 +15097,104 @@ INBOX_SRC.push((id,out)=>{csSync();Object.entries(CT).forEach(([k,c])=>{const f=
  let busy=false;const run=()=>{busy=false;try{const sb=document.getElementById('sb');if(sb)fix(sb);const nf=document.getElementById('navfly');if(nf)fix(nf);document.querySelectorAll('.tabs, .page-h h1').forEach(fix)}catch(e){}};
  new MutationObserver(()=>{if(!busy){busy=true;setTimeout(run,30)}}).observe(document.body,{childList:true,subtree:true});run()}
 applyI18n();
+
+/* ---------- Weekly off tab: (1) fixed day, changed for many people at once, (2) date wise roster for a weekly off that changes every week ---------- */
+/* WOD[emp|monday] = {emp,wk,d}: the weekly off chosen for that week (Monday to Sunday). d='' means the choice was removed and the fixed day works again.
+   WOH keeps who changed what. Both are objects, so two people saving at the same time do not overwrite each other. */
+const WOD={}, WOH={};
+Object.assign(T.en,{to_wo:'Weekly off'});Object.assign(T.hi,{to_wo:'साप्ताहिक अवकाश'});
+const woMon=s=>addD(s,-((dt(s).getDay()+6)%7));
+{const _isWO=isWO;isWO=function(emp,s){const r=WOD[emp+'|'+woMon(s)];return r&&r.d?r.d===s:_isWO(emp,s)}}
+Object.assign(state,{wor:{view:'fix',mk:'',branch:'',dept:'',q:'',day:'',all:false,sel:new Set(),start:'',draft:{},nd:'0',from:''}});
+const woDays=()=>[0,1,2,3,4,5,6].map(i=>[i,WDN(i)]);
+const woBy=()=>USERS[state.role].name;
+const woWhen=()=>new Date().toLocaleString(loc(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let woSeq=0;
+function woLog(emp,text){WOH[emp+'|'+Date.now()+'-'+(++woSeq)]={emp,at:woWhen(),ts:Date.now(),by:woBy(),text};const e=empById(emp);audit('Weekly off','Changed',e.code+' '+e.name,text)}
+const woMonths=()=>{const l=[];let m=curMk();for(let i=0;i<3;i++)m=mkNext(m),l.unshift(m);let [y,n]=curMk().split('-').map(Number);for(let i=0;i<4;i++){l.push(y+'-'+pad(n));n--;if(!n){n=12;y--}}return l};
+const woRef=()=>{const mk=state.wor.mk||curMk();return mk===curMk()?TODAY_S:mk+'-01'};
+function woPeople(){const f=state.wor, q=f.q.trim().toLowerCase();return asgPeople().filter(e=>(!f.branch||String(e.branch)===f.branch)&&(!f.dept||String(e.dept)===f.dept)&&(!q||(e.name+' '+e.code).toLowerCase().includes(q))).sort((a,b)=>String(a.code).localeCompare(String(b.code)))}
+function woFixRows(){const ref=woRef();return woPeople().map(e=>({e,a:asgFor(e.id,ref)}))}
+const woKey=r=>!r.a||!(r.a.wo>=0)?'none':String(r.a.wo);
+const woName=a=>a&&a.wo>=0?WDN(a.wo)+(a.wot&&a.wot!=='F'?' · '+t(a.wot==='FH'?'wo_fh':'wo_sh'):''):t('wo_none');
+const woCanEdit=()=>can('timeoffice','E')||asgMgr();
+function woFilters(extra){const f=state.wor, sel=(k,first,list)=>'<select class="inp" data-wof="'+k+'" style="width:auto;min-width:140px"><option value="">'+first+'</option>'+list.filter(x=>!x.off).map(x=>'<option value="'+x.id+'" '+(f[k]===String(x.id)?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>';
+ return '<div class="tools">'+extra+sel('branch',L('All branches','सभी ब्रांच'),DATA.branches)+sel('dept',L('All departments','सभी विभाग'),DATA.depts)+'<input class="inp grow" data-wof="q" value="'+esc(f.q)+'" placeholder="'+L('Name or code, then press Enter','नाम या कोड लिखकर Enter दबाएँ')+'">'}
+function woFixView(){const f=state.wor, rows=woFixRows(), cnt={};rows.forEach(r=>cnt[woKey(r)]=(cnt[woKey(r)]||0)+1);
+ const box=(k,l)=>'<button data-woday="'+k+'" class="card" style="padding:10px 4px;cursor:pointer;text-align:center;border:'+(f.day===k?'2px solid var(--teal)':'1px solid var(--line)')+';'+(k==='none'&&cnt.none?'background:var(--warn-l);':'')+'"><small style="display:block;color:var(--muted)">'+l+'</small><b style="font-size:20px">'+(cnt[k]||0)+'</b></button>';
+ const list=rows.filter(r=>!f.day||woKey(r)===f.day), shown=f.all?list:list.slice(0,100), E=woCanEdit(), n=f.sel.size;
+ const mk=f.mk||curMk();
+ return '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:12px">'+woDays().map(([i,w])=>box(String(i),w)).join('')+box('none',L('Not set','तय नहीं'))+'</div>'
+ +woFilters('<select class="inp" data-wof="mk" style="width:auto;min-width:120px">'+woMonths().map(m=>'<option value="'+m+'" '+(m===mk?'selected':'')+'>'+mkP(m)+'</option>').join('')+'</select>')+'<button class="btn btn-o btn-s" data-wox="fix">Excel</button></div>'
+ +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">'+L('Fixed day as on','इस तारीख़ का तय दिन')+' '+fmtS(woRef())+'. '+L('Press a day box to see only those people.','सिर्फ़ उन लोगों को देखने के लिए दिन का बॉक्स दबाएँ।')+'</p>'
+ +'<div class="card tw"><table class="tbl"><thead><tr><th>'+(E?'<input type="checkbox" data-woall aria-label="'+L('Select all shown','दिखे हुए सब चुनें')+'" '+(shown.length&&shown.every(r=>f.sel.has(r.e.id))?'checked':'')+'>':'')+'</th><th>'+t('employees')+'</th><th>'+t('as_shift')+'</th><th>'+t('wo')+'</th><th>'+L('Since','कब से')+'</th><th></th></tr></thead><tbody>'
+ +(shown.map(r=>'<tr><td>'+(E?'<input type="checkbox" data-wosel="'+r.e.id+'" aria-label="'+esc(r.e.name)+'" '+(f.sel.has(r.e.id)?'checked':'')+'>':'')+'</td><td><b>'+esc(r.e.name)+'</b><small style="display:block;color:var(--muted)">'+esc(r.e.code)+'</small></td><td>'+esc(r.a?((SHIFTS.find(s=>s.id===r.a.shift)||{}).name||'-'):'—')+'</td><td>'+(r.a?woName(r.a):'<span class="pill p-warn">'+L('Not set (Sunday is used)','तय नहीं (रविवार माना जाता है)')+'</span>')+'</td><td>'+(r.a?fmtS(r.a.from):'—')+'</td><td style="text-align:right"><button class="btn btn-o btn-s" data-wohist="'+r.e.id+'">'+L('History','इतिहास')+'</button></td></tr>').join('')||'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">'+L('No employee found','कोई कर्मचारी नहीं मिला')+'</td></tr>')
+ +'</tbody></table>'+(list.length>shown.length?'<div style="padding:12px 18px"><button class="btn btn-o btn-s" data-womore>'+L('Show all','सभी दिखाएँ')+' ('+list.length+')</button></div>':'')+'</div>'
+ +(E?'<div class="card" style="margin-top:12px;border:1px solid var(--teal)"><h3>'+n+' '+L('selected: change weekly off','चुने गए: साप्ताहिक अवकाश बदलें')+'</h3><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label>'+L('New day','नया दिन')+'<br><select class="inp" data-wond style="width:170px">'+woDays().map(([i,w])=>'<option value="'+i+'" '+(f.nd===String(i)?'selected':'')+'>'+w+'</option>').join('')+'<option value="-1" '+(f.nd==='-1'?'selected':'')+'>'+t('wo_none')+'</option></select></label><label>'+L('From date','किस तारीख़ से')+'<br><input class="inp" type="date" data-wofrom value="'+(f.from||TODAY_S)+'" style="width:170px"></label><button class="btn btn-p" data-woapply>'+L('Save change','बदलाव सेव करें')+'</button></div><p style="font-size:12px;color:var(--muted);margin:8px 0 0">'+L('The shift does not change. The new day also goes to the later months that are already assigned. A month whose attendance is processed is not changed.','शिफ़्ट नहीं बदलती। पहले से असाइन आगे के महीनों में भी नया दिन लगता है। जिस महीने की हाज़िरी प्रोसेस हो चुकी है उसमें बदलाव नहीं होता।')+'</p></div>':'')}
+/* the new fixed day from a date: the running assignment is split there, later ones are changed */
+function woApplyFixed(ids,wo,from){const done=[],skip=[], team=new Set(asgPeople().map(e=>e.id));
+ ids.forEach(id=>{const e=empById(id), no=why=>skip.push(esc(e.code+' '+e.name)+': '+why);if(!team.has(id))return no(t('e_notteam'));if(e.doj&&from<e.doj)return no(t('e_before_doj'));
+  const list=ASSIGN.filter(a=>a.emp===id&&a.st==='Approved'&&a.to>=from);if(!list.length)return no(L('No shift is assigned from this date. Give a shift in Shift assignment first.','इस तारीख़ से कोई शिफ़्ट नहीं है। पहले Shift assignment से शिफ़्ट दें।'));
+  const last=list.reduce((m,a)=>a.to>m?a.to:m,from);if(asgLocked(id,from,last))return no(t('e_locked'));
+  const was=woName(asgFor(id,from)||list[0]);
+  list.forEach(a=>{if(a.from>=from){a.wo=wo;a.wot='F'}else{const b={id:++seq,emp:a.emp,shift:a.shift,from,to:a.to,wo,wot:'F',repeat:!!a.repeat,st:'Approved',log:[],split:a.id};a.to=addD(from,-1);a.repeat=false;ASSIGN.push(b)}});
+  woLog(id,was+' → '+(wo>=0?WDN(wo):t('wo_none'))+' '+L('from','से')+' '+fmtS(from));done.push(id)});
+ return{done,skip}}
+/* ---- date wise roster: two weeks at a time ---- */
+const woStart=()=>woMon(state.wor.start||TODAY_S);
+const woDates=()=>[...Array(14)].map((_,i)=>addD(woStart(),i));
+const woPick=k=>k in state.wor.draft?state.wor.draft[k]:(WOD[k]?WOD[k].d:'');
+const woIsOff=(emp,s)=>{const k=emp+'|'+woMon(s);if(k in state.wor.draft){const d=state.wor.draft[k];if(d)return d===s;const keep=WOD[k];delete WOD[k];const r=isWO(emp,s);if(keep)WOD[k]=keep;return r}return isWO(emp,s)};
+function woSetDraft(k,d){const saved=WOD[k]?WOD[k].d:'';if(d===saved)delete state.wor.draft[k];else state.wor.draft[k]=d}
+function woRosterView(){const f=state.wor, D=woDates(), all=woPeople(), shown=f.all?all:all.slice(0,50), E=woCanEdit(), n=Object.keys(f.draft).length;
+ const head=D.map((s,i)=>'<th style="text-align:center;padding:6px 2px;'+(i===7?'border-left:2px solid var(--line)':'')+'">'+dt(s).toLocaleDateString(loc(),{weekday:'short'})+'<br>'+dt(s).getDate()+'</th>').join('');
+ const rows=shown.map(e=>'<tr><td style="min-width:150px"><b>'+esc(e.name)+'</b><small style="display:block;color:var(--muted)">'+esc(e.code)+'</small></td>'+D.map((s,i)=>{const k=e.id+'|'+woMon(s), chosen=woPick(k)===s, off=woIsOff(e.id,s), no=(e.doj&&s<e.doj)||!E||asgLocked(e.id,s,s), edited=chosen&&k in f.draft;
+  return '<td style="padding:3px 2px;'+(i===7?'border-left:2px solid var(--line)':'')+'"><button data-wocell="'+e.id+'|'+s+'" aria-label="'+esc(e.name)+' '+fmtS(s)+(off?' WO':'')+'" '+(no?'disabled':'')+' style="width:100%;min-width:34px;height:30px;border-radius:8px;font-size:12px;font-weight:600;cursor:'+(no?'default':'pointer')+';border:'+(edited?'2px dashed var(--gold)':'1px solid var(--line)')+';background:'+(chosen?'var(--teal)':off?'var(--ok-l)':'transparent')+';color:'+(chosen?'#fff':'var(--ok)')+';'+(no?'opacity:.55':'')+'">'+(off?'WO':'')+'</button></td>'}).join('')+'</tr>').join('');
+ return woFilters('<button class="btn btn-o btn-s" data-wonav="-14">‹ '+L('Earlier','पिछले')+'</button><input class="inp" type="date" data-wof="start" value="'+woStart()+'" style="width:160px"><button class="btn btn-o btn-s" data-wonav="14">'+L('Later','अगले')+' ›</button>')+'</div>'
+ +'<p style="font-size:12.5px;color:var(--muted);margin:4px 0 10px">'+fmtS(D[0])+' – '+fmtS(D[13])+'. '+L('Press a date to give the weekly off of that week; press it again to go back to the fixed day. One weekly off in a week (Monday to Sunday). Dark box: chosen for that date. Light box: from the fixed day. Faded: attendance already processed or before joining.','उस हफ़्ते का साप्ताहिक अवकाश देने के लिए तारीख़ दबाएँ; तय दिन पर लौटने के लिए दोबारा दबाएँ। एक हफ़्ते (सोमवार से रविवार) में एक अवकाश। गहरा बॉक्स: उस तारीख़ के लिए चुना हुआ। हल्का बॉक्स: तय दिन से। धुंधला: हाज़िरी प्रोसेस हो चुकी या जॉइनिंग से पहले।')+'</p>'
+ +'<div class="card tw" style="overflow-x:auto"><table class="tbl"><thead><tr><th>'+t('employees')+'</th>'+head+'</tr></thead><tbody>'+(rows||'<tr><td colspan="15" style="text-align:center;color:var(--muted);padding:20px">'+L('No employee found','कोई कर्मचारी नहीं मिला')+'</td></tr>')+'</tbody></table>'+(all.length>shown.length?'<div style="padding:12px 18px"><button class="btn btn-o btn-s" data-womore>'+L('Show all','सभी दिखाएँ')+' ('+all.length+')</button></div>':'')+'</div>'
+ +'<div class="tools" style="margin-top:12px">'+(E?'<button class="btn btn-o btn-s" data-wocopy>'+L('Copy week 1 to week 2','पहला हफ़्ता दूसरे में कॉपी करें')+'</button><button class="btn btn-o btn-s" data-woup>'+L('Upload from Excel','Excel से अपलोड')+'</button><input type="file" accept=".xlsx,.xls,.csv" data-wofile hidden><button class="btn btn-o btn-s" data-wox="tpl">'+L('Upload format','अपलोड का फ़ॉर्मेट')+'</button>':'')+'<button class="btn btn-o btn-s" data-wox="roster">Excel</button><div style="flex:1"></div>'+(E?(n?'<span class="pill p-warn">'+n+' '+L('not saved','सेव नहीं हुए')+'</span><button class="btn btn-o" data-wodrop>'+L('Discard','रद्द करें')+'</button>':'')+'<button class="btn btn-p" data-wosave>'+L('Save roster','रोस्टर सेव करें')+'</button>':'')+'</div>'}
+function woSaveRoster(){const f=state.wor, team=new Set(asgPeople().map(e=>e.id)), skip=[], log={};let n=0;
+ Object.keys(f.draft).forEach(k=>{const [id,wk]=k.split('|'), emp=+id, e=empById(emp), d=f.draft[k], week=[...Array(7)].map((_,i)=>addD(wk,i));
+  if(!team.has(emp))return skip.push(esc(e.code+' '+e.name)+': '+t('e_notteam'));
+  const before=week.filter(s=>isWO(emp,s)), keep=WOD[k];WOD[k]={emp,wk,d};const after=week.filter(s=>isWO(emp,s));
+  const changed=week.filter(s=>before.includes(s)!==after.includes(s));
+  if(changed.some(s=>asgLocked(emp,s,s))){if(keep)WOD[k]=keep;else delete WOD[k];return skip.push(esc(e.code+' '+e.name)+' ('+fmtS(wk)+'): '+t('e_locked'))}
+  (log[emp]=log[emp]||[]).push(d?fmtS(d):fmtS(wk)+' '+L('week: fixed day again','हफ़्ता: फिर तय दिन'));n++});
+ Object.keys(log).forEach(id=>woLog(+id,L('Date wise weekly off: ','तारीख़ के हिसाब से अवकाश: ')+log[id].join(', ')));
+ f.draft={};return{n,skip}}
+function woDateOf(v){if(v instanceof Date){const x=new Date(v.getTime()+43200000);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}const s=String(v||'').trim();let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s), y,mo,d;if(m)[y,mo,d]=[+m[1],+m[2],+m[3]];else{m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(s);if(!m)return'';[d,mo,y]=[+m[1],+m[2],+m[3]]}const x=new Date(Date.UTC(y,mo-1,d));return x.getUTCMonth()===mo-1&&x.getUTCDate()===d?y+'-'+pad(mo)+'-'+pad(d):''}
+/* upload rows: Employee code | Weekly off date */
+function woImport(rows){const pool=asgPeople(), bad=[], seen={};let n=0,first='';
+ rows.forEach((r,i)=>{const c=String(r[0]??'').trim();if(!c||(i===0&&/code|कोड/i.test(c)))return;const no=why=>bad.push(L('Row ','पंक्ति ')+(i+1)+' ('+esc(c)+'): '+why);
+  const m=codeMatch([c],pool), emp=[...m.ids][0];if(!emp)return no(L('employee code not found','कर्मचारी कोड नहीं मिला'));const s=woDateOf(r[1]);if(!s)return no(L('date must be dd-mm-yyyy','तारीख़ dd-mm-yyyy में हो'));
+  const e=empById(emp), k=emp+'|'+woMon(s);if(e.doj&&s<e.doj)return no(t('e_before_doj'));if(seen[k])return no(L('a second weekly off in the same week','उसी हफ़्ते में दूसरा अवकाश'));if(asgLocked(emp,s,s))return no(t('e_locked'));
+  seen[k]=1;woSetDraft(k,s);n++;if(!first||s<first)first=s});
+ return{n,bad,first}}
+function woTab(){const v=state.wor.view, b=(k,l)=>'<button class="btn '+(v===k?'btn-p':'btn-o')+' btn-s" data-woview="'+k+'">'+l+'</button>';
+ return '<div class="tools">'+b('fix',L('Fixed day','तय दिन'))+b('date',L('Date wise','तारीख़ के हिसाब से'))+(asgMgr()?'<span style="color:var(--muted);font-size:13px">'+L('Your team only.','सिर्फ़ आपकी टीम।')+'</span>':'')+'</div>'+(v==='date'?woRosterView():woFixView())}
+{const _bwo=bindExtra;bindExtra=function(){_bwo();const m=$('#main');if(!m)return;const f=state.wor, on=(s,fn)=>m.querySelectorAll(s).forEach(fn);
+ on('[data-woview]',b=>b.onclick=()=>{f.view=b.dataset.woview;f.all=false;render()});
+ on('[data-wof]',x=>x.onchange=()=>{f[x.dataset.wof]=x.value;f.all=false;if(x.dataset.wof!=='start')f.sel.clear();render()});
+ on('[data-woday]',b=>b.onclick=()=>{f.day=f.day===b.dataset.woday?'':b.dataset.woday;f.sel.clear();f.all=false;render()});
+ on('[data-womore]',b=>b.onclick=()=>{f.all=true;render()});
+ on('[data-wosel]',c=>c.onchange=()=>{c.checked?f.sel.add(+c.dataset.wosel):f.sel.delete(+c.dataset.wosel);render()});
+ on('[data-woall]',c=>c.onchange=()=>{m.querySelectorAll('[data-wosel]').forEach(x=>c.checked?f.sel.add(+x.dataset.wosel):f.sel.delete(+x.dataset.wosel));render()});
+ on('[data-wond]',x=>x.onchange=()=>f.nd=x.value);on('[data-wofrom]',x=>x.onchange=()=>f.from=x.value);
+ on('[data-woapply]',b=>b.onclick=()=>{if(!f.sel.size)return toast(L('Select at least one employee','कम से कम एक कर्मचारी चुनें'));const from=f.from||TODAY_S, r=woApplyFixed([...f.sel],+f.nd,from);f.sel.clear();render();toast(r.done.length+' '+L('changed','बदले गए'));if(r.skip.length)listModal(L('Not changed','नहीं बदले')+': '+r.skip.length,r.skip)});
+ on('[data-wohist]',b=>b.onclick=()=>{const id=+b.dataset.wohist, h=Object.values(WOH).filter(x=>x.emp===id).sort((a,b)=>b.ts-a.ts);listModal(L('Weekly off history','साप्ताहिक अवकाश का इतिहास')+' · '+esc(empById(id).name),h.map(x=>'<div class="grow"><b>'+esc(x.text)+'</b><small>'+esc(x.at)+' · '+esc(x.by)+'</small></div>'))});
+ on('[data-wonav]',b=>b.onclick=()=>{f.start=addD(woStart(),+b.dataset.wonav);render()});
+ on('[data-wocell]',b=>b.onclick=()=>{const [id,s]=b.dataset.wocell.split('|'), k=id+'|'+woMon(s);woSetDraft(k,woPick(k)===s?'':s);const y=window.scrollY;render();window.scrollTo(0,y)});
+ on('[data-wocopy]',b=>b.onclick=()=>{const w1=woStart(), w2=addD(w1,7);let n=0;woPeople().forEach(e=>{const d=woPick(e.id+'|'+w1);if(!d)return;const s=addD(d,7);if((e.doj&&s<e.doj)||asgLocked(e.id,s,s))return;woSetDraft(e.id+'|'+w2,s);n++});render();toast(n?n+' '+L('copied. Press Save roster.','कॉपी हुए। Save roster दबाएँ।'):L('Week 1 has no date wise weekly off. The fixed day repeats by itself.','पहले हफ़्ते में तारीख़ से चुना अवकाश नहीं है। तय दिन अपने आप चलता है।'))});
+ on('[data-wodrop]',b=>b.onclick=()=>{f.draft={};render()});
+ on('[data-wosave]',b=>b.onclick=()=>{if(!Object.keys(f.draft).length)return toast(L('There is no change to save','सेव करने को कोई बदलाव नहीं'));const r=woSaveRoster();render();toast(r.n+' '+L('saved','सेव हुए'));if(r.skip.length)listModal(L('Not saved','सेव नहीं हुए')+': '+r.skip.length,r.skip)});
+ on('[data-woup]',b=>b.onclick=()=>m.querySelector('[data-wofile]').click());
+ on('[data-wofile]',x=>x.onchange=()=>{const file=x.files[0];if(!file)return;xlsxLib().then(()=>file.arrayBuffer()).then(buf=>{const csv=/\.csv$/i.test(file.name), wb=csv?XLSX.read(new TextDecoder().decode(buf),{type:'string',raw:true}):XLSX.read(buf,{type:'array',cellDates:true});const r=woImport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}));if(r.first)f.start=r.first;render();toast(r.n+' '+L('read. Check and press Save roster.','पढ़े गए। जाँचकर Save roster दबाएँ।'));if(r.bad.length)listModal(L('Rows not taken','जो पंक्तियाँ नहीं ली गईं')+': '+r.bad.length,r.bad)}).catch(()=>toast(L('The file could not be read.','फ़ाइल पढ़ी नहीं गई।')))});
+ on('[data-wox]',b=>b.onclick=()=>xlsxLib().then(()=>{const k=b.dataset.wox;
+  if(k==='tpl')return chlnXlsx('Weekly-off-upload.xlsx','xlsx',[['Employee code','Weekly off date (dd-mm-yyyy)']],[18,30]);
+  if(k==='fix')return chlnXlsx('Weekly-off-'+woRef()+'.xlsx','xlsx',[['Code','Name','Shift','Weekly off','Since'],...woFixRows().filter(r=>!f.day||woKey(r)===f.day).map(r=>[r.e.code,r.e.name,r.a?((SHIFTS.find(s=>s.id===r.a.shift)||{}).name||''):'',r.a?woName(r.a):'Not set',r.a?r.a.from:''])],[10,26,16,18,12]);
+  const D=woDates();chlnXlsx('Weekly-off-roster-'+D[0]+'.xlsx','xlsx',[['Code','Name',...D],...woPeople().map(e=>[e.code,e.name,...D.map(s=>woIsOff(e.id,s)?'WO':'')])],[10,26,...D.map(()=>11)])}))}}
+
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
