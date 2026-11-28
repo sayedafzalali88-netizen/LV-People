@@ -148,8 +148,19 @@ async function loadStores(){
   let mx=0;rows.forEach(r=>{if(r.store==='AUDIT')return;const id=r.data&&+r.data.id;if(id&&id<1e15&&id>mx)mx=id});
   try{if(mx>=seq)seq=mx+1}catch(e){}
 }
+/* a person who is not HR cannot write the letter stores: only the acknowledgement of the own letter goes up, through the server function */
+async function syncMyAcks(){
+  const me=LIVE.rev.emps[LIVE.profile.employee_id];if(!me)return;
+  for(const n of ['LETTERS','LTR']){const items=itemsOf(n), snap=LIVE.stSnap[n];if(!items||!snap)continue;
+    for(const k of Object.keys(items)){const x=items[k];if(!snap[k]||!x)continue;const old=JSON.parse(snap[k]);
+      const mine=n==='LETTERS'?+x.emp===me&&!!x.ack&&!old.ack:!!(x.ack&&x.ack[me])&&!(old.ack&&old.ack[me]);if(!mine)continue;
+      const reply=n==='LETTERS'?x.reply||'':(x.reply&&x.reply[me])||'';
+      const r=await sb.rpc('ack_my_letter',{p_store:n,p_key:k,p_reply:reply});
+      if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}else snap[k]=JSON.stringify(x)}}
+}
 async function syncStores(){
   const hr=isHRrole();
+  if(!hr)await syncMyAcks();
   /* a reporting manager also saves the shift and weekly off of the own team */
   const mgr=LIVE.profile.role==='manager';
   for(const n of [...CONFIG,...DATASTORES]){if(!hr&&!EMPSTORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
