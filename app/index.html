@@ -15105,7 +15105,7 @@ const WOD={}, WOH={};
 Object.assign(T.en,{to_wo:'Weekly off'});Object.assign(T.hi,{to_wo:'साप्ताहिक अवकाश'});
 const woMon=s=>addD(s,-((dt(s).getDay()+6)%7));
 {const _isWO=isWO;isWO=function(emp,s){const r=WOD[emp+'|'+woMon(s)];return r&&r.d?r.d===s:_isWO(emp,s)}}
-Object.assign(state,{wor:{view:'fix',mk:'',branch:'',dept:'',q:'',day:'',all:false,sel:new Set(),rf:'',rt:'',draft:{},nd:'0',from:''}});
+Object.assign(state,{wor:{view:'fix',mk:'',branch:'',dept:'',q:'',day:'',all:false,sel:new Set(),rf:'',rt:'',done:null,draft:{},nd:'0',from:''}});
 const woDays=()=>[0,1,2,3,4,5,6].map(i=>[i,WDN(i)]);
 const woBy=()=>USERS[state.role].name;
 const woWhen=()=>new Date().toLocaleString(loc(),{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -15159,7 +15159,16 @@ function woFixedOff(emp,s){const k=emp+'|'+woMon(s), keep=WOD[k];delete WOD[k];c
 function woClick(emp,s){const mon=woMon(s), k=emp+'|'+mon, week=[0,1,2,3,4,5,6].map(i=>addD(mon,i));let d=woIsOff(emp,s)?'none':s;
  /* back to exactly the fixed day: nothing has to be stored for a week that had no choice */
  if(d===s&&!(WOD[k]&&WOD[k].d)&&week.every(x=>woFixedOff(emp,x)===(x===s)))d='';woSetDraft(k,d)}
-function woRosterView(){const f=state.wor, D=woDates(), all=woPeople(), shown=f.all?all:all.slice(0,50), E=woCanEdit(), n=Object.keys(f.draft).length;
+/* the screen after Save weekly off: what was saved, person by person, and what could not be saved */
+function woDoneView(){const x=state.wor.done, D=woDates(), shown=x.ids.slice(0,100);
+ const rows=shown.map(id=>{const e=empById(id), offs=D.filter(s=>isWO(id,s)), none=[...new Set(D.map(woMon))].filter(w=>WOD[id+'|'+w]&&WOD[id+'|'+w].d==='none');
+  return '<tr><td><b>'+esc(e.name)+'</b><small style="display:block;color:var(--muted)">'+esc(e.code)+'</small></td><td>'+(offs.map(fmtS).join(', ')||'—')+'</td><td>'+(none.length?none.map(w=>'<span class="pill p-bad">'+fmtS(w)+' – '+fmtS(addD(w,6))+'</span>').join(' '):L('None','कोई नहीं'))+'</td></tr>'}).join('');
+ const ok=x.ids.length>0;
+ return '<div class="card" role="status" style="background:var(--'+(ok?'ok':'warn')+'-l);color:var(--'+(ok?'ok':'warn')+');margin-bottom:12px"><b style="font-size:16px">'+(ok?'✓ '+L('Weekly off saved','साप्ताहिक अवकाश सेव हो गया'):L('Weekly off was not saved','साप्ताहिक अवकाश सेव नहीं हुआ'))+'</b><div>'+x.ids.length+' '+L('employee(s)','कर्मचारी')+' · '+fmtS(D[0])+' – '+fmtS(D[D.length-1])+'</div></div>'
+ +(ok?'<div class="card tw"><table class="tbl"><thead><tr><th>'+t('employees')+'</th><th>'+L('Weekly off in these dates','इन तारीख़ों में साप्ताहिक अवकाश')+'</th><th>'+L('Week with no weekly off','बिना अवकाश वाला हफ़्ता')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+(x.ids.length>shown.length?'<p style="padding:10px 18px;color:var(--muted)">'+L('and ','और ')+(x.ids.length-shown.length)+L(' more',' और')+'</p>':'')+'</div>':'')
+ +(x.skip.length?'<div class="card" style="margin-top:12px;border:1px solid var(--bad)"><h3>'+L('Not saved','सेव नहीं हुए')+': '+x.skip.length+'</h3>'+x.skip.map(s=>'<div style="font-size:13px">'+s+'</div>').join('')+'</div>':'')
+ +'<div class="tools" style="margin-top:12px"><button class="btn btn-p" data-wonext>'+L('Next employee','अगला कर्मचारी')+'</button><button class="btn btn-o" data-woback>'+L('Back to this list','इसी सूची पर वापस')+'</button></div>'}
+function woRosterView(){if(state.wor.done)return woDoneView();const f=state.wor, D=woDates(), all=woPeople(), shown=f.all?all:all.slice(0,50), E=woCanEdit(), n=Object.keys(f.draft).length;
  const sep=(s,i)=>i&&dt(s).getDay()===1?'border-left:2px solid var(--line);':'', stick='position:sticky;left:0;z-index:1;background:var(--card,#fff);min-width:150px';
  const head=D.map((s,i)=>'<th style="text-align:center;padding:6px 2px;min-width:40px;'+sep(s,i)+'">'+dt(s).toLocaleDateString(loc(),{weekday:'short'})+'<br>'+dt(s).getDate()+'</th>').join('');
  const rows=shown.map(e=>'<tr><td style="'+stick+'"><b>'+esc(e.name)+'</b><small style="display:block;color:var(--muted)">'+esc(e.code)+'</small></td>'+D.map((s,i)=>{const k=e.id+'|'+woMon(s), chosen=woPick(k)===s, off=woIsOff(e.id,s), no=(e.doj&&s<e.doj)||!E||asgLocked(e.id,s,s), edited=chosen&&k in f.draft;
@@ -15178,7 +15187,7 @@ function woSaveRoster(){const f=state.wor, team=new Set(asgPeople().map(e=>e.id)
   if(changed.some(s=>asgLocked(emp,s,s))){if(keep)WOD[k]=keep;else delete WOD[k];return skip.push(esc(e.code+' '+e.name)+' ('+fmtS(wk)+'): '+t('e_locked'))}
   (log[emp]=log[emp]||[]).push(d==='none'?fmtS(wk)+' '+L('week: no weekly off','हफ़्ता: कोई अवकाश नहीं'):d?fmtS(d):fmtS(wk)+' '+L('week: fixed day again','हफ़्ता: फिर तय दिन'));n++});
  Object.keys(log).forEach(id=>woLog(+id,L('Date wise weekly off: ','तारीख़ के हिसाब से अवकाश: ')+log[id].join(', ')));
- f.draft={};return{n,skip}}
+ f.draft={};return{n,skip,ids:Object.keys(log).map(Number)}}
 function woDateOf(v){if(v instanceof Date){const x=new Date(v.getTime()+43200000);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())}const s=String(v||'').trim();let m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s), y,mo,d;if(m)[y,mo,d]=[+m[1],+m[2],+m[3]];else{m=/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/.exec(s);if(!m)return'';[d,mo,y]=[+m[1],+m[2],+m[3]]}const x=new Date(Date.UTC(y,mo-1,d));return x.getUTCMonth()===mo-1&&x.getUTCDate()===d?y+'-'+pad(mo)+'-'+pad(d):''}
 /* upload rows: Employee code | Weekly off date */
 function woImport(rows){const pool=asgPeople(), bad=[], seen={};let n=0,first='';
@@ -15190,7 +15199,7 @@ function woImport(rows){const pool=asgPeople(), bad=[], seen={};let n=0,first=''
 function woTab(){const v=state.wor.view, b=(k,l)=>'<button class="btn '+(v===k?'btn-p':'btn-o')+' btn-s" data-woview="'+k+'">'+l+'</button>';
  return '<div class="tools">'+b('fix',L('Fixed day','तय दिन'))+b('date',L('Date wise','तारीख़ के हिसाब से'))+(asgMgr()?'<span style="color:var(--muted);font-size:13px">'+L('Your team only.','सिर्फ़ आपकी टीम।')+'</span>':'')+'</div>'+(v==='date'?woRosterView():woFixView())}
 {const _bwo=bindExtra;bindExtra=function(){_bwo();const m=$('#main');if(!m)return;const f=state.wor, on=(s,fn)=>m.querySelectorAll(s).forEach(fn);
- on('[data-woview]',b=>b.onclick=()=>{f.view=b.dataset.woview;f.all=false;render()});
+ on('[data-woview]',b=>b.onclick=()=>{f.view=b.dataset.woview;f.all=false;f.done=null;render()});
  on('[data-wof]',x=>x.onchange=()=>{f[x.dataset.wof]=x.value;f.all=false;f.sel.clear();render()});
  on('[data-woday]',b=>b.onclick=()=>{f.day=f.day===b.dataset.woday?'':b.dataset.woday;f.sel.clear();f.all=false;render()});
  on('[data-womore]',b=>b.onclick=()=>{f.all=true;render()});
@@ -15203,7 +15212,10 @@ function woTab(){const v=state.wor.view, b=(k,l)=>'<button class="btn '+(v===k?'
  on('[data-wocell]',b=>b.onclick=()=>{const [id,s]=b.dataset.wocell.split('|');woClick(+id,s);const y=window.scrollY, x=m.querySelector('[data-wogrid]').scrollLeft;render();window.scrollTo(0,y);const g=$('#main').querySelector('[data-wogrid]');if(g)g.scrollLeft=x});
  on('[data-wocopy]',b=>b.onclick=()=>{const n=woCopyWeeks();render();toast(n?n+' '+L('copied. Press Save weekly off.','कॉपी हुए। Save weekly off दबाएँ।'):L('Nothing to copy: the first week has no date wise weekly off, or the range has only one week.','कॉपी करने को कुछ नहीं: पहले हफ़्ते में तारीख़ से चुना अवकाश नहीं है, या अवधि में एक ही हफ़्ता है।'))});
  on('[data-wodrop]',b=>b.onclick=()=>{f.draft={};render()});
- on('[data-wosave]',b=>b.onclick=()=>{if(!Object.keys(f.draft).length)return toast(L('There is no change to save','सेव करने को कोई बदलाव नहीं'));const r=woSaveRoster();render();toast(r.n+' '+L('saved','सेव हुए'));if(r.skip.length)listModal(L('Not saved','सेव नहीं हुए')+': '+r.skip.length,r.skip)});
+ on('[data-wosave]',b=>b.onclick=()=>{if(!Object.keys(f.draft).length)return toast(L('There is no change to save','सेव करने को कोई बदलाव नहीं'));f.done=woSaveRoster();render();window.scrollTo(0,0)});
+ on('[data-woback]',b=>b.onclick=()=>{f.done=null;render()});
+ on('[data-wonext]',b=>b.onclick=()=>{f.done=null;f.q='';f.all=false;render();const q=$('#main').querySelector('[data-wof="q"]');if(q)q.focus()});
+ on('[data-totab]',b=>b.addEventListener('click',()=>{f.done=null}));
  on('[data-woup]',b=>b.onclick=()=>m.querySelector('[data-wofile]').click());
  on('[data-wofile]',x=>x.onchange=()=>{const file=x.files[0];if(!file)return;xlsxLib().then(()=>file.arrayBuffer()).then(buf=>{const csv=/\.csv$/i.test(file.name), wb=csv?XLSX.read(new TextDecoder().decode(buf),{type:'string',raw:true}):XLSX.read(buf,{type:'array',cellDates:true});const r=woImport(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''}));if(r.first&&(r.first<woFrom()||r.first>woTo())){const a=woMon(r.first);woSetRange(a,addD(a,13))}render();toast(r.n+' '+L('read. Check and press Save weekly off.','पढ़े गए। जाँचकर Save weekly off दबाएँ।'));if(r.bad.length)listModal(L('Rows not taken','जो पंक्तियाँ नहीं ली गईं')+': '+r.bad.length,r.bad)}).catch(()=>toast(L('The file could not be read.','फ़ाइल पढ़ी नहीं गई।')))});
  on('[data-wox]',b=>b.onclick=()=>xlsxLib().then(()=>{const k=b.dataset.wox;
