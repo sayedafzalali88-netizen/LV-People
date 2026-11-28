@@ -82,6 +82,12 @@ G('dashboard', ['Dashboard', 'डैशबोर्ड'], ['Your home screen: ho
 ]);
 
 G('inbox', ['Inbox', 'इनबॉक्स'], ['Everything that is waiting for you, from every module, in one list.', 'हर मॉड्यूल का वह सब जो आपका इंतज़ार कर रहा है, एक ही लिस्ट में।'], [
+  { id: 'ibcns', n: ['Counselling from the Inbox', 'इनबॉक्स से काउंसलिंग'],
+    path: ['Quick Links > Inbox', 'क्विक लिंक > इनबॉक्स'],
+    what: ['Counselling to do and the follow-up after counselling open as a window on top of the Inbox.', 'करनी वाली काउंसलिंग और काउंसलिंग के बाद का फ़ॉलो-अप इनबॉक्स के ऊपर ही विंडो में खुलते हैं।'],
+    why: ['So that the manager does not have to find the case again in a list.', 'ताकि मैनेजर को लिस्ट में केस दोबारा न ढूँढना पड़े।'],
+    who: ['The manager who has the task.', 'जिस मैनेजर का काम है।'],
+    steps: [['Choose the item in the Inbox and press its button.', 'इनबॉक्स में आइटम चुनें और उसका बटन दबाएँ।'], ['Fill the form that belongs to the case (a sales case has the sales counselling form) and save.', 'उस केस का फ़ॉर्म भरें (सेल वाले केस में सेल्स काउंसलिंग फ़ॉर्म) और सेव करें।'], ['You stay in the Inbox and the finished item leaves it.', 'आप इनबॉक्स में ही रहते हैं और पूरा हुआ आइटम हट जाता है।']] },
   { id: 'iback', n: ['Acknowledge in the Inbox', 'इनबॉक्स में पावती'],
     path: ['Quick Links > Inbox', 'क्विक लिंक > इनबॉक्स'],
     what: ['Letters, company letters, the JD and JS and decisions are read and acknowledged in the Inbox itself.', 'पत्र, कंपनी लेटर, JD और JS तथा निर्णय इनबॉक्स में ही पढ़कर पावती दी जाती है।'],

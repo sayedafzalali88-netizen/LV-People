@@ -10264,6 +10264,7 @@ function ibList(){
  const wfRows=rows.filter(r=>r.kind==='wf'&&r.status==='Pending');
  const btn=r=>{if(r.status!=='Pending')return '';
   if(r.kind==='wf')return `<button class="btn btn-o" data-ibinst="${r.tk.inst}">${L('Trail','क्रम')}</button><button class="btn btn-o" data-ibwf="${r.id}">${L(...r.cls.b)} / ${L('Reject','अस्वीकार')}</button><button class="btn btn-p" data-ibq="${r.id}">${L('Approve','मंज़ूर')}</button>`;
+  const fk=ibFormKey(r);if(fk)return `<button type="button" class="btn btn-p" data-ibform="${esc(fk)}">${L(...r.cls.b)}</button>`;
   if(r.virtual)return `<button class="btn ${r.cls.g==='decide'?'btn-p':'btn-o'}" data-ibgo="${r.page}:${r.tab||''}">${L(...r.cls.b)}</button>`;
   return `${r.page?`<button class="btn btn-o" data-ibgo="${r.page}:${r.tab||''}" data-ibread1="${r.id}">${L('Open','खोलें')}</button>`:''}<button class="btn btn-p" data-ibdone="${r.id}">${r.cls.g==='info'?L('Read','पढ़ लिया'):L('Done','हो गया')}</button>`};
  const srcL=r=>({Auto:L('Auto','ऑटो'),Workflow:L('Workflow','वर्कफ़्लो'),Notice:L('Notice','सूचना')})[r.kind==='wf'?'Workflow':r.kind==='notice'?'Notice':'Auto'];
@@ -15513,6 +15514,14 @@ function covBanner(){const w=covWaiting();if(!w.length)return '';
 /* remember which days were brought in, and when */
 function covMark(days){const now=realToday();days.forEach(d=>{if(d<=now&&!(String(BIOCOV[d]||'')>=now))BIOCOV[d]=now})}
 /*DAYOPEN-END*/
+/* ---------- counselling and its follow-up are filled in a window on top of the Inbox, without going to the list page ---------- */
+/*IBCNS-START*/
+function ibFormKey(r){if(!r||!r.virtual)return '';
+ if(r.kind==='cns'){const k=Object.keys(CT).find(k=>{const c=CT[k];return c.p===CUR_P&&c.status==='Open'&&c.emp===r.subject&&ctMgr(c)===me()&&(!r.when||c.due===r.when)});return k?'cns|'+k:''}
+ if(r.kind==='cnsfu'){const k=r.ref;return k&&CT[k]&&ctFupOpen(CT[k])?'fu~'+k:''}
+ return ''}
+{const _bif=bindExtra;bindExtra=function(){_bif();$('#main').querySelectorAll('[data-ibform]').forEach(b=>b.onclick=()=>{const v=b.dataset.ibform;if(v.startsWith('cns|'))ctDoModal(v.slice(4));else ctFuModal(v.slice(3))})}}
+/*IBCNS-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
