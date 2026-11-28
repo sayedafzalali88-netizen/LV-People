@@ -3995,10 +3995,10 @@ function taModal(id){
 }
 /* the Settings page itself: new tabs first, the old org / rights / audit tabs kept */
 function settingsPage(){
-  const tabs=['general','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','nevents','nmsg','nrem','nlog','supsetup','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
+  const tabs=['general','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','nevents','nmsg','nrem','nlog','supsetup','autotask','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
   const head=`<div class="page-h"><div><h1>${t('settings')}</h1><p>${t('settings_sub')}</p></div>${ORG[tab]&&can('settings','A')?`<button class="btn btn-p" data-sadd>+ ${t('add')} ${t(tab)}</button>`:''}</div>
    <div class="tabs">${tabs.map(k=>`<button data-stab="${k}" class="${tab===k?'on':''}">${stLabel(k)}</button>`).join('')}</div>`;
-  const body={general:generalTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
+  const body={general:generalTab,autotask:autoTaskTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
   if(body)return head+body();
   if(tab==='rights')return head+rightsTab();
   if(tab==='audit')return head+auditTab();
@@ -6057,7 +6057,7 @@ function pcOpen(id,sc){const e=empById(id), rep=PCASE.some(x=>x.emp===id&&x.stat
  const c={id:++seq,no:sysNo('PC',PCASE.length+1),emp:id,status:'Open',opened:TODAY_S,month:sc.p,score:sc.pct,steps:[],stage:0,repeat:rep,crit:sc.pct<40,fast:sc.pct<CF.cont-25&&sc.pct>=0&&sc.pct<50};
  PCASE.push(c);pcEnter(c,sc.pct>=CF.pi?1:2,sc.pct,sc.pct<50?L('Score below 50: fast track, no counselling cycle first','स्कोर 50 से कम: फ़ास्ट ट्रैक, पहले काउंसलिंग नहीं'):'');
  audit('Performance case','Opened',c.no,`${e.name} ${sc.pct} ${sc.p}`);notify([hrId(),+e.mgr],`${L('Performance case opened','परफॉर्मेंस केस खुला')}: ${e.name} (${sc.pct})`,{page:'pms',tab:'pcase'},'pc'+c.id)}
-function pcSweep(){if(!modOn('pms'))return;DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')).forEach(e=>{if(PCASE.some(c=>c.emp===e.id&&c.status==='Open'))return;const sc=lastScore(e.id);if(sc&&sc.pct<CF.cont&&!(e.pcDismiss===sc.p))pcOpen(e.id,sc)})}
+function pcSweep(){if(!autoOn('pcase'))return;if(!modOn('pms'))return;DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')).forEach(e=>{if(PCASE.some(c=>c.emp===e.id&&c.status==='Open'))return;const sc=lastScore(e.id);if(sc&&sc.pct<CF.cont&&!(e.pcDismiss===sc.p))pcOpen(e.id,sc)})}
 function pcDoc(c,ty,subj,body){try{const l=issueLetter(ty,c.emp,me(),subj,body);return l&&l.no?l.no:''}catch(x){return ''}}
 function pcDocs(c){const s=c.steps[c.steps.length-1], e=empById(c.emp);let n=[];
  if(c.stage===2){n=[pcDoc(c,'Warning Letter',L('Written performance warning','लिखित परफॉर्मेंस चेतावनी'),`${L('Your KPI score is','आपका KPI स्कोर है')} ${s.score}. ${L('Required: 75+ in the 30-day PIP.','आवश्यक: 30 दिन के PIP में 75+।')}`),pcDoc(c,'PIP Letter',L('30-day performance improvement plan','30 दिन का परफॉर्मेंस सुधार प्लान'),`${L('Target 75+. Review on','लक्ष्य 75+। रिव्यू')} ${s.reviewDue}.`)]}
@@ -6947,7 +6947,7 @@ const INDT=[['Company introduction and values','कंपनी का परि
 const INDA={doc:['Read and acknowledge a document','दस्तावेज़ पढ़ें और पावती दें','Done by itself when the employee acknowledges it in the Library.','कर्मचारी के लाइब्रेरी में पावती देते ही अपने-आप पूरा हो जाता है।'],course:['Finish a Self Training course','सेल्फ़ ट्रेनिंग कोर्स पूरा करें','Done by itself when the course is completed. The course is given to the employee by itself.','कोर्स पूरा होते ही अपने-आप पूरा हो जाता है। कोर्स कर्मचारी को अपने-आप दे दिया जाता है।'],file:['Upload a file','फ़ाइल अपलोड करें','Photo, ID proof, bank details and so on.','फ़ोटो, ID प्रूफ़, बैंक विवरण आदि।'],done:['Do it and mark done','करके पूरा करें','For things like setting up the email.','जैसे ईमेल सेट करना।']};
 const INDP=[];
 const indOwner=(it,e)=>it.owner==='self'?e.id:it.owner==='rm'?(+e.mgr||hrId()):it.owner==='fm'?(+e.fm||+e.mgr||hrId()):it.owner==='emp'?(it.ownerEmp||hrId()):hrId();
-function indCreate(empId,mode){const e=empById(empId);if(INDP.some(p=>p.emp===empId))return null;
+function indCreate(empId,mode){if(mode==='Auto'&&!autoOn('induct'))return null;const e=empById(empId);if(INDP.some(p=>p.emp===empId))return null;
  const items=INDT.filter(i=>i.active&&(!i.desigs.length||i.desigs.includes(e.desig))).map(i=>({id:++seq,tpl:i.id,name:i.name,hi:i.hi,detail:i.detail,mandatory:i.mandatory,evidence:i.evidence,act:i.act||'',ref:i.ref||0,owner:indOwner(i,e),due:addD(TODAY_S,i.days),status:'Pending',remark:'',file:'',fileUrl:'',doneAt:'',doneBy:'',log:[]}));
  const pl={id:++seq,no:sysNo('IND',INDP.length+1),emp:empId,created:TODAY_S,mode,items,confirmed:null,by:USERS[state.role]?USERS[state.role].name:'System'};INDP.push(pl);indPrep(pl);
  [...new Set(items.map(i=>i.owner))].filter(o=>o!==empId).forEach(o=>notify([o],`${L('Induction tasks for','इंडक्शन के काम')} ${e.name}: ${items.filter(i=>i.owner===o).length}`,{page:'training',tab:'ind'},'ind'+pl.id));
@@ -6959,7 +6959,7 @@ function indAuto(pl){let ch=0;pl.items.forEach(i=>{if(i.status!=='Pending'||i.ow
   else if(i.act==='course'){const c=SLC.find(x=>x.id===+i.ref), p=c&&SLP[slKey(pl.emp,c.id)];if(p&&p.completedAt){at=p.completedAt;note=L('Course completed','कोर्स पूरा किया')}}
   if(at){Object.assign(i,{status:'Submitted',remark:note,doneAt:at,doneBy:nm_(pl.emp)});i.log.push(`${L('Done by itself','अपने-आप पूरा')} ${fmtS(at)}`);ch++}});
  if(ch&&indAllIn(pl)&&!pl.confirmed&&!pl.rdy){pl.rdy=1;notify([pl.emp],L('Your induction is ready for your confirmation','आपका इंडक्शन आपकी पुष्टि के लिए तैयार है'),{page:'training',tab:'ind'},'indrd'+pl.id)}return ch}
-function indSweep(){try{if(!modOn('training'))return;INDP.forEach(indAuto);DATA.emps.filter(e=>e.active&&e.doj>=addD(TODAY_S,-30)&&!INDP.some(p=>p.emp===e.id)).forEach(e=>indCreate(e.id,'Auto'))}catch(x){}}
+function indSweep(){try{if(!modOn('training'))return;INDP.forEach(indAuto);DATA.emps.filter(e=>e.active&&e.doj>=addD(TODAY_S,-30)&&autoOn('induct')&&!INDP.some(p=>p.emp===e.id)).forEach(e=>indCreate(e.id,'Auto'))}catch(x){}}
 const indDone=pl=>pl.items.filter(i=>i.status==='Submitted').length, indAllIn=pl=>pl.items.filter(i=>i.mandatory).every(i=>i.status==='Submitted');
 const indLate=pl=>pl.items.filter(i=>i.status==='Pending'&&i.due<TODAY_S).length;
 const indPill=pl=>pl.confirmed?`<span class="pill p-ok">${L('Completed','पूरा')}</span>`:indLate(pl)?`<span class="pill p-bad">${L('Overdue','देर')} ${indLate(pl)}</span>`:indAllIn(pl)?`<span class="pill p-teal">${L('Waiting for the employee','कर्मचारी की पुष्टि बाकी')}</span>`:`<span class="pill p-warn">${L('In progress','चालू')}</span>`;
@@ -7036,11 +7036,13 @@ SLAR.push({id:'SLA-037',kpi:'—',name:['Warning letters and counselling','व�
 Object.defineProperty(CRULE,'late',{get:()=>SLA.lateLimit,set:v=>{SLA.lateLimit=v},enumerable:true,configurable:true});
 Object.defineProperty(CRULE,'ul',{get:()=>SLA.ulLimit,set:v=>{SLA.ulLimit=v},enumerable:true,configurable:true});
 const ASG=[], TODO=[], DAILYT=[], WARNLOG={}, HOLD={}, HOLDREL={};
+var AUTOT={};
+function autoOn(k){return !(typeof AUTOT==='object'&&AUTOT&&AUTOT[k]&&AUTOT[k].off)}
 /* ---------- warning letters by themselves ---------- */
 function warnIssue(e,k,n,lim,why){let lt=null;
  try{lt=issueLetter('Warning Letter',e.id,hrId(),L('Warning: '+why,'चेतावनी: '+why),L(`This month you have ${k==='late'?'arrived late':'been absent without applying for leave'} ${n} time(s). The allowed number is ${lim}. This is a warning letter. Please acknowledge it in your Inbox.`,`इस महीने आप ${k==='late'?'देर से आए':'बिना छुट्टी की अर्ज़ी के अनुपस्थित रहे'} ${n} बार। अनुमत संख्या ${lim} है। यह वार्निंग लेटर है। कृपया इनबॉक्स में पावती दें।`))}catch(x){return}
  if(!lt)return;lt.auto=true;notify([...new Set([e.id,hrId(),+e.mgr].filter(Boolean))],`${L('Warning letter issued','वार्निंग लेटर जारी')}: ${e.name} · ${lt.no}`,{page:'pms',tab:'letters'},'warn'+lt.id);audit('Warning letter','Issued automatically',lt.no,`${e.name} ${k} ${n}/${lim}`)}
-function warnSweep(){try{const mk=curMk();
+function warnSweep(){if(!autoOn('warn'))return;try{const mk=curMk();
   const seen=new Set();for(const k in ATT){const i=k.indexOf('|');if(k.startsWith(mk,i+1))seen.add(k.slice(0,i))}
   DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')&&e.doj<=TODAY_S).forEach(e=>{if(!seen.has(String(e.id)))return;/* no attendance at all for this month: nothing to count, so no warning */const d=Object.values(attRow(e,mk).days);
   [['late',d.filter(x=>x==='L').length,SLA.lateLimit,L('late arrival','देर से आना')],['ul',d.filter(x=>x==='A').length,SLA.ulLimit,L('absence without leave','बिना छुट्टी के अनुपस्थिति')]].forEach(([k,n,lim,why])=>{if(!(lim>=1))return;const lvl=n>lim?Math.floor((n-1)/lim):0;for(let l=1;l<=lvl;l++){const key=`${e.id}|${mk}|${k}|${l}`;if(WARNLOG[key])continue;WARNLOG[key]=TODAY_S;warnIssue(e,k,n,lim,why)}})})}catch(x){}}
@@ -7050,9 +7052,9 @@ function warnSweepDue(){const k=[TODAY_S,state.role,SLA.lateLimit,SLA.ulLimit,Ob
 /* ---------- no salary while a warning or show-cause is not acknowledged ---------- */
 const HOLDL=['Warning Letter','Show Cause Notice'];
 const letterPend=e=>LETTERS.filter(l=>l.emp===e.id&&l.st!=='Cancelled'&&!l.ack&&HOLDL.includes(l.type));
-function letterHeld(e){try{return letterPend(e).length>0}catch(x){return false}}
+function letterHeld(e){try{return autoOn('hold')&&letterPend(e).length>0}catch(x){return false}}
 function payHeld(e,mk){try{const h=HOLD[mk];if(h)return h.includes(e.id)&&!HOLDREL[mk+'|'+e.id];return PAYRUN[mk]==='draft'&&letterHeld(e)}catch(x){return false}}
-function holdSweep(){try{Object.keys(HOLD).forEach(mk=>HOLD[mk].forEach(id=>{const e=empById(id);if(HOLDREL[mk+'|'+id]||!e||letterHeld(e))return;HOLDREL[mk+'|'+id]=TODAY_S;SNAP[mk]=SNAP[mk]||{};SNAP[mk][id]=_calc(e,mk);advPost(mk);payNew('payroll',`payroll:${mk}:${id}`,id,SNAP[mk][id].net,mk);audit('Payroll','Held salary released',e.name,mkP(mk));notify([hrId()],`${L('Salary released after the letter was acknowledged','पत्र की पावती के बाद सैलरी रिलीज़')}: ${e.name} · ${mkP(mk)}`,{page:'payroll',tab:'pays'},'rel'+mk+id)}))}catch(x){}}
+function holdSweep(){try{Object.keys(HOLD).forEach(mk=>HOLD[mk].forEach(id=>{const e=empById(id);if(HOLDREL[mk+'|'+id]||!e||letterPend(e).length)return;HOLDREL[mk+'|'+id]=TODAY_S;SNAP[mk]=SNAP[mk]||{};SNAP[mk][id]=_calc(e,mk);advPost(mk);payNew('payroll',`payroll:${mk}:${id}`,id,SNAP[mk][id].net,mk);audit('Payroll','Held salary released',e.name,mkP(mk));notify([hrId()],`${L('Salary released after the letter was acknowledged','पत्र की पावती के बाद सैलरी रिलीज़')}: ${e.name} · ${mkP(mk)}`,{page:'payroll',tab:'pays'},'rel'+mk+id)}))}catch(x){}}
 const _runTab36=runTab;
 runTab=function(){const mk=state.paym, ids=HOLD[mk]?HOLD[mk].filter(id=>!HOLDREL[mk+'|'+id]):(PAYRUN[mk]==='draft'?DATA.emps.filter(e=>e.active&&letterHeld(e)).map(e=>e.id):[]);
  const card=ids.length?`<div class="card" style="margin-bottom:14px;border-left:4px solid var(--bad)"><b>${L('Salary held: letter not acknowledged','सैलरी रुकी: पत्र की पावती नहीं')}</b><p style="font-size:13px;color:var(--muted);margin:4px 0 8px">${L('These employees are left out of the run. Their salary is paid as soon as they acknowledge the letter. Everyone else is processed.','इन कर्मचारियों को रन से बाहर रखा गया है। पत्र की पावती देते ही इनकी सैलरी दी जाती है। बाकी सबकी प्रोसेस होती है।')}</p>${ids.map(id=>{const e=empById(id);return `<div style="font-size:13px;margin:3px 0"><b>${esc(e.name)}</b> · ${letterPend(e).map(l=>`${esc(l.type)} ${l.no} (${fmtS(l.date)})`).join(', ')}</div>`}).join('')}</div>`:'';
@@ -7067,7 +7069,7 @@ function dailyTplModal(id){const d=id?DAILYT.find(x=>x.id===id):{name:'',hi:'',d
   <label>${L('Can be marked Done between (optional)','इस समय के बीच ही Done हो सकता है (वैकल्पिक)')}</label><div class="fgrid"><div><label style="font-weight:400">${L('From','से')}</label><input class="inp" type="time" name="tf" value="${esc(d.fromTime||'')}"></div><div><label style="font-weight:400">${L('To','तक')}</label><input class="inp" type="time" name="tm" value="${esc(d.dueTime||'')}"></div></div><small style="display:block;color:var(--muted);margin:2px 0 6px">${L('Before From the Done button is locked. After To the work is Missed and only a manager or HR can mark it done, with a remark. Only To is allowed (no From). Empty = no time.','From से पहले Done बटन बंद रहता है। To के बाद काम Missed हो जाता है और सिर्फ़ मैनेजर या HR रिमार्क के साथ पूरा कर सकता है। सिर्फ़ To भर सकते हैं (From नहीं)। ख़ाली = कोई समय नहीं।')}</small>
   <label>${L('For designations (none ticked = all)','किन पदों के लिए (कोई नहीं चुना = सभी)')}</label><div data-pk="list" style="display:flex;flex-wrap:wrap;gap:6px 14px;max-height:150px;overflow:auto">${DATA.desigs.filter(x=>!x.off).map(x=>`<label style="margin:0;font-weight:400;display:flex;gap:6px"><input type="checkbox" name="ds${x.id}" ${d.desigs.includes(x.id)?'checked':''}> ${esc(x.name)}</label>`).join('')}</div><div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
  (f,close,bg)=>{const v=Object.fromEntries(new FormData(f)), n=v.n.trim();if(!n)return bg.querySelector('#me').textContent=t('e_req');if(v.tf&&!v.tm)return bg.querySelector('#me').textContent=L('Fill the To time as well, or clear From','To का समय भी भरें, या From ख़ाली करें');if(v.tf&&v.tm&&v.tf>=v.tm)return bg.querySelector('#me').textContent=L('From must be before To','From, To से पहले का हो');const o={name:n,hi:v.h.trim()||n,detail:v.d.trim(),fromTime:v.tf||'',dueTime:v.tm||'',desigs:DATA.desigs.filter(x=>v['ds'+x.id]).map(x=>x.id)};if(id)Object.assign(d,o);else DAILYT.push({id:++seq,active:true,...o});audit('Daily work template',id?'Edited':'Added',n,'');close();toast(t('saved'));render()})}
-function dailySweep(){try{if(!modOn('decision'))return;DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')&&e.doj<=TODAY_S).forEach(e=>{if(offDay(e.id,TODAY_S)||onLeave(e.id,TODAY_S))return;DAILYT.filter(d=>d.active&&(!d.desigs.length||d.desigs.includes(e.desig))).forEach(d=>{if(TODO.some(x=>x.emp===e.id&&x.daily===d.id&&x.date===TODAY_S))return;TODO.push({id:++seq,emp:e.id,title:d.name,hi:d.hi,detail:d.detail,due:TODAY_S,fromTime:d.fromTime||'',dueTime:d.dueTime||'',priority:'Normal',status:'To Do',src:'Daily',daily:d.id,date:TODAY_S,created:TODAY_S,log:[{at:TODAY_S,by:'System',act:'Made for the day',note:''}],work:[],doneAt:''})})})}catch(x){}}
+function dailySweep(){if(!autoOn('daily'))return;try{if(!modOn('decision'))return;DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')&&e.doj<=TODAY_S).forEach(e=>{if(offDay(e.id,TODAY_S)||onLeave(e.id,TODAY_S))return;DAILYT.filter(d=>d.active&&(!d.desigs.length||d.desigs.includes(e.desig))).forEach(d=>{if(TODO.some(x=>x.emp===e.id&&x.daily===d.id&&x.date===TODAY_S))return;TODO.push({id:++seq,emp:e.id,title:d.name,hi:d.hi,detail:d.detail,due:TODAY_S,fromTime:d.fromTime||'',dueTime:d.dueTime||'',priority:'Normal',status:'To Do',src:'Daily',daily:d.id,date:TODAY_S,created:TODAY_S,log:[{at:TODAY_S,by:'System',act:'Made for the day',note:''}],work:[],doneAt:''})})})}catch(x){}}
 /* ---------- task assignment: one employee gives work to another, the giver confirms ---------- */
 const asgLog=(a,act,note)=>a.log.push({at:TODAY_S,by:USERS[state.role].name,act,note:note||''});
 const asgOpenSt=a=>['To Do','In Progress','Awaiting confirmation'].includes(a.status);
@@ -7113,7 +7115,7 @@ function asgTab(){const id=me(), q=(state.asq||'').trim(), ql=q.toLowerCase(), s
 /* ---------- the to do list: To Do, In Progress, Done ---------- */
 const COLS=['To Do','In Progress','Done'], COLL={'To Do':['To Do','करना है'],'In Progress':['In Progress','चालू'],Done:['Done','पूरा']};
 function boardItems(){const id=me(), cut=addD(TODAY_S,-7);
- const own=TODO.filter(x=>x.emp===id&&(x.status!=='Done'||x.doneAt>=cut)).map(x=>({k:'T'+x.id,ref:x,col:x.status,title:x.src==='Daily'?L(x.title,x.hi||x.title):x.title,due:x.due,src:x.src,daily:x.src==='Daily',dueTime:x.dueTime||'',doneTm:x.doneTm||'',missed:x.src==='Daily'&&x.status!=='Done'&&x.date<TODAY_S}));
+ const own=TODO.filter(x=>x.emp===id&&x.status!=='Cancelled'&&(x.status!=='Done'||x.doneAt>=cut)).map(x=>({k:'T'+x.id,ref:x,col:x.status,title:x.src==='Daily'?L(x.title,x.hi||x.title):x.title,due:x.due,src:x.src,daily:x.src==='Daily',dueTime:x.dueTime||'',doneTm:x.doneTm||'',missed:x.src==='Daily'&&x.status!=='Done'&&x.date<TODAY_S}));
  const asg=ASG.filter(a=>a.to===id&&a.status!=='Cancelled'&&(a.status!=='Done'||a.doneAt>=cut)).map(a=>({k:'A'+a.id,ref:a,col:a.status==='To Do'?'To Do':a.status==='In Progress'?'In Progress':'Done',title:a.title,due:a.due,src:'Task',from:a.from,wait:a.status==='Awaiting confirmation'}));
  return [...own,...asg,...fuItems()]}
 /* daily work with a "complete by" time: late if not Done by that time of its own day */
@@ -7205,7 +7207,7 @@ function pkEnhance(root){if(!root||!root.querySelectorAll)return;
 
 /* ---- KPI-006: the daily mandatory work (To Do list) ---- */
 {const k=KPI.find(x=>x.id==='KPI-006');if(k){k.name='Daily Mandatory Work Completion';k.method='Auto';k.freq='Monthly';k.rule='My Assignment → To Do list — The mandatory daily work HR set for the designation is put on the employee\'s To Do list every working day. A day counts as done only when every item of that day is Done on that same day. A day with any item left is scored 0. Weekly off, holiday and leave days are not counted. Score = days done ÷ working days × 100. Today is counted only once all its items are done.'}}
-AUTO2['KPI-006']=(e,k,p)=>{const by={};TODO.filter(x=>x.src==='Daily'&&x.emp===e.id&&inM(x.date,p)).forEach(x=>{(by[x.date]=by[x.date]||[]).push(x)});
+AUTO2['KPI-006']=(e,k,p)=>{const by={};TODO.filter(x=>x.src==='Daily'&&x.status!=='Cancelled'&&x.emp===e.id&&inM(x.date,p)).forEach(x=>{(by[x.date]=by[x.date]||[]).push(x)});
  const days=Object.keys(by).filter(d=>d<TODAY_S||by[d].every(x=>x.status==='Done'&&x.doneAt&&x.doneAt<=d));if(!days.length)return kN(L('No daily work was due in the month','इस महीने कोई रोज़ का काम नहीं था'));
  const ok=days.filter(d=>by[d].every(x=>x.status==='Done'&&x.doneAt&&x.doneAt<=d)).length;return kS(k,ok/days.length*k.max,`${L('Days fully done','पूरे हुए दिन')} ${ok} / ${days.length}`)};
 AUTO_IMPL.add('KPI-006');
@@ -7699,7 +7701,7 @@ notify=function(to,title,opener,key){const cat=notifCat(key,opener), c=NCAT.find
 {[2,3].forEach(id=>NDEV[id]=[{id:++seq,name:'Android phone (demo)',at:TODAY_S}])}
 /* ---------- reminders and escalation ---------- */
 const daysOver=d=>Math.round((dt(TODAY_S)-dt(d))/864e5);
-function escScan(){const n0=TASKS.length;let found=0;
+function escScan(){if(!autoOn('esc'))return 0;const n0=TASKS.length;let found=0;
  DATA.emps.filter(e=>e.active&&(!e.status||e.status==='Working')).forEach(e=>{const out=[];ESCFOR=e;try{INBOX_SRC.forEach(fn=>{try{fn(e.id,out)}catch(x){}})}finally{ESCFOR=null}
   TASKS.filter(t=>t.kind!=='notice'&&t.status==='Pending'&&(t.to||[]).includes(e.id)&&t.at).forEach(t=>out.push({kind:'wf',title:t.title,due:addD(t.at,SLA.wfDays),page:'inbox',tab:null}));
   out.forEach(it=>{if(!it.due)return;const od=daysOver(it.due);if(od<SLA.escRemind)return;const base=`${it.kind}|${e.id}|${it.title}`, op={page:it.page||'inbox',tab:it.tab||null}, mg=e.mgr?+e.mgr:0;
@@ -10036,7 +10038,7 @@ function wishModal(to,kind){const e=empById(to), tps=WTPL.filter(w=>w.kind===kin
 function wishRcvModal(){const l=wishesTo(me());openModal(`<h3>${L('Wishes you received','आपको मिली शुभकामनाएँ')}</h3><div class="list" style="max-height:60vh;overflow:auto">${l.map(w=>{const t0=WTPL.find(x=>x.id===w.tpl);return `<div style="align-items:flex-start"><div class="av">${esc(nm_(w.from)[0])}</div><div class="grow"><b>${esc(nm_(w.from))}</b><small>${esc(t0?L(t0.en,t0.hi):'')}</small></div></div>`}).join('')||'—'}</div><div class="acts"><button type="button" class="btn btn-o" data-close>${tx('cancel')}</button></div>`,()=>{})}
 function wireWish(root){(root||document).querySelectorAll('[data-wish]').forEach(b=>b.onclick=()=>{const [e,k]=b.dataset.wish.split(':');root&&root.classList&&root.classList.contains('modal-bg')&&root.remove();wishModal(+e,k)})}
 /* every day: the company greets the person, and the reporting manager is told about the team */
-function wishSweep(){celebs(0).forEach(c=>{const e=empById(c.emp), a=WAUTO[c.kind];
+function wishSweep(){if(!autoOn('wish'))return;celebs(0).forEach(c=>{const e=empById(c.emp), a=WAUTO[c.kind];
  if(a&&a.on)notify([c.emp],`${c.kind==='bday'?'🎂':'🏅'} ${L(a.en,a.hi)}`,{page:'dashboard'},'WS|auto|'+c.kind+'|'+c.emp+'|'+TODAY_S);
  if(e.mgr&&+e.mgr!==c.emp)notify([+e.mgr],`${c.kind==='bday'?'🎂':'🏅'} ${L('In your team today','आज आपकी टीम में')}: ${e.name} · ${c.kind==='bday'?L('birthday','जन्मदिन'):L('work anniversary','कार्य वर्षगांठ')+' ('+c.years+' '+L('years','साल')+')'}`,{page:'dashboard'},'WS|team|'+c.kind+'|'+c.emp+'|'+TODAY_S)})}
 const _render55=render;render=function(){wishSweep();_render55()};
@@ -10174,7 +10176,7 @@ Object.assign(state,{ibk:''});
 Object.assign(KINDL,{asg:['Task','टास्क'],'asg-c':['Task','टास्क'],todo:['To Do','टू-डू'],chal:["Today's Challenge",'आज की चुनौती'],'chal-m':["Today's Challenge",'आज की चुनौती'],alt:['Alteration','अल्टरेशन'],'alt-d':['Alteration','अल्टरेशन'],stk:['Stock audit','स्टॉक ऑडिट'],pc:['Performance','परफॉर्मेंस'],ind:['Induction','इंडक्शन'],'ind-w':['Induction','इंडक्शन'],'ind-c':['Induction','इंडक्शन'],sup:['Support','सपोर्ट']});
 INBOX_SRC.push((id,out)=>{
  // my own to do list: open items (daily mandatory work and my own items)
- TODO.filter(x=>x.emp===id&&x.status!=='Done'&&(x.src!=='Daily'||x.date<=TODAY_S)).forEach(x=>ibAdd(out,{kind:'todo',title:`${x.src==='Daily'?L('Daily work','रोज़ का काम')+': ':''}${x.src==='Daily'?L(x.title,x.hi||x.title):x.title}${x.status==='In Progress'?' · '+L('in progress','चालू'):''}`,subject:0,page:'decision',tab:'todo',due:x.src==='Daily'?x.date:x.due}))});
+ TODO.filter(x=>x.emp===id&&x.status!=='Done'&&x.status!=='Cancelled'&&(x.src!=='Daily'||x.date<=TODAY_S)).forEach(x=>ibAdd(out,{kind:'todo',title:`${x.src==='Daily'?L('Daily work','रोज़ का काम')+': ':''}${x.src==='Daily'?L(x.title,x.hi||x.title):x.title}${x.status==='In Progress'?' · '+L('in progress','चालू'):''}`,subject:0,page:'decision',tab:'todo',due:x.src==='Daily'?x.date:x.due}))});
 INBOX_SRC.push((id,out)=>{
  // Today's Challenge: the employee sees what is left; the manager sees whose count is not yet entered today
  chRowOf(id).filter(chActive).forEach(c=>{const s=chStat(c,id,TODAY_S);if(s.done)return;const nxt=s.cps.find(p=>p.st==='wait');
@@ -14588,7 +14590,7 @@ const dtLockMsg=x=>{const w=x.status==='Done'?null:dtWin(x);if(!w||w.st==='open'
 function dtMissedCard(){
   const my=me();let team;try{team=teamIds(my)}catch(e){team=new Set()}
   if(!canManage()&&!(team&&team.size))return '';
-  const cut=addD(TODAY_S,-14), rows=TODO.filter(x=>x.src==='Daily'&&x.status!=='Done'&&x.emp!==my&&(canManage()||team.has(x.emp))&&x.date>=cut&&dtWin(x)&&dtWin(x).st==='closed').sort((a,b)=>a.date<b.date?1:-1).slice(0,100);
+  const cut=addD(TODAY_S,-14), rows=TODO.filter(x=>x.src==='Daily'&&x.status!=='Done'&&x.status!=='Cancelled'&&x.emp!==my&&(canManage()||team.has(x.emp))&&x.date>=cut&&dtWin(x)&&dtWin(x).st==='closed').sort((a,b)=>a.date<b.date?1:-1).slice(0,100);
   if(!rows.length)return '';
   return `<div class="card tw" style="margin-top:14px"><h3 style="padding:14px 16px 0">${L('Daily work whose time is over','जिस रोज़ के काम का समय निकल गया')}</h3><p style="padding:4px 16px;font-size:13px;color:var(--muted)">${L('The employee cannot mark these. You can mark one done with a remark, for example when the system was down.','कर्मचारी इन्हें पूरा नहीं कर सकता। आप रिमार्क के साथ पूरा कर सकते हैं, जैसे सिस्टम बंद था।')}</p><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${L('Work','काम')}</th><th>${t('date')}</th><th>${L('Time window','समय की खिड़की')}</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr><td><b>${nmE(x.emp)}</b></td><td>${esc(L(x.title,x.hi||x.title))}</td><td>${fmtS(x.date)}</td><td style="white-space:nowrap">${dtFrom(x)?dailyTm(dtFrom(x))+' – ':L('till','तक')+' '}${dailyTm(x.dueTime)}</td><td style="text-align:right"><button class="btn btn-p btn-s" data-dtov="${x.id}">${L('Mark done','पूरा करें')}</button></td></tr>`).join('')}</tbody></table></div>`}
 {const _tt=todoTab;todoTab=function(){return _tt.apply(this,arguments)+dtMissedCard()}}
@@ -15250,6 +15252,57 @@ function woTab(){const v=state.wor.view, b=(k,l)=>'<button class="btn '+(v===k?'
   if(k==='fix')return chlnXlsx('Weekly-off-'+woRef()+'.xlsx','xlsx',[['Code','Name','Shift','Weekly off','Since'],...woFixRows().filter(r=>!f.day||woKey(r)===f.day).map(r=>[r.e.code,r.e.name,r.a?((SHIFTS.find(s=>s.id===r.a.shift)||{}).name||''):'',r.a?woName(r.a):'Not set',r.a?r.a.from:''])],[10,26,16,18,12]);
   const D=woDates();chlnXlsx('Weekly-off-roster-'+D[0]+'.xlsx','xlsx',[['Code','Name',...D],...woPeople().map(e=>[e.code,e.name,...D.map(s=>woIsOff(e.id,s)?'WO':'')])],[10,26,...D.map(()=>11)])}))}}
 
+/* ---------- Core Setting > Automatic tasks: each work the system makes by itself can be switched off by the Admin ---------- */
+/*AUTOTASK-START*/
+const AT_G=[['Letters and salary','लेटर और सैलरी',[
+ ['warn','Warning letter','वार्निंग लेटर','A letter when the limit of late coming or absence is crossed','देर से आने या अनुपस्थिति की सीमा पार होने पर पत्र'],
+ ['hold','Hold salary until the letter is acknowledged','पत्र की पावती तक सैलरी रोकना','Salary is held in payroll while a warning or show cause letter is not acknowledged','वार्निंग या कारण बताओ पत्र की पावती न होने पर पेरोल में सैलरी रुकती है']]],
+ ['Work made by the system','सिस्टम खुद काम बनाता है',[
+ ['daily','Daily work','रोज़ का काम','The daily To Do of each designation','पद के हिसाब से रोज़ का टू-डू'],
+ ['induct','Induction plan','इंडक्शन प्लान','Induction work of a new employee','नए कर्मचारी के इंडक्शन के काम'],
+ ['pcase','Performance case','परफॉर्मेंस केस','A case opens on a low score','कम स्कोर पर केस खुलता है'],
+ ['wish','Birthday and anniversary wishes','जन्मदिन और वर्षगांठ की बधाई','The greeting goes by itself','बधाई अपने आप जाती है'],
+ ['esc','Escalation','एस्केलेशन','Overdue notices to the person, the manager and HR when work is late','काम देर होने पर व्यक्ति, मैनेजर और HR को सूचना']]],
+ ['Reminders','रिमाइंडर',[
+ ['r_inbox','Inbox: last date reminder','इनबॉक्स: आख़िरी तारीख़ की याद','Reminder of work due tomorrow or overdue','कल देय या समय निकले काम की याद'],
+ ['r_login','Reminder to people who never signed in','कभी साइन-इन न करने वालों को याद','Reminder to sign in','साइन-इन करने की याद'],
+ ['r_att','Old attendance request reminder','पुरानी हाज़िरी माँग की याद','Requests waiting for more than 2 days','2 दिन से ज़्यादा रुकी माँग']]]];
+const AT_ALL=AT_G.flatMap(g=>g[2]);
+/* what is already made and can be cancelled when the switch goes off */
+const atOldLetters=()=>LETTERS.filter(l=>l.auto&&l.type==='Warning Letter'&&l.st!=='Cancelled'&&!l.ack);
+const atOldDaily=()=>TODO.filter(x=>x.src==='Daily'&&x.status!=='Done'&&x.status!=='Cancelled');
+const atOldCount=k=>k==='warn'?atOldLetters().length:k==='daily'?atOldDaily().length:0;
+const atHeldNow=()=>Object.keys(HOLD).reduce((n,mk)=>n+(HOLD[mk]||[]).filter(id=>!HOLDREL[mk+'|'+id]).length,0);
+function atCancelOld(k){const by=USERS[state.role].name;let n=0;
+ if(k==='warn'){const keys=[];atOldLetters().forEach(l=>{l.st='Cancelled';l.cancel={at:TODAY_S,by,why:'Automatic tasks switched off'};keys.push('warn'+l.id+'|');n++});
+  const gone=new Set(keys);TASKS.forEach(x=>{if(x.kind!=='notice'||x.status!=='Pending')return;const m=/^(warn\d+\|)/.exec(x.key||'');if(!m||!gone.has(m[1]))return;x.status='Completed';x.log.push({at:TODAY_S,by,act:'Letter cancelled'})})}
+ if(k==='daily')atOldDaily().forEach(x=>{x.status='Cancelled';x.log.push({at:TODAY_S,by,act:'Cancelled',note:'Automatic tasks switched off'});n++});
+ return n}
+function autoTaskTab(){const d=state.atd||(state.atd={on:{},old:{}}), on=k=>k in d.on?d.on[k]:autoOn(k), changed=AT_ALL.filter(r=>on(r[0])!==autoOn(r[0]));
+ const nOn=AT_ALL.filter(r=>on(r[0])).length;
+ return '<p style="color:var(--muted);font-size:13px;margin:6px 0">'+L('Choose which work the system makes by itself. Only the Admin can change this. Switching off stops new work; approvals and requests are never switched off.','सिस्टम खुद कौन-से काम बनाए, यह यहाँ तय करें। सिर्फ़ Admin बदल सकता है। बंद करने पर नए काम नहीं बनते; मंज़ूरियाँ और अर्ज़ियाँ कभी बंद नहीं होतीं।')+'</p><p style="font-size:13px;margin:0 0 10px"><b>'+nOn+'</b> '+L('on','चालू')+' · <b>'+(AT_ALL.length-nOn)+'</b> '+L('off','बंद')+'</p>'
+ +AT_G.map(g=>'<div class="card" style="padding:0;overflow:hidden;margin-bottom:12px"><div style="background:var(--teal,#0F6E56);color:#fff;font-weight:600;padding:8px 16px">'+L(g[0],g[1])+'</div>'+g[2].map(r=>{const k=r[0], o=on(k), was=autoOn(k), h=AUTOT[k], old=!o&&was?atOldCount(k):0;
+  const note=k==='hold'&&!on('warn')?' · '+L('warning letters are off, so no new warning will hold salary','वार्निंग लेटर बंद है, इसलिए नए वार्निंग पर सैलरी नहीं रुकेगी'):'';
+  return '<div style="border-top:1px solid var(--line);padding:10px 16px"><div style="display:flex;gap:12px;align-items:center"><div style="flex:1;min-width:0"><b>'+L(r[1],r[2])+'</b><small style="display:block;color:var(--muted)">'+L(r[3],r[4])+note+'</small>'+(h&&h.at?'<small style="display:block;color:var(--muted)">'+L('Last change','आख़िरी बदलाव')+': '+fmtS(h.at)+' · '+esc(h.by)+'</small>':'')+'</div><button type="button" role="switch" aria-checked="'+o+'" aria-label="'+esc(L(r[1],r[2]))+'" data-atsw="'+k+'" class="btn '+(o?'btn-p':'btn-o')+' btn-s" style="min-width:82px;flex:none">'+(o?'On ●':'○ Off')+'</button></div>'
+  +(old?'<div style="margin-top:8px;border:2px solid var(--teal);border-radius:10px;padding:10px 12px;font-size:13px"><b>'+old.toLocaleString('en-IN')+' '+(k==='warn'?L('automatic warning letters are not acknowledged. What to do with them?','अपने आप बने वार्निंग लेटर की पावती नहीं हुई। इनका क्या करें?'):L('daily works are pending. What to do with them?','रोज़ के काम बाकी हैं। इनका क्या करें?'))+'</b><label style="display:flex;gap:8px;font-weight:400;margin-top:6px"><input type="radio" name="atold_'+k+'" data-atold="'+k+':keep" '+(d.old[k]?'':'checked')+'> '+L('Keep them','रहने दें')+'</label><label style="display:flex;gap:8px;font-weight:400"><input type="radio" name="atold_'+k+'" data-atold="'+k+':cancel" '+(d.old[k]?'checked':'')+'> '+L('Cancel them (the record stays, nothing is deleted)','Cancel करें (रिकॉर्ड रहेगा, कुछ delete नहीं होगा)')+'</label>'+(k==='warn'&&atHeldNow()?'<p style="color:var(--bad);margin:6px 0 0">'+L('Salary held in a processed month will be released when its letters are cancelled:','प्रोसेस हो चुके महीने की रुकी सैलरी, पत्र cancel होने पर रिलीज़ हो जाएगी:')+' '+atHeldNow()+'</p>':'')+'</div>':'')+'</div>'}).join('')+'</div>').join('')
+ +(changed.length?'<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button type="button" class="btn btn-o" data-atcancel>'+L('Cancel','रद्द करें')+'</button><button type="button" class="btn btn-p" data-atsave>'+L('Save changes','बदलाव सेव करें')+' ('+changed.length+')</button></div>':'')}
+function atSave(){if(state.role!=='admin')return;const d=state.atd;if(!d)return;const ch=AT_ALL.filter(r=>r[0] in d.on&&d.on[r[0]]!==autoOn(r[0]));
+ const cancel=ch.filter(r=>!d.on[r[0]]&&d.old[r[0]]&&atOldCount(r[0]));
+ if(cancel.length&&!confirm(L('These will be cancelled:','ये cancel होंगे:')+'\n'+cancel.map(r=>L(r[1],r[2])+': '+atOldCount(r[0])).join('\n')+'\n'+L('Continue?','आगे बढ़ें?')))return;
+ const by=USERS[state.role].name;
+ ch.forEach(r=>{const k=r[0], o=d.on[k], n=cancel.includes(r)?atCancelOld(k):0;AUTOT[k]={off:!o,by,at:TODAY_S};audit('Automatic tasks',o?'Switched on':'Switched off',r[1],n?n+' cancelled':'')});
+ state.atd=null;toast(t('saved'));render()}
+{const _bat=bindExtra;bindExtra=function(){_bat();const m=$('#main'), on=(s,fn)=>m.querySelectorAll(s).forEach(fn), D=()=>state.atd||(state.atd={on:{},old:{}});
+ on('[data-atsw]',b=>b.onclick=()=>{if(state.role!=='admin')return;const k=b.dataset.atsw, d=D();d.on[k]=!(k in d.on?d.on[k]:autoOn(k));delete d.old[k];render()});
+ on('[data-atold]',b=>b.onchange=()=>{const [k,v]=b.dataset.atold.split(':');D().old[k]=v==='cancel'});
+ on('[data-atcancel]',b=>b.onclick=()=>{state.atd=null;render()});
+ on('[data-atsave]',b=>b.onclick=atSave)}}
+Object.assign(NEWT,{autotask:['Automatic tasks','ऑटोमेटिक काम']});Object.assign(T.en,{autotask:'Automatic tasks'});Object.assign(T.hi,{autotask:'ऑटोमेटिक काम'});
+SGR.find(x=>x.id==='auto').tabs.push('autotask');
+{const _stat=settingsTabOn;settingsTabOn=function(k){return (k==='autotask'?state.role==='admin':true)&&_stat(k)}}
+/* switched off: the scheduled reminder does nothing */
+[['Remind people who never signed in','r_login'],['Attendance requests waiting more than 2 days','r_att'],['Inbox: remind about items due tomorrow or overdue','r_inbox']].forEach(([name,k])=>{const j=SCHEDJOBS.find(x=>x[0]===name);if(!j)return console.warn('automatic task job missing',name);const run=j[2];j[2]=function(){return autoOn(k)?run.apply(this,arguments):0}});
+/*AUTOTASK-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
