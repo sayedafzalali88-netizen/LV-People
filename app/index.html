@@ -4443,43 +4443,79 @@ function tnCal(){
   <div class="card tw"><table class="tbl"><thead><tr><th>${L('Session','सत्र')}</th><th>${L('Date','तारीख़')}</th><th>${L('Trainer','ट्रेनर')}</th><th>${L('Audience','दर्शक')}</th><th>${L('Test','टेस्ट')}</th><th>${t('status')}</th></tr></thead><tbody id="tnTbl">${
    rows.map(s=>{const pres=SRC.tatt.filter(a=>a.sess===s.id&&tnIsPres(a)).length;return `<tr data-tns="${s.id}" style="cursor:pointer"><td><b>${s.no}</b> ${esc(s.title)}<small style="display:block;color:var(--muted)">${esc(s.place)} · ${s.start}-${s.end}${s.planned!==s.date?` · ${L('moved from','पहले')} ${fmtS(s.planned)}`:''}</small></td><td>${fmtS(s.date)}</td><td>${esc(s.trainer)}</td><td>${s.aud.length}${s.tstatus==='Completed'?` <small style="color:var(--muted)">(${pres} ${L('present','उपस्थित')})</small>`:''}</td><td>${s.hasTest?s.qids.length+' Q':'—'}</td><td>${tnPill(s.tstatus)}</td></tr>`}).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">${t('bd_empty')}</td></tr>`}</tbody></table></div>`;
 }
+const trAddBtnCss='width:100%;border:1.5px dashed var(--teal);background:var(--teal-l);color:var(--teal);border-radius:10px;padding:12px;font-weight:600;font-size:13px;text-align:left;display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer';
+const trChipCss='width:100%;border:1px solid var(--ok);background:var(--ok-l);border-radius:10px;padding:11px 13px;margin-top:8px;display:flex;align-items:center;gap:10px;cursor:pointer';
+function tnPickTestModal(initial,onDone){
+  let tab='bank';
+  const bankHtml=()=>`<div style="max-height:320px;overflow:auto">${QB.map(q=>`<label style="margin:0;font-weight:400;display:flex;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)"><input type="checkbox" name="q${q.id}" ${initial.qids.includes(q.id)?'checked':''}> <span style="font-size:13px">${esc(q.q)}</span></label>`).join('')}</div>`;
+  const newHtml=()=>`<label style="margin-top:0">${L('Format: question | option A | B | C | D | correct letter (one per line, saved to the bank)','फ़ॉर्मेट: सवाल | A | B | C | D | सही अक्षर (हर लाइन में एक, बैंक में सेव होंगे)')}</label><textarea class="inp" name="newq" rows="5">${esc(initial.newqText||'')}</textarea>`;
+  const tabsHtml=()=>`<div style="display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:12px">
+   <div data-tptab="bank" style="flex:1;text-align:center;padding:9px;font-size:12px;font-weight:600;cursor:pointer;${tab==='bank'?'background:var(--teal);color:#fff':'color:var(--muted)'}">${L('Select from bank','बैंक से चुनें')}</div>
+   <div data-tptab="new" style="flex:1;text-align:center;padding:9px;font-size:12px;font-weight:600;cursor:pointer;${tab==='new'?'background:var(--teal);color:#fff':'color:var(--muted)'}">${L('Write new questions','नए सवाल लिखें')}</div></div>`;
+  const body=()=>`<h3>${L('Add Test Questions','टेस्ट के सवाल जोड़ें')}</h3>${tabsHtml()}<div id="tpBody">${tab==='bank'?bankHtml():newHtml()}</div>
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Add test','टेस्ट जोड़ें')}</button></div>`;
+  openModal(body(),(f,close,bg)=>{const v=Object.fromEntries(new FormData(f)), err=m=>bg.querySelector('#me').textContent=m;
+   const qids=QB.filter(q=>v['q'+q.id]).map(q=>q.id), newLines=(v.newq||'').split('\n').map(x=>x.trim()).filter(Boolean), newq=[];
+   for(const ln of newLines){const p=ln.split('|').map(x=>x.trim()), a='ABCD'.indexOf((p[5]||'').toUpperCase());if(p.length<6||p.slice(0,5).some(x=>!x)||a<0)return err(L('New question format is wrong','नए सवाल का फ़ॉर्मेट गलत'));newq.push({q:p[0],opts:p.slice(1,5),ans:a})}
+   const total=qids.length+newq.length;if(!total)return err(L('Add at least one question for the test','टेस्ट के लिए कम से कम एक सवाल जोड़ें'));if(total>15)return err(L('A test can have up to 15 questions','टेस्ट में 15 सवाल तक हो सकते हैं'));
+   close();onDone({qids,newq,newqText:v.newq||''})});
+  const bg=[...document.querySelectorAll('.modal-bg')].at(-1), close2=()=>bg.remove();
+  const bind=()=>{bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=close2);bg.querySelectorAll('[data-tptab]').forEach(d=>d.onclick=()=>{tab=d.dataset.tptab;bg.querySelector('form').innerHTML=body();bind()})};
+  bind();
+}
+function tnPickReviewModal(initial,onDone){
+  let tab=initial.mode||'choose', chosenTpl=initial.tplId||(SRC.trtpl[0]&&SRC.trtpl[0].id)||null;
+  const qRow=(q,i)=>`<div data-rrow="${i}" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px"><input class="inp" data-rtext value="${esc(q.text||'')}" placeholder="${L('Question','सवाल')}" style="margin-bottom:6px"><select class="inp" data-rtype>${SRC_trqOpt.map(ty=>`<option value="${ty}" ${(q.type||'scale5')===ty?'selected':''}>${trQTypeLbl(ty)}</option>`).join('')}</select></div>`;
+  const initRows=(initial.newTpl&&initial.newTpl.qs&&initial.newTpl.qs.length)?initial.newTpl.qs:[{text:'',type:'scale5'}];
+  const chooseHtml=()=>SRC.trtpl.length?SRC.trtpl.map(tp=>`<label style="display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;cursor:pointer;${chosenTpl===tp.id?'border-color:var(--teal);background:var(--teal-l)':''}"><span><b style="font-size:13px;display:block">${esc(tp.name)}</b><small style="color:var(--muted)">${tp.qs.length} ${L('questions','सवाल')}</small></span><input type="radio" name="rtplpick" value="${tp.id}" ${chosenTpl===tp.id?'checked':''}></label>`).join(''):`<p style="color:var(--muted);font-size:13px">${L('No template yet. Build a new one.','अभी कोई टेम्पलेट नहीं। नया बनाएँ।')}</p>`;
+  const buildHtml=()=>`<label style="margin-top:0">${L('Template name','टेम्पलेट नाम')}</label><input class="inp" id="rtname" value="${esc((initial.newTpl&&initial.newTpl.name)||'')}">
+   <div id="rqlist">${initRows.map(qRow).join('')}</div><button type="button" class="btn btn-o btn-s" data-rqadd style="margin-top:10px">+ ${L('Add question','सवाल जोड़ें')}</button>`;
+  const tabsHtml=()=>`<div style="display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:12px">
+   <div data-rptab="choose" style="flex:1;text-align:center;padding:9px;font-size:12px;font-weight:600;cursor:pointer;${tab==='choose'?'background:var(--teal);color:#fff':'color:var(--muted)'}">${L('Choose a template','टेम्पलेट चुनें')}</div>
+   <div data-rptab="build" style="flex:1;text-align:center;padding:9px;font-size:12px;font-weight:600;cursor:pointer;${tab==='build'?'background:var(--teal);color:#fff':'color:var(--muted)'}">${L('Build a new one','नया बनाएँ')}</div></div>`;
+  const body=()=>`<h3>${L('Add Training Review','ट्रेनिंग रिव्यू जोड़ें')}</h3>${tabsHtml()}<div id="rpBody">${tab==='choose'?chooseHtml():buildHtml()}</div>
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Add review','रिव्यू जोड़ें')}</button></div>`;
+  openModal(body(),(f,close,bg)=>{const err=m=>bg.querySelector('#me').textContent=m;
+   if(tab==='choose'){const picked=bg.querySelector('[name=rtplpick]:checked');if(!picked)return err(L('Choose a template','टेम्पलेट चुनें'));close();onDone({mode:'choose',tplId:+picked.value})}
+   else{const nm=bg.querySelector('#rtname').value.trim();if(!nm)return err(L('Give the template a name','टेम्पलेट का नाम दें'));
+    const rws=[...bg.querySelectorAll('[data-rrow]')].map(r=>({text:r.querySelector('[data-rtext]').value.trim(),type:r.querySelector('[data-rtype]').value})).filter(q=>q.text);
+    if(!rws.length)return err(L('Add at least one question','कम से कम एक सवाल जोड़ें'));
+    close();onDone({mode:'build',newTpl:{name:nm,qs:rws}})}});
+  const bg=[...document.querySelectorAll('.modal-bg')].at(-1), close2=()=>bg.remove();
+  const bindBuildAdd=()=>{const b=bg.querySelector('[data-rqadd]');if(b)b.onclick=()=>{const i=bg.querySelectorAll('[data-rrow]').length;const d=document.createElement('div');d.innerHTML=qRow({text:'',type:'scale5'},i);bg.querySelector('#rqlist').appendChild(d.firstChild)}};
+  const bind=()=>{bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=close2);bg.querySelectorAll('[data-rptab]').forEach(d=>d.onclick=()=>{tab=d.dataset.rptab;bg.querySelector('form').innerHTML=body();bind()});if(tab==='build')bindBuildAdd()};
+  bind();
+}
 function tnNewModal(){
   const emps=DATA.emps.filter(e=>e.active);
+  let TST={on:false,qids:[],newq:[]}, RVW={on:false,tplId:null,newTpl:null};
+  const tstChip=()=>!TST.on?`<div class="${''}" data-tstadd style="${trAddBtnCss}"><span style="width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none">+</span> ${L('Add Test Questions','टेस्ट के सवाल जोड़ें')}</div>`
+   :`<div data-tstadd style="${trChipCss}"><span style="width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">✓</span><span style="flex:1"><b style="display:block;font-size:13px;color:var(--ok)">${TST.qids.length+TST.newq.length} ${L('question(s) added','सवाल जोड़े')}</b></span><span style="font-size:12px;font-weight:600;color:var(--teal)">${t('edit')}</span></div>`;
+  const rvwChip=()=>!RVW.on?`<div data-rvwadd style="${trAddBtnCss}"><span style="width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none">+</span> ${L('Add Training Review','ट्रेनिंग रिव्यू जोड़ें')}</div>`
+   :`<div data-rvwadd style="${trChipCss}"><span style="width:28px;height:28px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;flex:none">✓</span><span style="flex:1"><b style="display:block;font-size:13px;color:var(--ok)">${RVW.tplId?esc(SRC.trtpl.find(x=>x.id===RVW.tplId).name):esc(RVW.newTpl.name)}</b></span><span style="font-size:12px;font-weight:600;color:var(--teal)">${t('edit')}</span></div>`;
   openModal(`<h3>${L('New training session','नया ट्रेनिंग सत्र')}</h3><label>${L('Topic','विषय')}</label><input class="inp" name="title"><div style="display:flex;gap:8px"><div style="flex:1"><label>${L('Date','तारीख़')}</label><input class="inp" type="date" name="date" value="${addD(TODAY_S,3)}" min="${TODAY_S}"></div><div><label>${L('Start','शुरू')}</label><input class="inp" type="time" name="start" value="11:00"></div><div><label>${L('End','ख़त्म')}</label><input class="inp" type="time" name="end" value="12:30"></div></div>
    <label>${L('Place','जगह')}</label><input class="inp" name="place" value="Training room"><label>${L('Trainer','ट्रेनर')}</label><select class="inp" name="tid">${emps.map(e=>`<option value="${e.id}">${esc(e.name)}</option>`).join('')}</select>
    <div class="sec-t" style="margin-top:10px">${L('Audience: every ticked group must match','दर्शक: चुना हर समूह मेल खाना चाहिए')}</div><div style="display:flex;gap:8px;flex-wrap:wrap">
     <select class="inp" name="division" style="flex:1"><option value="">${L('Any division','कोई भी डिवीज़न')}</option>${DATA.divisions.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><select class="inp" name="branch" style="flex:1"><option value="">${L('Any branch','कोई भी शाखा')}</option>${DATA.branches.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select>
     <select class="inp" name="func" style="flex:1"><option value="">${L('Any function','कोई भी फ़ंक्शन')}</option>${DATA.functions.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select><select class="inp" name="desig" style="flex:1"><option value="">${L('Any designation','कोई भी पद')}</option>${DATA.desigs.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}</select></div>
    <label>${L('Specific employees (added to the groups)','ख़ास कर्मचारी (समूहों में जुड़ेंगे)')}</label><div data-pk="emp" style="display:flex;flex-wrap:wrap;gap:4px 12px">${emps.map(e=>`<label style="margin:0;font-weight:400;display:flex;gap:6px"><input type="checkbox" name="e${e.id}"> ${esc(e.name)}</label>`).join('')}</div>
-   <label>${L('Material file name (optional)','सामग्री फ़ाइल का नाम (वैकल्पिक)')}</label><input class="inp" name="material"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="test"> ${L('Online test (up to 15 questions)','ऑनलाइन टेस्ट (15 सवाल तक)')}</label>
-   <div id="tqBox" style="display:none"><div class="sec-t">${L('Pick from the question bank','सवाल बैंक से चुनें')}</div><div data-pk="list">${QB.map(q=>`<label style="margin:0;font-weight:400;display:flex;gap:6px"><input type="checkbox" name="q${q.id}"> ${esc(q.q)}</label>`).join('')}</div>
-    <div class="sec-t" style="margin-top:8px">${L('Or add new questions: question | option A | B | C | D | correct letter (one per line, saved to the bank)','या नए सवाल: सवाल | A | B | C | D | सही अक्षर (हर लाइन में एक, बैंक में सेव होंगे)')}</div><textarea class="inp" name="newq" rows="3"></textarea></div>
-   <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" name="review"> ${L('Training review (employee-wise, after completion)','ट्रेनिंग रिव्यू (कर्मचारी-वार, पूरा होने के बाद)')}</label>
-   <div id="rvBox" style="display:none"><label>${L('Review template','रिव्यू टेम्पलेट')}</label><select class="inp" name="rtpl">${SRC.trtpl.map(tp=>`<option value="${tp.id}">${esc(tp.name)} (${tp.qs.length})</option>`).join('')}<option value="__new__">+ ${L('Build a new template here','यहीं नया टेम्पलेट बनाएँ')}</option></select>
-    <div id="rvNewBox" style="display:none"><label>${L('New template name','नए टेम्पलेट का नाम')}</label><input class="inp" name="rtname">
-     <div id="rqlist"><div data-rqrow="0" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px"><input class="inp" name="rqt0" placeholder="${L('Question','सवाल')}" style="margin-bottom:6px"><select class="inp" name="rqy0">${SRC_trqOpt.map(ty=>`<option value="${ty}">${trQTypeLbl(ty)}</option>`).join('')}</select></div></div>
-     <div style="margin-top:8px"><button type="button" class="btn btn-o btn-s" data-rqadd>+ ${L('Add question','सवाल जोड़ें')}</button></div></div></div>
+   <label>${L('Material file name (optional)','सामग्री फ़ाइल का नाम (वैकल्पिक)')}</label><input class="inp" name="material">
+   <div class="sec-t" style="margin-top:10px">${L('Test','टेस्ट')}</div><div id="tstBox">${tstChip()}</div>
+   <div class="sec-t" style="margin-top:10px">${L('Review','रिव्यू')}</div><div id="rvwBox">${rvwChip()}</div>
    <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
   (f,close,bg)=>{const v=Object.fromEntries(new FormData(f)), err=m=>bg.querySelector('#me').textContent=m;
     if(!v.title.trim()||!v.date||!v.start||!v.end)return err(t('e_req'));if(v.date<TODAY_S)return err(L('Training date cannot be in the past','ट्रेनिंग की तारीख़ बीती नहीं हो सकती'));if(v.end<=v.start)return err(L('End must be after start','ख़त्म का समय शुरू के बाद हो'));
     const sp=emps.filter(e=>v['e'+e.id]).map(e=>e.id), aud=tnAudience({division:v.division,branch:v.branch,func:v.func,desig:v.desig,emps:sp});if(!aud.length)return err(L('Choose at least one group or employee','कम से कम एक समूह या कर्मचारी चुनें'));
-    let qids=[];if(v.test){qids=QB.filter(q=>v['q'+q.id]).map(q=>q.id);
-      for(const ln of (v.newq||'').split('\n').map(x=>x.trim()).filter(Boolean)){const p=ln.split('|').map(x=>x.trim()), a='ABCD'.indexOf((p[5]||'').toUpperCase());if(p.length<6||p.slice(0,5).some(x=>!x)||a<0)return err(L('New question format is wrong','नए सवाल का फ़ॉर्मेट गलत'));const q={id:++seq,q:p[0],opts:p.slice(1,5),ans:a};QB.push(q);qids.push(q.id)}
-      if(!qids.length)return err(L('Add at least one question for the test','टेस्ट के लिए कम से कम एक सवाल जोड़ें'));if(qids.length>15)return err(L('A test can have up to 15 questions','टेस्ट में 15 सवाल तक हो सकते हैं'))}
-    let reviewTpl=null;if(v.review){
-      if(v.rtpl==='__new__'){const nm=(v.rtname||'').trim();if(!nm)return err(L('Give the new review template a name','नए रिव्यू टेम्पलेट का नाम दें'));
-        const rows=[...bg.querySelectorAll('[data-rqrow]')], qs=rows.map(r=>({text:r.querySelector('input').value.trim(),type:r.querySelector('select').value})).filter(q=>q.text);
-        if(!qs.length)return err(L('Add at least one review question','कम से कम एक रिव्यू सवाल जोड़ें'));
-        const tp={id:++seq,name:nm,qs:qs.map(q=>({id:++seq,...q}))};SRC.trtpl.push(tp);reviewTpl=tp.id}
-      else reviewTpl=+v.rtpl}
-    const tr=empById(v.tid), s={id:++seq,no:sysNo('TRN',SRC.tsess.length+1),title:v.title.trim(),date:v.date,planned:v.date,start:v.start,end:v.end,place:v.place.trim(),trainer:tr.name,tid:tr.id,aud,material:v.material.trim(),hasTest:!!v.test,qids,reviewTpl,tstatus:'Planned',matHrs:v.material.trim()?Math.max(0,hrsBetween(NOWT,v.date+'T'+v.start)):0,attHrs:0,events:[],uploadedAt:v.material.trim()?NOWT:'',attAt:''};
+    let qids=[];if(TST.on){qids=TST.qids.slice();TST.newq.forEach(nq=>{const q={id:++seq,...nq};QB.push(q);qids.push(q.id)})}
+    let reviewTpl=null;if(RVW.on){if(RVW.tplId)reviewTpl=RVW.tplId;else{const tp={id:++seq,name:RVW.newTpl.name,qs:RVW.newTpl.qs.map(q=>({id:++seq,...q}))};SRC.trtpl.push(tp);reviewTpl=tp.id}}
+    const tr=empById(v.tid), s={id:++seq,no:sysNo('TRN',SRC.tsess.length+1),title:v.title.trim(),date:v.date,planned:v.date,start:v.start,end:v.end,place:v.place.trim(),trainer:tr.name,tid:tr.id,aud,material:v.material.trim(),hasTest:TST.on,qids,reviewTpl,tstatus:'Planned',matHrs:v.material.trim()?Math.max(0,hrsBetween(NOWT,v.date+'T'+v.start)):0,attHrs:0,events:[],uploadedAt:v.material.trim()?NOWT:'',attAt:''};
     SRC.tsess.push(s);notify(aud,`${L('New training','नई ट्रेनिंग')}: ${s.title} · ${fmtS(s.date)} ${s.start}`,{page:'training',tab:'mine'},'trn'+s.id);audit('Training','Session created',s.no,`${s.title}, ${aud.length} people`);const clash=aud.filter(a=>tnOnLeave(a,v.date)).map(a=>empById(a).name);close();toast(clash.length?`${L('Created. On leave, weekly off or holiday that day','बना। उस दिन छुट्टी, साप्ताहिक अवकाश या त्योहार')}: ${clash.join(', ')}`:L('Session created. The audience is notified.','सत्र बना। दर्शकों को सूचना गई।'));render()});
-  const bg=document.querySelector('.modal-bg'), tb=bg.querySelector('[name=test]');tb.onchange=()=>bg.querySelector('#tqBox').style.display=tb.checked?'block':'none';
-  const rb=bg.querySelector('[name=review]'), rtplSel=bg.querySelector('[name=rtpl]'), rqadd=bg.querySelector('[data-rqadd]');
-  let rqn=1;
-  rb.onchange=()=>{bg.querySelector('#rvBox').style.display=rb.checked?'block':'none';if(rb.checked)rtplSel.dispatchEvent(new Event('change'))};
-  rtplSel.onchange=()=>bg.querySelector('#rvNewBox').style.display=rtplSel.value==='__new__'?'block':'none';
-  rqadd.onclick=()=>{const d=document.createElement('div');d.innerHTML=`<div data-rqrow="${rqn}" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px"><input class="inp" name="rqt${rqn}" placeholder="${L('Question','सवाल')}" style="margin-bottom:6px"><select class="inp" name="rqy${rqn}">${SRC_trqOpt.map(ty=>`<option value="${ty}">${trQTypeLbl(ty)}</option>`).join('')}</select></div>`;rqn++;bg.querySelector('#rqlist').appendChild(d.firstChild)};
+  const bg=[...document.querySelectorAll('.modal-bg')].at(-1);
+  const bindChips=()=>{
+   bg.querySelector('#tstBox').querySelector('[data-tstadd]').onclick=()=>tnPickTestModal({qids:TST.qids,newqText:(TST.newq||[]).map(n=>[n.q,...n.opts,'ABCD'[n.ans]].join(' | ')).join('\n')},r=>{TST={on:true,qids:r.qids,newq:r.newq};bg.querySelector('#tstBox').innerHTML=tstChip();bindChips()});
+   bg.querySelector('#rvwBox').querySelector('[data-rvwadd]').onclick=()=>tnPickReviewModal({mode:RVW.tplId?'choose':(RVW.newTpl?'build':'choose'),tplId:RVW.tplId,newTpl:RVW.newTpl},r=>{RVW=r.mode==='choose'?{on:true,tplId:r.tplId,newTpl:null}:{on:true,tplId:null,newTpl:r.newTpl};bg.querySelector('#rvwBox').innerHTML=rvwChip();bindChips()});
+  };
+  bindChips();
 }
 function tnSessModal(id){
   const s=tnSess(id), canAct=canManage()||s.tid===me(), att=SRC.tatt.filter(a=>a.sess===id), done=s.tstatus==='Completed', pastDate=s.date<=TODAY_S;
