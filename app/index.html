@@ -4397,7 +4397,13 @@ const NOWT=TODAY_S+'T12:00';
 const hrsBetween=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/36e5);
 const RSN=[['Management instruction',true],['Holiday declared',true],['Emergency',true],['Trainer unavailable',false],['Venue not available',false],['Low attendance',false]].map(([name,exempt])=>({id:++seq,name,exempt,active:true}));
 const QB=[['Which fibre is a natural silk?','Mulberry','Polyester','Nylon','Rayon',0],['Kanjivaram sarees come from?','Tamil Nadu','Punjab','Assam','Goa',0],['What is the first thing to do for an angry customer?','Listen calmly','Argue','Walk away','Ignore',0],['A billing return needs?','Original bill','Nothing','Only a phone call','A new tag',0],['GST on billing is shown as?','Separate line','Hidden','Not shown','In the tag',0],['Best way to fold a saree on display?','Along the pleats','Crumple','Hang wet','Stack with pins',0]].map(([q,a,b,c,d,ans])=>({id:++seq,q,opts:[a,b,c,d],ans}));
-const TNF={}, VIVA=[], OJTT=[['Grooming','Checklist',['Uniform clean','Nails and hair neat','ID card worn'],70,7],['Greeting','Live observation',['Greets within 10 seconds','Smiles','Offers help'],70,7],['Product Knowledge','Test and viva',['Fabric names','Price and care','Offers'],70,10],['Customer Handling','Role play',['Listens first','Stays calm','Closes politely'],70,10],['Selling Skills','Practical observation',['Asks needs','Suggests two options','Closes sale'],70,14],['Billing & SOP','Practical test',['Scans correctly','Applies offer','Gives bill'],70,7],['Division Discipline','Observation checklist',['On time','Lunch on time','Floor not left empty'],70,7]].map(([name,kind,pts,pass,days])=>({id:++seq,name,kind,pts,pass,days,active:true}));
+const TNF={}, VIVA=[], OJTT=[['Grooming','Checklist',['Uniform clean','Nails and hair neat','ID card worn'],70,7],['Greeting','Live observation',['Greets within 10 seconds','Smiles','Offers help'],70,7],['Product Knowledge','Test and viva',['Fabric names','Price and care','Offers'],70,10],['Customer Handling','Role play',['Listens first','Stays calm','Closes politely'],70,10],['Selling Skills','Practical observation',['Asks needs','Suggests two options','Closes sale'],70,14],['Billing & SOP','Practical test',['Scans correctly','Applies offer','Gives bill'],70,7],['Division Discipline','Observation checklist',['On time','Lunch on time','Floor not left empty'],70,7],['Training Review Rework','From a training review',['Topic understood','Can demonstrate it'],70,7]].map(([name,kind,pts,pass,days])=>({id:++seq,name,kind,pts,pass,days,active:true}));
+/* Training review: question templates (reusable) and per-employee review records */
+const SRC_trqOpt=['scale5','rate5','yn','text'];
+SRC.trtpl=[['Soft Skills Training Review',[['Did the employee understand the topic clearly?','scale5'],['Could the employee demonstrate it practically?','yn'],['Confidence shown during the session','rate5'],['Any specific area to improve','text']]],
+ ['Product Knowledge Review',[['Knows the fabric names and care','scale5'],['Knows the pricing and offers','scale5'],['Could answer a customer question correctly','yn'],['Notes for the employee','text']]]]
+ .map(([name,qs])=>({id:++seq,name,qs:qs.map(([text,type])=>({id:++seq,text,type}))}));
+SRC.trev=[];
 /* upgrade the earlier simple session rows to full sessions */
 SRC.tsess.forEach((s,i)=>{const tr=DATA.emps.find(e=>e.name===s.trainer)||{id:2};Object.assign(s,{no:'TRN-'+pad4(i+1),tid:tr.id,start:'11:00',end:'12:30',place:'Training room',aud:[1,2,3,4,5,6,7],material:s.matHrs?'material-'+(i+1)+'.pdf':'',hasTest:i===0,qids:i===0?[QB[0].id,QB[1].id,QB[2].id]:[],events:[],uploadedAt:s.matHrs?addD(s.date,-Math.ceil(s.matHrs/24))+'T11:00':'',attAt:s.tstatus==='Completed'?addD(s.date,0)+'T'+(String(12+Math.min(23,s.attHrs)).padStart(2,'0'))+':30':''});
   if(s.tstatus==='Planned')s.tstatus='Planned'});
@@ -4425,10 +4431,10 @@ function tnAudience(f){
 }
 const tnOnLeave=(emp,date)=>{if(!date.startsWith(TODAY_S.slice(0,7)))return null;const st=dayRec(emp,+date.slice(8)).st;return ['LV','LWP','W','H'].includes(st)?st:null};
 function trainingTabs(){return canManage()?['cal','viva','div','ojt','ind','hist','setup','mine']:state.role==='manager'?['cal','div','ojt','ind','hist','mine']:['mine','ind','hist']}
-const TNL={cal:['Training calendar','ट्रेनिंग कैलेंडर'],viva:['Viva','वाइवा'],div:['Division participation','डिवीज़न भागीदारी'],ojt:['OJT coaching','OJT कोचिंग'],hist:['History','इतिहास'],setup:['Setup','सेटअप'],mine:['My trainings','मेरी ट्रेनिंग']};
+const TNL={cal:['Training calendar','ट्रेनिंग कैलेंडर'],viva:['Viva','वाइवा'],div:['Division participation','डिवीज़न भागीदारी'],ojt:['OJT coaching','OJT कोचिंग'],hist:['History','इतिहास'],setup:['Setup','सेटअप'],rtpl:['Review Templates','रिव्यू टेम्पलेट'],mine:['My trainings','मेरी ट्रेनिंग']};
 function trainingPage(){
   tnSweep();const tabs=trainingTabs(), tab=tabs.includes(state.tntab)?state.tntab:tabs[0];
-  const body={cal:tnCal,viva:tnViva,div:tnDiv,ojt:tnOjt,ind:indTab,learn:slLearn,courses:slCourses,assign:slAssign,progress:slProgress,hist:tnHist,setup:tnSetup,mine:tnMine}[tab]();
+  const body={cal:tnCal,viva:tnViva,div:tnDiv,ojt:tnOjt,ind:indTab,learn:slLearn,courses:slCourses,assign:slAssign,progress:slProgress,hist:tnHist,setup:tnSetup,rtpl:trtplPage,mine:tnMine}[tab]();
   return `<div class="page-h"><div><h1>${t('training')}</h1><p>${L('Mandatory trainings, tests, viva and on-the-job coaching. Feeds the training KPIs.','ज़रूरी ट्रेनिंग, टेस्ट, वाइवा और कोचिंग। ट्रेनिंग के KPI को डेटा देता है।')}</p></div></div><div class="tabs">${tabs.map(k=>`<button data-tntab="${k}" class="${tab===k?'on':''}">${L(...TNL[k])}</button>`).join('')}</div>${body}`;
 }
 function tnCal(){
@@ -4463,6 +4469,7 @@ function tnSessModal(id){
   const s=tnSess(id), canAct=canManage()||s.tid===me(), att=SRC.tatt.filter(a=>a.sess===id), done=s.tstatus==='Completed', pastDate=s.date<=TODAY_S;
   const acts=[];if(canAct&&s.tstatus==='Planned'){if(pastDate)acts.push(['comp',L('Mark completed','पूरा करें'),'btn-p']);acts.push(['resch',L('Reschedule','तारीख़ बदलें'),'btn-o']);acts.push(['canc',L('Cancel session','सत्र रद्द करें'),'btn-o btn-d'])}
   if(canAct&&done)acts.push(['mkup',L('Record makeup','मेकअप दर्ज करें'),'btn-o']);
+  if(canAct&&done)acts.push(['rv',s.reviewTpl?(trnReviewLeft(id)?L('Continue review','रिव्यू जारी रखें'):L('View review summary','रिव्यू सारांश')):L('Start review','रिव्यू शुरू करें'),'btn-p']);
   const fbAvg=(()=>{const f=SRC.tfb.filter(r=>r.sess===id);return f.length?(f.reduce((a,r)=>a+r.rating,0)/f.length).toFixed(2):'—'})(), fbDone=(TNF[id]||[]).length, pres=att.filter(a=>tnIsPres(a));
   openModal(`<h3>${s.no} · ${esc(s.title)} ${tnPill(s.tstatus)}</h3><p style="color:var(--muted);font-size:13px">${fmtY(s.date)} ${s.start}-${s.end} · ${esc(s.place)} · ${L('Trainer','ट्रेनर')}: ${esc(s.trainer)}${s.material?` · ${L('material','सामग्री')}: ${esc(s.material)} (${s.matHrs}h ${L('before','पहले')})`:''}</p>
    <div class="sec-t">${L('Audience','दर्शक')} (${s.aud.length})</div>${done?`<table class="tbl"><tbody>${s.aud.map(a=>{const r=att.find(x=>x.emp===a), tr=SRC.ttest.find(x=>x.sess===id&&x.emp===a);return `<tr><td>${nmE(a)}</td><td><span class="pill ${tnIsPres(r)?'p-ok':r&&r.status==='Excused'?'p-teal':'p-bad'}">${r?r.status:'—'}</span></td><td>${s.hasTest&&tnIsPres(r)?(tr?`${tr.pct}%${tr.missed?' ('+L('not taken','नहीं दिया')+')':''}`:`<small style="color:var(--muted)">${L('open','खुला')}</small>`):''}</td></tr>`}).join('')}</tbody></table>`:`<div style="font-size:13px">${s.aud.map(nmE).join(', ')}</div>`}
@@ -4472,7 +4479,7 @@ function tnSessModal(id){
    <div class="acts" style="flex-wrap:wrap"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button>${acts.map(a=>`<button type="button" class="btn ${a[2]} btn-s" data-tna="${a[0]}">${a[1]}</button>`).join('')}</div>`,(f,close)=>close());
   const bg=document.querySelector('.modal-bg');
   bg.querySelectorAll('[data-tna]').forEach(b=>b.onclick=()=>{const a=b.dataset.tna;bg.remove();
-    if(a==='comp')tnCompleteModal(id);if(a==='resch')tnReschModal(id);if(a==='mkup')tnMakeupModal(id);
+    if(a==='comp')tnCompleteModal(id);if(a==='resch')tnReschModal(id);if(a==='mkup')tnMakeupModal(id);if(a==='rv')trnReviewOpen(id);
     if(a==='canc')openModal(`<h3>${L('Cancel session','सत्र रद्द करें')}</h3><p>${esc(s.title)}</p><label>${L('Reason','कारण')}</label><select class="inp" name="r">${RSN.filter(r=>r.active).map(r=>`<option value="${r.id}">${esc(r.name)}${r.exempt?' ('+L('exempt','छूट')+')':''}</option>`).join('')}</select><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p btn-d">${L('Cancel session','सत्र रद्द करें')}</button></div>`,(f,close)=>{const r=RSN.find(x=>x.id==new FormData(f).get('r'));s.tstatus='Cancelled';s.events.push({at:TODAY_S,from:s.date,to:s.date,why:L('Cancelled: ','रद्द: ')+r.name,exempt:r.exempt});notify(s.aud,`${L('Training cancelled','ट्रेनिंग रद्द')}: ${s.title}`,{page:'training',tab:'mine'},'trc'+s.id);audit('Training','Cancelled',s.no,r.name);close();toast(L('Cancelled. Everyone is notified.','रद्द हुआ। सबको सूचना गई।'));render()})});
 }
 function tnReschModal(id){
@@ -4495,6 +4502,91 @@ function tnMakeupModal(id){
   const s=tnSess(id), miss=SRC.tatt.filter(a=>a.sess===id&&(a.status==='Absent'||a.status==='Excused'));
   openModal(`<h3>${L('Makeup attended','मेकअप में हाज़िर')} · ${esc(s.title)}</h3>${miss.map(a=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="m${a.emp}"> ${nmE(a.emp)} <span class="pill ${a.status==='Absent'?'p-bad':'p-teal'}">${a.status}</span></label>`).join('')||'—'}<div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
   (f,close)=>{const v=Object.fromEntries(new FormData(f));let n=0;miss.forEach(a=>{if(v['m'+a.emp]){a.status='Makeup';n++}});audit('Training','Makeup',s.no,n+' people');close();toast(t('saved'));render()});
+}
+/* ---- Training review: templates, employee-wise review, summary ---- */
+function trtplPage(){
+  const E=can('training','E');
+  return `<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Build a set of review questions once; reuse it for every batch of this training.','रिव्यू के सवाल एक बार बनाएँ; इसी ट्रेनिंग की हर बैच में फिर इस्तेमाल करें।')}</span><div style="flex:1"></div>${E?`<button class="btn btn-p" data-trtnew>+ ${L('New template','नया टेम्पलेट')}</button>`:''}</div>
+  <div class="card tw"><table class="tbl"><thead><tr><th>${L('Template','टेम्पलेट')}</th><th>${L('Questions','सवाल')}</th><th>${L('Used in','इस्तेमाल')}</th><th></th></tr></thead><tbody>${
+   SRC.trtpl.map(tp=>`<tr><td><b>${esc(tp.name)}</b></td><td>${tp.qs.length}</td><td>${SRC.tsess.filter(s=>s.reviewTpl===tp.id).length} ${L('sessions','सत्र')}</td><td style="text-align:right">${E?`<button class="btn btn-o btn-s" data-trted="${tp.id}">${t('edit')}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">${t('bd_empty')}</td></tr>`}</tbody></table></div>`;
+}
+const trQTypeLbl=ty=>({scale5:L('5-point scale (Strong-Poor)','5-बिंदु स्केल (बहुत अच्छा-कमज़ोर)'),rate5:L('Rating 1-5','रेटिंग 1-5'),yn:L('Yes / No','हाँ / नहीं'),text:L('Text','टेक्स्ट')}[ty]||ty);
+function trtplModal(id){
+  const tpl=id?SRC.trtpl.find(x=>x.id===id):null;
+  const qTypeSel=(i,sel)=>`<select class="inp" name="qy${i}">${SRC_trqOpt.map(ty=>`<option value="${ty}" ${sel===ty?'selected':''}>${trQTypeLbl(ty)}</option>`).join('')}</select>`;
+  const qRow=(q,i)=>`<div data-qrow="${i}" style="border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px"><input class="inp" name="qt${i}" placeholder="${L('Question','सवाल')}" value="${esc(q.text||'')}" style="margin-bottom:6px">${qTypeSel(i,q.type||'scale5')}<div style="text-align:right;margin-top:6px"><button type="button" class="btn btn-o btn-s" data-qdel>${L('Remove','हटाएँ')}</button></div></div>`;
+  const initQs=tpl?tpl.qs:[{text:'',type:'scale5'}];
+  openModal(`<h3>${tpl?L('Edit template','टेम्पलेट बदलें'):L('New review template','नया रिव्यू टेम्पलेट')}</h3><label>${L('Template name','टेम्पलेट नाम')}</label><input class="inp" name="nm" value="${esc(tpl?tpl.name:'')}">
+   <div id="qlist">${initQs.map(qRow).join('')}</div>
+   <div style="margin-top:10px"><button type="button" class="btn btn-o btn-s" data-qadd>+ ${L('Add question','सवाल जोड़ें')}</button></div>
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
+  (f,close,bg)=>{const err=m=>bg.querySelector('#me').textContent=m, nm=f.querySelector('[name=nm]').value.trim();
+    if(!nm)return err(t('e_req'));
+    const rows=[...bg.querySelectorAll('[data-qrow]')], qs=rows.map(r=>({text:r.querySelector('input').value.trim(),type:r.querySelector('select').value})).filter(q=>q.text);
+    if(!qs.length)return err(L('Add at least one question','कम से कम एक सवाल जोड़ें'));
+    if(tpl){tpl.name=nm;tpl.qs=qs.map((q,i)=>({id:tpl.qs[i]?tpl.qs[i].id:++seq,...q}));audit('Training review template','Changed',nm,qs.length+' questions')}
+    else{SRC.trtpl.push({id:++seq,name:nm,qs:qs.map(q=>({id:++seq,...q}))});audit('Training review template','Created',nm,qs.length+' questions')}
+    close();toast(t('saved'));render()});
+  const bg=document.querySelector('.modal-bg'), bindDel=()=>bg.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=()=>b.closest('[data-qrow]').remove());
+  bindDel();let n=initQs.length;
+  bg.querySelector('[data-qadd]').onclick=()=>{const d=document.createElement('div');d.innerHTML=qRow({text:'',type:'scale5'},n++);bg.querySelector('#qlist').appendChild(d.firstChild);bindDel()};
+}
+function trnReviewLeft(sid){const s=tnSess(sid);if(!s.reviewTpl)return true;const pres=SRC.tatt.filter(a=>a.sess===sid&&tnIsPres(a)).map(a=>a.emp);return pres.some(e=>!SRC.trev.some(r=>r.sess===sid&&r.emp===e))}
+function trnReviewOpen(id){
+  const s=tnSess(id);
+  if(!s.reviewTpl)return trnReviewStartModal(id);
+  const pres=SRC.tatt.filter(a=>a.sess===id&&tnIsPres(a)).map(a=>a.emp), next=pres.find(e=>!SRC.trev.some(r=>r.sess===id&&r.emp===e));
+  if(next)return trnReviewForm(id,next);
+  return trnReviewSummary(id);
+}
+function trnReviewStartModal(id){
+  const s=tnSess(id);
+  if(!SRC.trtpl.length)return trtplModal(null);
+  openModal(`<h3>${L('Start review','रिव्यू शुरू करें')} · ${esc(s.title)}</h3><p style="color:var(--muted);font-size:13px">${L('Choose a question template. You can also create a new one.','सवालों का टेम्पलेट चुनें। नया भी बना सकते हैं।')}</p>
+   <label>${L('Template','टेम्पलेट')}</label><select class="inp" name="tpl">${SRC.trtpl.map(tp=>`<option value="${tp.id}">${esc(tp.name)} (${tp.qs.length})</option>`).join('')}</select>
+   <div style="margin-top:10px"><button type="button" class="btn btn-o btn-s" data-trtnewinline>+ ${L('New template','नया टेम्पलेट')}</button></div>
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Start','शुरू करें')}</button></div>`,
+  (f,close,bg)=>{const v=Object.fromEntries(new FormData(f));if(!v.tpl)return bg.querySelector('#me').textContent=L('Choose a template','टेम्पलेट चुनें');
+   s.reviewTpl=+v.tpl;s.reviewBy=me();audit('Training review','Started',s.no,SRC.trtpl.find(x=>x.id===s.reviewTpl).name);close();trnReviewOpen(id)});
+  const bg=document.querySelector('.modal-bg');bg.querySelector('[data-trtnewinline]').onclick=()=>{bg.remove();trtplModal(null)};
+}
+function trnReviewForm(sid,empId){
+  const s=tnSess(sid), tpl=SRC.trtpl.find(x=>x.id===s.reviewTpl), e=empById(empId);
+  const pres=SRC.tatt.filter(a=>a.sess===sid&&tnIsPres(a)).map(a=>a.emp), doneN=pres.filter(id2=>SRC.trev.some(r=>r.sess===sid&&r.emp===id2)).length;
+  const scaleLbl=[['1',L('Poor','कमज़ोर')],['2',L('Weak','कम')],['3',L('Moderate','ठीक-ठाक')],['4',L('Good','अच्छा')],['5',L('Strong','बहुत अच्छा')]];
+  const qBlock=q=>{
+   if(q.type==='text')return `<div data-q="${q.id}" data-ty="text" style="margin-top:12px"><label>${esc(q.text)}</label><textarea class="inp" data-qtext rows="2"></textarea></div>`;
+   const opts=q.type==='yn'?[['1',L('Yes','हाँ')],['0',L('No','नहीं')]]:q.type==='rate5'?[1,2,3,4,5].map(v=>[String(v),String(v)]):scaleLbl;
+   return `<div data-q="${q.id}" data-ty="${q.type}" style="margin-top:12px"><b style="font-size:13px;display:block;margin-bottom:6px">${esc(q.text)} <small style="color:var(--muted)">(${trQTypeLbl(q.type)})</small></b><div style="display:flex;gap:6px">${opts.map(([v,l])=>`<button type="button" class="btn btn-o btn-s" data-qv="${v}" style="flex:1">${l}</button>`).join('')}</div></div>`};
+  openModal(`<h3>${L('Reviewing','रिव्यू')}: ${esc(e.name)}</h3><p style="color:var(--muted);font-size:13px">${esc(s.title)} · ${doneN}/${pres.length} ${L('done','हो चुके')}</p>
+   ${tpl.qs.map(qBlock).join('')}
+   <div style="margin-top:14px;font-weight:600;font-size:13px">${L('Final verdict','अंतिम फ़ैसला')}</div><div style="display:flex;gap:8px;margin-top:6px"><button type="button" class="btn btn-o" data-verdict="Pass" style="flex:1">${L('Pass','पास')}</button><button type="button" class="btn btn-o" data-verdict="Rework" style="flex:1">${L('Needs rework','फिर से काम')}</button></div>
+   <div id="rvwarn" class="hidden" style="background:var(--warn-l);color:var(--warn);border-radius:8px;padding:8px 12px;font-size:12px;margin-top:10px">${L('This will auto-create an OJT coaching task for this employee.','यह इस कर्मचारी के लिए अपने आप OJT कोचिंग टास्क बना देगा।')}</div>
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${pres.length-doneN>1?L('Submit & next','जमा करें और अगला'):L('Submit','जमा करें')}</button></div>`,
+  (f,close,bg)=>{const err=m=>bg.querySelector('#me').textContent=m, vb=bg.dataset.verdict;
+   if(!vb)return err(L('Choose a verdict','फ़ैसला चुनें'));
+   const ans={};for(const q of tpl.qs){const blk=bg.querySelector(`[data-q="${q.id}"]`);
+     if(q.type==='text')ans[q.id]=blk.querySelector('[data-qtext]').value.trim();
+     else{const v=blk.dataset.v;if(v==null)return err(L('Answer every question','हर सवाल का जवाब दें'));ans[q.id]=+v}}
+   SRC.trev.push({id:++seq,sess:sid,emp:empId,by:me(),date:TODAY_S,tpl:tpl.id,ans,verdict:vb});
+   if(vb==='Rework'){const rtp=OJTT.find(o=>o.name==='Training Review Rework');ojtCreate(empId,rtp,me(),TODAY_S,addD(TODAY_S,7),L('From training review: ','ट्रेनिंग रिव्यू से: ')+s.title)}
+   audit('Training review','Submitted',s.no,`${e.name}: ${vb}`);close();trnReviewOpen(sid)});
+  const bg=document.querySelector('.modal-bg');
+  bg.querySelectorAll('[data-q][data-ty]').forEach(blk=>{if(blk.dataset.ty==='text')return;blk.querySelectorAll('[data-qv]').forEach(b=>b.onclick=()=>{blk.querySelectorAll('[data-qv]').forEach(x=>x.classList.remove('btn-p'));b.classList.add('btn-p');blk.dataset.v=b.dataset.qv})});
+  bg.querySelectorAll('[data-verdict]').forEach(b=>b.onclick=()=>{bg.querySelectorAll('[data-verdict]').forEach(x=>x.classList.remove('btn-p','btn-d'));b.classList.add('btn-p');if(b.dataset.verdict==='Rework')b.classList.add('btn-d');bg.dataset.verdict=b.dataset.verdict;bg.querySelector('#rvwarn').classList.toggle('hidden',b.dataset.verdict!=='Rework')});
+}
+function trnReviewSummary(sid){
+  const s=tnSess(sid), tpl=SRC.trtpl.find(x=>x.id===s.reviewTpl), rows=SRC.trev.filter(r=>r.sess===sid);
+  const pass=rows.filter(r=>r.verdict==='Pass').length, rew=rows.filter(r=>r.verdict==='Rework').length;
+  const qAvg=q=>{const vals=rows.map(r=>r.ans[q.id]).filter(v=>typeof v==='number');if(!vals.length)return '—';
+    const avg=vals.reduce((a,b)=>a+b,0)/vals.length;
+    if(q.type==='yn')return `${vals.filter(v=>v===1).length} / ${vals.length} ${L('Yes','हाँ')}`;
+    if(q.type==='scale5')return `${[L('Poor','कमज़ोर'),L('Weak','कम'),L('Moderate','ठीक-ठाक'),L('Good','अच्छा'),L('Strong','बहुत अच्छा')][Math.max(0,Math.round(avg)-1)]} (${avg.toFixed(1)})`;
+    return `${avg.toFixed(1)} / 5`};
+  openModal(`<h3>${L('Review summary','रिव्यू सारांश')} · ${esc(s.title)}</h3><p style="color:var(--muted);font-size:13px">${rows.length} ${L('reviewed','रिव्यू हुए')} · ${pass} ${L('Pass','पास')} · ${rew} ${L('Needs rework','फिर से काम')}</p>
+   ${tpl.qs.filter(q=>q.type!=='text').map(q=>`<div style="margin-top:8px;display:flex;justify-content:space-between;font-size:13px"><span>${esc(q.text)}</span><b>${qAvg(q)}</b></div>`).join('')}
+   <div style="margin-top:12px;font-weight:600;font-size:13px">${L('Per employee','हर कर्मचारी')}</div><table class="tbl"><tbody>${rows.map(r=>`<tr><td>${nmE(r.emp)}</td><td><span class="pill ${r.verdict==='Pass'?'p-ok':'p-bad'}">${r.verdict==='Pass'?L('Pass','पास'):L('Needs rework','फिर से काम')}</span></td></tr>`).join('')}</tbody></table>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button></div>`,(f,close)=>close());
 }
 /* employee side: my trainings, tests, feedback */
 function tnTestModal(sid){
@@ -4627,6 +4719,7 @@ bindExtra=function(){
   on('[data-ojtnew]',b=>b.onclick=ojtNewModal);on('[data-ojtview]',b=>b.onclick=()=>ojtModal(+b.dataset.ojtview));
   on('[data-ojtsug]',b=>b.onclick=()=>{const s=ojtSuggest()[+b.dataset.ojtsug];if(!s)return;ojtCreate(s.e.id,s.t,me(),TODAY_S,addD(TODAY_S,s.t.days),s.why);toast(t('saved'));render()});
   on('[data-ojtnj]',b=>b.onclick=()=>{const e=empById(b.dataset.ojtnj);OJTT.forEach(tp=>ojtCreate(e.id,tp,me(),TODAY_S,addD(e.doj,30),'new joiner plan'));toast(t('saved'));render()});
+  on('[data-trtnew]',b=>b.onclick=()=>trtplModal(null));on('[data-trted]',b=>b.onclick=()=>trtplModal(+b.dataset.trted));
 };
 
 /* ---------- Batch 15: payroll, the rest (salary advance, payments, final settlement, payslips, bank details, statutory rules) ---------- */
@@ -5447,6 +5540,8 @@ INBOX_SRC.push((id,out)=>{
   SRC.pip.filter(f=>!f.doneOn&&f.due<=addD(TODAY_S,7)&&(canManage()||+empById(f.emp).mgr===id)).forEach(f=>ibAdd(out,{kind:'pip',title:L('PIP follow-up due','PIP फ़ॉलो-अप देय'),subject:f.emp,page:'pms',tab:'letters',due:f.due}));
   DOCS.forEach(d=>{const v=docCur(d);if(v&&v.ack&&docVis(v,id)&&!(d.acks[v.ver]||{})[id])ibAdd(out,{kind:'doc',title:`${L('Read and acknowledge','पढ़ें और पावती दें')}: ${d.title}`,subject:0,page:'library',tab:'mine'})});
   SRC.tsess.filter(s=>s.tstatus==='Planned'&&s.tid===id&&s.date<=TODAY_S).forEach(s=>ibAdd(out,{kind:'trn-done',title:`${L('Mark attendance','हाज़िरी दर्ज करें')}: ${s.title}`,subject:0,page:'training',tab:'cal',due:s.date}));
+  SRC.tsess.filter(s=>s.tstatus==='Completed'&&s.tid===id&&!s.reviewTpl).forEach(s=>ibAdd(out,{kind:'trn-review',title:`${L('Start training review','ट्रेनिंग रिव्यू शुरू करें')}: ${s.title}`,subject:0,page:'training',tab:'cal',due:addD(s.date,SLA.trnReviewDays||7)}));
+  SRC.tsess.filter(s=>s.tstatus==='Completed'&&s.tid===id&&s.reviewTpl&&trnReviewLeft(s.id)).forEach(s=>ibAdd(out,{kind:'trn-review',title:`${L('Continue training review','ट्रेनिंग रिव्यू जारी रखें')}: ${s.title}`,subject:0,page:'training',tab:'cal',due:addD(s.date,SLA.trnReviewDays||7)}));
   SRC.tsess.filter(s=>s.tstatus==='Completed'&&s.hasTest&&tnIsPres(tnAtt(s.id,id))&&!SRC.ttest.some(r=>r.sess===s.id&&r.emp===id)&&addD(s.date,3)>=TODAY_S).forEach(s=>ibAdd(out,{kind:'test',title:`${L('Take the test','टेस्ट दें')}: ${s.title}`,subject:0,page:'training',tab:'mine',due:addD(s.date,3)}));
   SRC.tsess.filter(s=>s.tstatus==='Completed'&&tnIsPres(tnAtt(s.id,id))&&!(TNF[s.id]||[]).includes(id)&&addD(s.date,3)>=TODAY_S).forEach(s=>ibAdd(out,{kind:'fb',title:`${L('Give feedback','फ़ीडबैक दें')}: ${s.title}`,subject:0,page:'training',tab:'mine',due:addD(s.date,3)}));
   SRC.ojt.filter(o=>o.status!=='Closed'&&(o.emp===id||o.otrainer===id)).forEach(o=>ibAdd(out,{kind:'ojt',title:`OJT ${ojtTpl(o).name}: ${o.status}`,subject:o.emp,page:'training',tab:o.emp===id?'mine':'ojt',due:o.due}));
@@ -5458,7 +5553,7 @@ const ibStored=()=>TASKS.filter(t=>t.to.includes(me()));
 const ibPendingCount=()=>{if(state.role==='platform'||!me())return 0;try{return ibVirtual().length+ibStored().filter(t=>t.status==='Pending'&&!(t.kind==='notice'&&t.read[me()])).length}catch(e){return 0}};
 const TABKEY={pms:'pmtab',payroll:'paytab',marketing:'mxtab',training:'tntab',recruit:'rctab',crm:'crtab',decision:'dtab',library:'libtab',workforce:'wftab',stock:'sttab'};
 function goTo(page,tab){if(!can(page,'V'))return toast(L('You do not have access to that page','उस पेज का आपको अधिकार नहीं'));state.page=page;resetViews();if(tab&&TABKEY[page])state[TABKEY[page]]=tab;render()}
-const KINDL={leave:['Leave','छुट्टी'],adv:['Advance','एडवांस'],'adv-disb':['Advance','एडवांस'],cmp:['Complaint','शिकायत'],req:['Recruitment','भर्ती'],kyc:['KYC','KYC'],bank:['Bank','बैंक'],fs:['Settlement','सेटलमेंट'],dec:['Decision','निर्णय'],'dec-act':['Decision','निर्णय'],'dec-send':['Decision','निर्णय'],'dec-ack':['Decision','निर्णय'],content:['Marketing','मार्केटिंग'],inc:['Incentive','इंसेंटिव'],cns:['Counselling','काउंसलिंग'],eval:['Rating','रेटिंग'],audit:['Audit','ऑडिट'],survey:['Survey','सर्वे'],poll:['Poll','पोल'],letter:['Letter','पत्र'],pip:['PIP','PIP'],doc:['Library','लाइब्रेरी'],'trn-done':['Training','ट्रेनिंग'],test:['Test','टेस्ट'],fb:['Feedback','फ़ीडबैक'],ojt:['OJT','OJT'],stock:['Stock','स्टॉक'],iv:['Interview','इंटरव्यू'],wf:['Approval','मंज़ूरी'],notice:['Notice','सूचना']};
+const KINDL={leave:['Leave','छुट्टी'],adv:['Advance','एडवांस'],'adv-disb':['Advance','एडवांस'],cmp:['Complaint','शिकायत'],req:['Recruitment','भर्ती'],kyc:['KYC','KYC'],bank:['Bank','बैंक'],fs:['Settlement','सेटलमेंट'],dec:['Decision','निर्णय'],'dec-act':['Decision','निर्णय'],'dec-send':['Decision','निर्णय'],'dec-ack':['Decision','निर्णय'],content:['Marketing','मार्केटिंग'],inc:['Incentive','इंसेंटिव'],cns:['Counselling','काउंसलिंग'],eval:['Rating','रेटिंग'],audit:['Audit','ऑडिट'],survey:['Survey','सर्वे'],poll:['Poll','पोल'],letter:['Letter','पत्र'],pip:['PIP','PIP'],doc:['Library','लाइब्रेरी'],'trn-done':['Training','ट्रेनिंग'],'trn-review':['Training','ट्रेनिंग'],test:['Test','टेस्ट'],fb:['Feedback','फ़ीडबैक'],ojt:['OJT','OJT'],stock:['Stock','स्टॉक'],iv:['Interview','इंटरव्यू'],wf:['Approval','मंज़ूरी'],notice:['Notice','सूचना']};
 function inboxPage(){
   const hr=canManage(), tabs=['inbox','sent',...(hr?['wf','sched']:[])], tab=tabs.includes(state.ibtab)?state.ibtab:'inbox';
   const body={inbox:ibList,sent:ibSent,wf:ibAll,sched:ibSched}[tab]();
@@ -6970,6 +7065,30 @@ AUTO2['KPI-200']=(e,k,p)=>{const its=INDP.flatMap(pl=>pl.items.filter(i=>i.owner
  return kS(k,ok/its.length*k.max,`${L('On time','समय पर')} ${ok} / ${its.length}`)};
 AUTO_IMPL.add('KPI-200');
 [2,3,24,25,26].forEach(d=>KRULES.push({id:++seq,kpi:'KPI-200',scope:'Designation',value:d,from:'2026-04-01',until:'',st:'Active'}));
+KPI.push({id:'KPI-206',name:'Training Review Score',cat:'Training',level:'Data',max:10,freq:'Monthly',method:'Auto',rule:"Training > Review: average of the trainer's per-question scores from this employee's review(s) this month (Yes/No, Rating and 5-point scale questions only); capped at half marks if any review verdict is Needs rework."});
+KPIMOD['KPI-206']='training';
+AUTO2['KPI-206']=(e,k,p)=>{
+  const rows=SRC.trev.filter(r=>r.emp===e.id&&inM(tnSess(r.sess).date||r.date,p));
+  if(!rows.length)return kN(L('No training review this month','इस महीने कोई ट्रेनिंग रिव्यू नहीं'));
+  const vals=[];rows.forEach(r=>{const tpl=SRC.trtpl.find(x=>x.id===r.tpl);if(!tpl)return;tpl.qs.forEach(q=>{if(q.type==='text')return;const v=r.ans[q.id];if(typeof v!=='number')return;vals.push(q.type==='yn'?v*100:(v-1)/4*100)})});
+  if(!vals.length)return kP(L('Review has no scorable answers yet','रिव्यू में अभी स्कोर लायक जवाब नहीं'));
+  let pc=vals.reduce((a,b)=>a+b,0)/vals.length;if(rows.some(r=>r.verdict==='Rework'))pc=Math.min(pc,50);
+  return kS(k,pc*k.max/100,`${rows.length} ${L('review(s)','रिव्यू')} · ${pc.toFixed(1)}%`)};
+AUTO_IMPL.add('KPI-206');
+['KPI-206'].forEach(x=>KRULES.push({id:++seq,kpi:x,scope:'Designation',value:4,from:'2026-04-01',until:'',st:'Active'}));
+KPI.push({id:'KPI-207',name:'Training Review Completed on Time',cat:'Training',level:'Data',max:10,freq:'Monthly',method:'Auto',rule:"Training > sessions this trainer ran, completed this month, whose review window (SLA-056) has already passed: reviewed (all present attendees) within that window ÷ such sessions."});
+KPIMOD['KPI-207']='training';
+SLAR.push({id:'SLA-056',kpi:'KPI-207',name:['Training review window','ट्रेनिंग रिव्यू विंडो'],dir:'max',note:'',params:[P('trnReviewDays','Days to complete a training review after the session is completed','सत्र पूरा होने के बाद रिव्यू पूरा करने के दिन','days',{max:60})],versions:[{ver:1,effective:'2026-04-01',by:'System',note:'Initial value',values:{trnReviewDays:7}}]});
+AUTO2['KPI-207']=(e,k,p)=>{
+  const sess=SRC.tsess.filter(s=>s.tid===e.id&&s.tstatus==='Completed'&&inM(s.date,p));
+  const due=sess.filter(s=>addD(s.attAt?s.attAt.slice(0,10):s.date,SLA.trnReviewDays)<=TODAY_S);
+  if(!due.length)return kN(L('No training review due yet','अभी कोई ट्रेनिंग रिव्यू ड्यू नहीं'));
+  const onTime=due.filter(s=>{const pres=SRC.tatt.filter(a=>a.sess===s.id&&tnIsPres(a)).map(a=>a.emp), rows=SRC.trev.filter(r=>r.sess===s.id);
+    if(!pres.length)return true;if(rows.length<pres.length)return false;
+    const last=rows.map(r=>r.date).sort().at(-1);return last<=addD(s.attAt?s.attAt.slice(0,10):s.date,SLA.trnReviewDays)}).length;
+  const pc=onTime/due.length*100;return kS(k,pc*k.max/100,`${onTime}/${due.length} ${L('reviewed in time','समय पर रिव्यू')}`)};
+AUTO_IMPL.add('KPI-207');
+['KPI-207'].forEach(x=>KRULES.push({id:++seq,kpi:x,scope:'Designation',value:4,from:'2026-04-01',until:'',st:'Active'}));
 /* ---- Settings: the template ---- */
 Object.assign(NEWT,{induction:['Induction template','इंडक्शन टेम्पलेट']});
 function indTplTab(){const E=canManage();
@@ -8680,7 +8799,7 @@ SLAR.push({id:'SLA-045',kpi:'—',name:['Self training','सेल्फ ट्�
 Object.assign(T.en,{learnmgr:'Self Training admin',cr_cour:'Courses pending'});Object.assign(T.hi,{learnmgr:'सेल्फ ट्रेनिंग एडमिन',cr_cour:'कोर्स बाकी'});
 PAGES.push('learnmgr');['admin','hr'].forEach(r=>RIGHTS[r].learnmgr='VAEX'.split(''));Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].learnmgr)RIGHTS[r].learnmgr=[]});PAGEMOD.learnmgr='training';
 Object.assign(TNL,{learn:['Self Training','सेल्फ ट्रेनिंग'],courses:['Courses','कोर्स'],assign:['Assign courses','कोर्स असाइन'],progress:['Learning progress','सीखने की प्रगति']});
-function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','hist','setup','mine']:state.role==='manager'?['cal','div','ojt','ind','hist','mine']:['mine','ind','hist'], a=base.slice();
+function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','hist','setup','rtpl','mine']:state.role==='manager'?['cal','div','ojt','ind','hist','mine']:['mine','ind','hist'], a=base.slice();
  a.splice(a.indexOf('ind')+1,0,'learn');if(can('learnmgr','V'))a.splice(a.indexOf('learn')+1,0,'courses','assign','progress');
  if(!canManage()&&state.role!=='manager'){a.splice(a.indexOf('learn'),1);a.unshift('learn')}return a}
 /* ---------- data ---------- */
@@ -10229,7 +10348,7 @@ const IBKIND={
  'dec-act':['do','Complete the action','कार्रवाई पूरी करें','Open and do','खोलकर करें'],'dec-send':['do','Send for approval','मंज़ूरी के लिए भेजें','Open and send','खोलकर भेजें'],'dec-ack':['do','Acknowledge','पावती दें','Acknowledge','पावती दें'],
  content:['do','Review the content','कंटेंट देखें','Open and review','खोलकर देखें'],cns:['do','Do the counselling','काउंसलिंग करें','Open','खोलें'],eval:['do','Give the ratings','रेटिंग दें','Open and rate','खोलकर रेटिंग दें'],audit:['do','Do the audit','ऑडिट करें','Open the audit','ऑडिट खोलें'],
  survey:['do','Answer the survey','सर्वे भरें','Open and answer','खोलकर भरें'],poll:['do','Vote in the poll','पोल में वोट दें','Open and vote','खोलकर वोट दें'],letter:['do','Acknowledge the letter','पत्र की पावती दें','Acknowledge','पावती दें'],doc:['do','Read and acknowledge','पढ़ें और पावती दें','Open and read','खोलकर पढ़ें'],
- 'trn-done':['do','Mark the attendance','हाज़िरी दर्ज करें','Open and mark','खोलकर दर्ज करें'],test:['do','Take the test','टेस्ट दें','Take the test','टेस्ट दें'],fb:['do','Give your feedback','अपना फ़ीडबैक दें','Open and fill','खोलकर भरें'],iv:['do','Give interview feedback','इंटरव्यू फ़ीडबैक दें','Open and fill','खोलकर भरें'],
+ 'trn-done':['do','Mark the attendance','हाज़िरी दर्ज करें','Open and mark','खोलकर दर्ज करें'],'trn-review':['do','Review the training','ट्रेनिंग का रिव्यू करें','Open and review','खोलकर रिव्यू करें'],test:['do','Take the test','टेस्ट दें','Take the test','टेस्ट दें'],fb:['do','Give your feedback','अपना फ़ीडबैक दें','Open and fill','खोलकर भरें'],iv:['do','Give interview feedback','इंटरव्यू फ़ीडबैक दें','Open and fill','खोलकर भरें'],
  'ind-w':['info','Waiting for others','दूसरों का इंतज़ार','Open','खोलें'],ind:['do','Do the induction','इंडक्शन करें','Open','खोलें'],'ind-c':['do','Confirm the induction','इंडक्शन की पुष्टि करें','Confirm','पुष्टि करें'],'asg-c':['do','Confirm the task','टास्क की पुष्टि करें','Confirm','पुष्टि करें'],'alt-d':['do','Deliver the alteration','अल्टरेशन डिलीवर करें','Open and deliver','खोलकर दें'],
  'stk-r':['do','Give the reason','कारण बताएँ','Open and fill','खोलकर भरें'],'stk-v':['do','Check the count','गिनती जाँचें','Open and check','खोलकर जाँचें'],'sup-c':['do','Confirm the resolved ticket','हल हुई टिकट की पुष्टि करें','Confirm','पुष्टि करें'],learn:['do','Finish the course','कोर्स पूरा करें','Open the course','कोर्स खोलें'],
  xp:['do','Handle the expense','एक्सपेंस संभालें','Open','खोलें'],xt:['do','Take the exit interview','एक्ज़िट इंटरव्यू लें','Open and fill','खोलकर भरें'],ast:['do','Confirm the asset','एसेट की पुष्टि करें','Confirm','पुष्टि करें'],
@@ -15290,7 +15409,7 @@ var AT_IB=[['Inbox: hiring and joining','इनबॉक्स: भर्ती 
  ['ik_jdhr','JD and JS to publish, and pending acknowledgements (HR)','JD और JS publish करना और बाकी पावती (HR)',['jdneed','jdpend']]]],
  ['Inbox: induction and training','इनबॉक्स: इंडक्शन और ट्रेनिंग',[
  ['ik_ind','Induction work and confirmation','इंडक्शन के काम और पुष्टि',['ind','ind-w','ind-c']],
- ['ik_trn','OJT, training test, attendance, feedback and courses','OJT, ट्रेनिंग टेस्ट, हाज़िरी, फ़ीडबैक और कोर्स',['ojt','test','fb','trn-done','learn']]]],
+ ['ik_trn','OJT, training test, attendance, feedback and courses','OJT, ट्रेनिंग टेस्ट, हाज़िरी, फ़ीडबैक और कोर्स',['ojt','test','fb','trn-done','trn-review','learn']]]],
  ['Inbox: follow-up','इनबॉक्स: फ़ॉलो-अप',[
  ['ik_cns','Counselling and its follow-up','काउंसलिंग और उसका फ़ॉलो-अप',['cns','cnsfu','cnshelp','cnsno','cnsack']],
  ['ik_pip','PIP follow-up','PIP फ़ॉलो-अप',['pip']],
