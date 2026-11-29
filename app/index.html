@@ -4445,23 +4445,96 @@ function tnCal(){
 }
 const trAddBtnCss='width:100%;border:1.5px dashed var(--teal);background:var(--teal-l);color:var(--teal);border-radius:10px;padding:12px;font-weight:600;font-size:13px;text-align:left;display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer';
 const trChipCss='width:100%;border:1px solid var(--ok);background:var(--ok-l);border-radius:10px;padding:11px 13px;margin-top:8px;display:flex;align-items:center;gap:10px;cursor:pointer';
+/* ---- Test question types: multiple choice, checkbox, yes/no, short text, number; a picture and marks on any of them ---- */
+const QTYPES=[['mcq','Multiple choice','एक सही विकल्प'],['multi','Checkbox (many correct)','कई सही विकल्प'],['yn','Yes / No','हाँ / नहीं'],['text','Short text answer','छोटा लिखित जवाब'],['num','Number answer','संख्या का जवाब']];
+const qType=q=>q.type||'mcq', qPts=q=>q.pts>0?q.pts:1, qNorm=x=>String(x==null?'':x).toLowerCase().replace(/\s+/g,' ').trim();
+const qTypeName=q=>{const d=QTYPES.find(x=>x[0]===qType(q));return d?L(d[1],d[2]):''};
+const qIsMcqPlain=q=>qType(q)==='mcq'&&!q.img;
+function qGrade(q,a){const ty=qType(q);
+  if(ty==='mcq'||ty==='yn')return a!=null&&a!==''&&+a===q.ans;
+  if(ty==='multi'){const r=[...(q.ans||[])].map(Number).sort((x,y)=>x-y).join(','), g=[...(a||[])].map(Number).sort((x,y)=>x-y).join(',');return g!==''&&r===g}
+  if(ty==='text')return (q.ans||[]).some(x=>qNorm(x)===qNorm(a));
+  const n=Number(a);return a!=null&&String(a).trim()!==''&&isFinite(n)&&Math.abs(n-q.ans)<=(q.tol||0)+1e-9}
+function qAnsText(q){const ty=qType(q);
+  if(ty==='mcq')return (q.opts||[]).map((o,i)=>(i===q.ans?'✓ ':'')+o).join(' · ');
+  if(ty==='multi')return (q.opts||[]).map((o,i)=>((q.ans||[]).includes(i)?'✓ ':'')+o).join(' · ');
+  if(ty==='yn')return q.ans===1?L('Yes','हाँ'):L('No','नहीं');
+  if(ty==='text')return (q.ans||[]).join(' / ');
+  return String(q.ans)+(q.tol?' ± '+q.tol:'')}
+function qScorePct(qs,ans){const tot=qs.reduce((a,q)=>a+qPts(q),0), got=qs.reduce((a,q)=>a+(qGrade(q,ans[q.id])?qPts(q):0),0);return tot?Math.round(got/tot*1000)/10:0}
+function qImgPick(file,cb,er){
+  if(!/^image\//.test(file.type))return er(L('Choose a picture file','तस्वीर की फ़ाइल चुनें'));
+  if(file.size>10*1024*1024)return er(L('The picture is larger than 10 MB','तस्वीर 10 MB से बड़ी है'));
+  const fr=new FileReader();fr.onerror=()=>er(L('The picture could not be read','तस्वीर पढ़ी नहीं जा सकी'));
+  fr.onload=()=>{const im=new Image();im.onerror=()=>er(L('The picture could not be read','तस्वीर पढ़ी नहीं जा सकी'));
+    im.onload=()=>{const k=Math.min(1,800/Math.max(im.width,im.height)), c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',0.78))};
+    im.src=fr.result};
+  fr.readAsDataURL(file)}
+const qBlank=()=>({type:'mcq',q:'',opts:['','','',''],ans:0,multi:[],yn:1,acc:'',num:'',tol:'0',pts:1,img:''});
+const qToRow=q=>{const r=qBlank(), ty=qType(q);Object.assign(r,{type:ty,q:q.q,pts:qPts(q),img:q.img||''});
+  if(ty==='mcq'){r.opts=q.opts.slice();r.ans=q.ans}else if(ty==='multi'){r.opts=q.opts.slice();r.multi=(q.ans||[]).slice()}
+  else if(ty==='yn')r.yn=q.ans;else if(ty==='text')r.acc=(q.ans||[]).join(', ');else{r.num=String(q.ans);r.tol=String(q.tol||0)}
+  return r};
+function qFromRow(r,err){
+  const base={type:r.type,q:r.q.trim(),pts:Math.min(10,Math.max(1,Math.round(+r.pts||1)))};if(r.img)base.img=r.img;
+  if(r.type==='mcq'||r.type==='multi'){const map=[],opts=[];r.opts.forEach((o,j)=>{if(o.trim()){map[j]=opts.length;opts.push(o.trim())}});
+    if(opts.length<2){err(L('Give at least two options','कम से कम दो विकल्प दें'));return null}
+    if(r.type==='mcq'){if(map[r.ans]==null){err(L('Mark the correct option (it cannot be empty)','सही विकल्प चुनें (वह खाली नहीं हो सकता)'));return null}return {...base,opts,ans:map[r.ans]}}
+    const ans=r.multi.filter(j=>map[j]!=null).map(j=>map[j]);if(!ans.length){err(L('Tick at least one correct option','कम से कम एक सही विकल्प टिक करें'));return null}return {...base,opts,ans}}
+  if(r.type==='yn')return {...base,ans:+r.yn===0?0:1};
+  if(r.type==='text'){const acc=r.acc.split(',').map(x=>x.trim()).filter(Boolean);if(!acc.length){err(L('Write the accepted answer','सही जवाब लिखें'));return null}return {...base,ans:acc}}
+  const n=Number(r.num);if(String(r.num).trim()===''||!isFinite(n)){err(L('Write the correct number','सही संख्या लिखें'));return null}return {...base,ans:n,tol:Math.max(0,Number(r.tol)||0)}}
 function tnPickTestModal(initial,onDone){
-  let tab='bank';
-  const bankHtml=()=>`<div style="max-height:320px;overflow:auto">${QB.map(q=>`<label style="margin:0;font-weight:400;display:flex;gap:6px;padding:7px 0;border-bottom:1px solid var(--line)"><input type="checkbox" name="q${q.id}" ${initial.qids.includes(q.id)?'checked':''}> <span style="font-size:13px">${esc(q.q)}</span></label>`).join('')}</div>`;
-  const newHtml=()=>`<label style="margin-top:0">${L('Format: question | option A | B | C | D | correct letter (one per line, saved to the bank)','फ़ॉर्मेट: सवाल | A | B | C | D | सही अक्षर (हर लाइन में एक, बैंक में सेव होंगे)')}</label><textarea class="inp" name="newq" rows="5">${esc(initial.newqText||'')}</textarea>`;
+  const sel=new Set(initial.qids||[]);let rows=(initial.newq||[]).map(qToRow), tab=(rows.length&&!sel.size)?'new':'bank';
+  if(tab==='new'&&!rows.length)rows.push(qBlank());
+  const chipCss=on=>`border:1px solid ${on?'var(--teal)':'var(--line)'};border-radius:99px;padding:5px 11px;font-size:11px;cursor:pointer;${on?'background:var(--teal);color:#fff;font-weight:600':'color:var(--muted)'}`;
+  const bankHtml=()=>`<input class="inp" id="tpSearch" placeholder="${L('Search questions','सवाल खोजें')}" style="margin-bottom:8px"><div style="max-height:340px;overflow:auto">${QB.map(q=>`<label data-bq="${esc((q.q||'').toLowerCase())}" style="margin:0;font-weight:400;display:flex;gap:8px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)"><input type="checkbox" data-bqck="${q.id}" ${sel.has(q.id)?'checked':''} style="margin-top:3px"><span style="font-size:13px;flex:1">${esc(q.q)}${q.img?' 📷':''}<small style="display:block;color:var(--muted)">${qTypeName(q)} · ${qPts(q)} ${L('mark(s)','अंक')}</small></span></label>`).join('')}</div>`;
+  const optRows=(r,i)=>{const multi=r.type==='multi';return r.opts.map((o,j)=>`<div style="display:flex;gap:8px;align-items:center;margin-top:7px"><input ${multi?`type="checkbox" data-ck="${j}" ${r.multi.includes(j)?'checked':''}`:`type="radio" name="qa${i}" value="${j}" ${r.ans===j?'checked':''}`} title="${L('Correct answer','सही जवाब')}"><input class="inp" data-opt="${j}" value="${esc(o)}" placeholder="${L('Option','विकल्प')} ${j+1}" style="padding:8px 10px">${r.opts.length>2?`<span data-optrm="${i}|${j}" style="color:var(--bad);cursor:pointer;font-weight:700;padding:0 4px">×</span>`:''}</div>`).join('')+(r.opts.length<6?`<div data-optadd="${i}" style="font-size:12px;color:var(--teal);font-weight:600;margin-top:8px;cursor:pointer">+ ${L('Add option','विकल्प जोड़ें')}</div>`:'')+`<div style="font-size:11px;color:var(--muted);margin-top:6px">${multi?L('Tick every correct option.','हर सही विकल्प टिक करें।'):L('Tap the circle to mark the correct option.','सही विकल्प के गोले को दबाएँ।')}</div>`};
+  const typeBody=(r,i)=>r.type==='mcq'||r.type==='multi'?optRows(r,i)
+   :r.type==='yn'?`<div style="display:flex;gap:8px;margin-top:8px">${[[1,L('Yes','हाँ')],[0,L('No','नहीं')]].map(([v,l])=>`<label style="flex:1;margin:0;font-weight:600;display:flex;gap:6px;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;padding:9px"><input type="radio" name="qa${i}" value="${v}" ${+r.yn===v?'checked':''}> ${l} ${L('is correct','सही है')}</label>`).join('')}</div>`
+   :r.type==='text'?`<label>${L('Accepted answer(s), comma separated (any case)','मान्य जवाब, कॉमा से अलग (किसी भी केस में)')}</label><input class="inp" data-f="acc" value="${esc(r.acc)}"><div style="font-size:11px;color:var(--muted);margin-top:6px">${L('The typed answer is matched with these, ignoring capital letters and extra spaces.','लिखा जवाब इनसे मिलाया जाता है; बड़े-छोटे अक्षर और फ़ालतू स्पेस नहीं गिने जाते।')}</div>`
+   :`<div style="display:flex;gap:8px"><div style="flex:1"><label>${L('Correct number','सही संख्या')}</label><input class="inp" type="number" step="any" data-f="num" value="${esc(String(r.num))}"></div><div style="flex:1"><label>${L('Allowed difference (±)','स्वीकार्य अंतर (±)')}</label><input class="inp" type="number" step="any" min="0" data-f="tol" value="${esc(String(r.tol))}"></div></div>`;
+  const rowHtml=(r,i)=>`<div data-qr="${i}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12px;color:var(--muted)">${L('QUESTION','सवाल')} ${i+1}</b><span data-qrm="${i}" style="font-size:12px;color:var(--bad);font-weight:600;cursor:pointer">${L('Remove','हटाएँ')}</span></div>
+    <input class="inp" data-f="q" value="${esc(r.q)}" placeholder="${L('Type your question','अपना सवाल लिखें')}" style="margin-top:8px">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">${QTYPES.map(([k,en,hi])=>`<span data-qty="${i}|${k}" style="${chipCss(r.type===k)}">${L(en,hi)}</span>`).join('')}</div>
+    ${r.img?`<div style="margin-bottom:8px"><img src="${r.img}" style="display:block;max-width:100%;max-height:170px;border-radius:8px"><span data-imgrm="${i}" style="font-size:12px;color:var(--bad);font-weight:600;cursor:pointer">${L('Remove picture','तस्वीर हटाएँ')}</span></div>`:`<label style="display:inline-block;margin:0 0 6px;font-size:12px;font-weight:600;color:var(--teal);border:1px dashed var(--teal);border-radius:8px;padding:6px 10px;cursor:pointer">📷 ${L('Add a picture to this question','इस सवाल में तस्वीर जोड़ें')}<input type="file" accept="image/*" data-qimg="${i}" hidden></label>`}
+    ${typeBody(r,i)}
+    <div style="display:flex;align-items:center;gap:8px;margin-top:12px"><span style="font-size:12px;color:var(--muted)">${L('Marks','अंक')}</span><input class="inp" type="number" min="1" max="10" data-f="pts" value="${esc(String(r.pts||1))}" style="width:72px;padding:6px 8px"></div></div>`;
+  const newHtml=()=>`${rows.map(rowHtml).join('')}<div data-qadd style="${trAddBtnCss};justify-content:center;margin-top:14px">+ ${L('Add question','सवाल जोड़ें')}</div><p style="font-size:11px;color:var(--muted);margin-top:8px">${L('New questions are also saved to the question bank for next time.','नए सवाल अगली बार के लिए सवाल बैंक में भी सेव होते हैं।')}</p>`;
   const tabsHtml=()=>`<div style="display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-bottom:12px">
    <div data-tptab="bank" style="flex:1;text-align:center;padding:9px;font-size:12px;font-weight:600;cursor:pointer;${tab==='bank'?'background:var(--teal);color:#fff':'color:var(--muted)'}">${L('Select from bank','बैंक से चुनें')}</div>
    <div data-tptab="new" style="flex:1;text-align:center;padding:9px;font-size:12px;font-weight:600;cursor:pointer;${tab==='new'?'background:var(--teal);color:#fff':'color:var(--muted)'}">${L('Write new questions','नए सवाल लिखें')}</div></div>`;
   const body=()=>`<h3>${L('Add Test Questions','टेस्ट के सवाल जोड़ें')}</h3>${tabsHtml()}<div id="tpBody">${tab==='bank'?bankHtml():newHtml()}</div>
    <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Add test','टेस्ट जोड़ें')}</button></div>`;
-  openModal(body(),(f,close,bg)=>{const v=Object.fromEntries(new FormData(f)), err=m=>bg.querySelector('#me').textContent=m;
-   const qids=QB.filter(q=>v['q'+q.id]).map(q=>q.id), newLines=(v.newq||'').split('\n').map(x=>x.trim()).filter(Boolean), newq=[];
-   for(const ln of newLines){const p=ln.split('|').map(x=>x.trim()), a='ABCD'.indexOf((p[5]||'').toUpperCase());if(p.length<6||p.slice(0,5).some(x=>!x)||a<0)return err(L('New question format is wrong','नए सवाल का फ़ॉर्मेट गलत'));newq.push({q:p[0],opts:p.slice(1,5),ans:a})}
-   const total=qids.length+newq.length;if(!total)return err(L('Add at least one question for the test','टेस्ट के लिए कम से कम एक सवाल जोड़ें'));if(total>15)return err(L('A test can have up to 15 questions','टेस्ट में 15 सवाल तक हो सकते हैं'));
-   close();onDone({qids,newq,newqText:v.newq||''})});
-  const bg=[...document.querySelectorAll('.modal-bg')].at(-1), close2=()=>bg.remove();
-  const bind=()=>{bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=close2);bg.querySelectorAll('[data-tptab]').forEach(d=>d.onclick=()=>{tab=d.dataset.tptab;bg.querySelector('form').innerHTML=body();bind()})};
-  bind();
+  openModal(body(),(f,close)=>{syncAll();
+   const fail=m=>{if(tab!=='new'){tab='new';bg.querySelector('form').innerHTML=body();bindAll()}err(m)}, newq=[];
+   for(const r of rows){if(!r.q.trim()&&!r.img)continue;if(!r.q.trim())return fail(L('Write the question text','सवाल का टेक्स्ट लिखें'));const q=qFromRow(r,fail);if(!q)return;newq.push(q)}
+   const total=sel.size+newq.length;if(!total)return err(L('Add at least one question for the test','टेस्ट के लिए कम से कम एक सवाल जोड़ें'));if(total>15)return err(L('A test can have up to 15 questions','टेस्ट में 15 सवाल तक हो सकते हैं'));
+   close();onDone({qids:[...sel],newq})});
+  const bg=[...document.querySelectorAll('.modal-bg')].at(-1);
+  const err=m=>{const e=bg.querySelector('#me');if(e)e.textContent=m};
+  const syncRows=()=>{bg.querySelectorAll('[data-qr]').forEach(card=>{const i=+card.dataset.qr, r=rows[i];if(!r)return;
+    r.q=card.querySelector('[data-f=q]').value;r.pts=card.querySelector('[data-f=pts]').value;
+    if(r.type==='mcq'||r.type==='multi'){card.querySelectorAll('[data-opt]').forEach(inp=>{r.opts[+inp.dataset.opt]=inp.value});
+      if(r.type==='mcq'){const c=card.querySelector('input[type=radio]:checked');if(c)r.ans=+c.value}else r.multi=[...card.querySelectorAll('[data-ck]:checked')].map(c=>+c.dataset.ck)}
+    else if(r.type==='yn'){const c=card.querySelector('input[type=radio]:checked');if(c)r.yn=+c.value}
+    else if(r.type==='text')r.acc=card.querySelector('[data-f=acc]').value;
+    else{r.num=card.querySelector('[data-f=num]').value;r.tol=card.querySelector('[data-f=tol]').value}})};
+  const syncAll=()=>{if(tab==='bank')bg.querySelectorAll('[data-bqck]').forEach(c=>{c.checked?sel.add(+c.dataset.bqck):sel.delete(+c.dataset.bqck)});else syncRows()};
+  const paintBody=()=>{bg.querySelector('#tpBody').innerHTML=tab==='bank'?bankHtml():newHtml();bindBody()};
+  const bindBody=()=>{
+    bg.querySelectorAll('[data-qty]').forEach(s=>s.onclick=()=>{syncRows();const [i,k]=s.dataset.qty.split('|');rows[+i].type=k;paintBody()});
+    bg.querySelectorAll('[data-qrm]').forEach(s=>s.onclick=()=>{syncRows();rows.splice(+s.dataset.qrm,1);if(!rows.length)rows.push(qBlank());paintBody()});
+    bg.querySelectorAll('[data-optadd]').forEach(s=>s.onclick=()=>{syncRows();rows[+s.dataset.optadd].opts.push('');paintBody()});
+    bg.querySelectorAll('[data-optrm]').forEach(s=>s.onclick=()=>{syncRows();const [i,j]=s.dataset.optrm.split('|').map(Number), r=rows[i];r.opts.splice(j,1);if(r.ans===j)r.ans=0;else if(r.ans>j)r.ans--;r.multi=r.multi.filter(x=>x!==j).map(x=>x>j?x-1:x);paintBody()});
+    bg.querySelectorAll('[data-imgrm]').forEach(s=>s.onclick=()=>{syncRows();rows[+s.dataset.imgrm].img='';paintBody()});
+    bg.querySelectorAll('[data-qimg]').forEach(inp=>inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;syncRows();const i=+inp.dataset.qimg;qImgPick(fl,d=>{rows[i].img=d;paintBody()},err)});
+    const add=bg.querySelector('[data-qadd]');if(add)add.onclick=()=>{syncRows();rows.push(qBlank());paintBody();const cs=bg.querySelectorAll('[data-qr]');if(cs.length)cs[cs.length-1].scrollIntoView({block:'nearest'})};
+    const sq=bg.querySelector('#tpSearch');if(sq)sq.oninput=()=>{const v=sq.value.toLowerCase().trim();bg.querySelectorAll('[data-bq]').forEach(l=>l.style.display=l.dataset.bq.includes(v)?'flex':'none')}};
+  const bindAll=()=>{bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>bg.remove());
+    bg.querySelectorAll('[data-tptab]').forEach(d=>d.onclick=()=>{syncAll();tab=d.dataset.tptab;if(tab==='new'&&!rows.length)rows.push(qBlank());bg.querySelector('form').innerHTML=body();bindAll()});bindBody()};
+  bg.querySelector('form').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'&&e.target.type!=='submit')e.preventDefault()});
+  bindAll();
 }
 function tnPickReviewModal(initial,onDone){
   let tab=initial.mode||'choose', chosenTpl=initial.tplId||(SRC.trtpl[0]&&SRC.trtpl[0].id)||null;
@@ -4512,7 +4585,7 @@ function tnNewModal(){
     SRC.tsess.push(s);notify(aud,`${L('New training','नई ट्रेनिंग')}: ${s.title} · ${fmtS(s.date)} ${s.start}`,{page:'training',tab:'mine'},'trn'+s.id);audit('Training','Session created',s.no,`${s.title}, ${aud.length} people`);const clash=aud.filter(a=>tnOnLeave(a,v.date)).map(a=>empById(a).name);close();toast(clash.length?`${L('Created. On leave, weekly off or holiday that day','बना। उस दिन छुट्टी, साप्ताहिक अवकाश या त्योहार')}: ${clash.join(', ')}`:L('Session created. The audience is notified.','सत्र बना। दर्शकों को सूचना गई।'));render()});
   const bg=[...document.querySelectorAll('.modal-bg')].at(-1);
   const bindChips=()=>{
-   bg.querySelector('#tstBox').querySelector('[data-tstadd]').onclick=()=>tnPickTestModal({qids:TST.qids,newqText:(TST.newq||[]).map(n=>[n.q,...n.opts,'ABCD'[n.ans]].join(' | ')).join('\n')},r=>{TST={on:true,qids:r.qids,newq:r.newq};bg.querySelector('#tstBox').innerHTML=tstChip();bindChips()});
+   bg.querySelector('#tstBox').querySelector('[data-tstadd]').onclick=()=>tnPickTestModal({qids:TST.qids,newq:TST.newq},r=>{TST={on:true,qids:r.qids,newq:r.newq};bg.querySelector('#tstBox').innerHTML=tstChip();bindChips()});
    bg.querySelector('#rvwBox').querySelector('[data-rvwadd]').onclick=()=>tnPickReviewModal({mode:RVW.tplId?'choose':(RVW.newTpl?'build':'choose'),tplId:RVW.tplId,newTpl:RVW.newTpl},r=>{RVW=r.mode==='choose'?{on:true,tplId:r.tplId,newTpl:null}:{on:true,tplId:null,newTpl:r.newTpl};bg.querySelector('#rvwBox').innerHTML=rvwChip();bindChips()});
   };
   bindChips();
@@ -4642,11 +4715,21 @@ function trnReviewSummary(sid){
 }
 /* employee side: my trainings, tests, feedback */
 function tnTestModal(sid){
-  const s=tnSess(sid), qs=s.qids.map(i=>QB.find(q=>q.id===i));
-  openModal(`<h3>${L('Test','टेस्ट')} · ${esc(s.title)}</h3><p style="color:var(--muted);font-size:13px">${L('One attempt only.','सिर्फ़ एक मौक़ा।')}</p>${qs.map((q,i)=>`<div style="margin-top:10px"><b style="font-size:13px">${i+1}. ${esc(q.q)}</b>${q.opts.map((o,j)=>`<label style="margin:2px 0;font-weight:400;display:flex;gap:8px"><input type="radio" name="q${q.id}" value="${j}"> ${esc(o)}</label>`).join('')}</div>`).join('')}
+  const s=tnSess(sid), qs=s.qids.map(i=>QB.find(q=>q.id===i)).filter(Boolean);
+  const lab='margin:3px 0;font-weight:400;display:flex;gap:8px';
+  const qHtml=(q,i)=>{const ty=qType(q);let inner;
+    if(ty==='mcq')inner=q.opts.map((o,j)=>`<label style="${lab}"><input type="radio" name="q${q.id}" value="${j}"> ${esc(o)}</label>`).join('');
+    else if(ty==='multi')inner=q.opts.map((o,j)=>`<label style="${lab}"><input type="checkbox" name="q${q.id}" value="${j}"> ${esc(o)}</label>`).join('')+`<small style="color:var(--muted)">${L('Tick all that are correct','जो सही हैं सब टिक करें')}</small>`;
+    else if(ty==='yn')inner=`<label style="${lab}"><input type="radio" name="q${q.id}" value="1"> ${L('Yes','हाँ')}</label><label style="${lab}"><input type="radio" name="q${q.id}" value="0"> ${L('No','नहीं')}</label>`;
+    else if(ty==='text')inner=`<input class="inp" name="q${q.id}" autocomplete="off" placeholder="${L('Type your answer','अपना जवाब लिखें')}">`;
+    else inner=`<input class="inp" type="number" step="any" name="q${q.id}" placeholder="${L('Type the number','संख्या लिखें')}">`;
+    return `<div style="margin-top:12px"><b style="font-size:13px">${i+1}. ${esc(q.q)}</b>${q.img?`<img src="${q.img}" style="display:block;max-width:100%;max-height:230px;border-radius:8px;margin:8px 0">`:''}${inner}</div>`};
+  openModal(`<h3>${L('Test','टेस्ट')} · ${esc(s.title)}</h3><p style="color:var(--muted);font-size:13px">${L('One attempt only.','सिर्फ़ एक मौक़ा।')}</p>${qs.map(qHtml).join('')}
    <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Submit test','टेस्ट जमा करें')}</button></div>`,
-  (f,close,bg)=>{const v=Object.fromEntries(new FormData(f));if(qs.some(q=>v['q'+q.id]==null))return bg.querySelector('#me').textContent=t('cf_ans_e');if(SRC.ttest.some(r=>r.sess===sid&&r.emp===me())){close();return}
-    const ok=qs.filter(q=>+v['q'+q.id]===q.ans).length, pct=Math.round(ok/qs.length*1000)/10;SRC.ttest.push({id:++seq,sess:sid,emp:me(),pct});audit('Training','Test taken',s.no,`${empById(me()).name} ${pct}%`);close();toast(`${L('Score','स्कोर')} ${pct}%`);render()});
+  (f,close,bg)=>{const fd=new FormData(f), ans={};qs.forEach(q=>{ans[q.id]=qType(q)==='multi'?fd.getAll('q'+q.id):fd.get('q'+q.id)});
+    if(qs.some(q=>qType(q)==='multi'?!ans[q.id].length:(ans[q.id]==null||String(ans[q.id]).trim()==='')))return bg.querySelector('#me').textContent=t('cf_ans_e');
+    if(SRC.ttest.some(r=>r.sess===sid&&r.emp===me())){close();return}
+    const pct=qScorePct(qs,ans);SRC.ttest.push({id:++seq,sess:sid,emp:me(),pct});audit('Training','Test taken',s.no,`${empById(me()).name} ${pct}%`);close();toast(`${L('Score','स्कोर')} ${pct}%`);render()});
 }
 function tnFbModal(sid){
   const s=tnSess(sid);
@@ -4706,7 +4789,7 @@ function tnSetup(){
   const E=can('training','E');
   return `<div class="card tw" style="margin-bottom:16px"><div style="display:flex;gap:10px;align-items:center;padding:16px 18px 0"><h3 style="margin:0">${L('Reschedule reasons','तारीख़ बदलने के कारण')}</h3><div style="flex:1"></div>${E?`<button class="btn btn-o btn-s" data-rsnnew>+ ${t('add')}</button>`:''}</div><table class="tbl"><tbody>${RSN.map(r=>`<tr style="${r.active?'':'opacity:.55'}"><td>${esc(r.name)}</td><td>${r.exempt?`<span class="pill p-teal">${L('Exempt','छूट')}</span>`:'—'}</td><td style="text-align:right">${E?`<button class="btn btn-o btn-s" data-rsntog="${r.id}">${r.active?t('inactivate'):t('activate')}</button>`:''}</td></tr>`).join('')}</tbody></table><p class="rule" style="font-size:12px;padding:0 18px 12px">${L('A reschedule with an exempt reason is not counted against the trainer in KPI-159.','छूट वाले कारण से तारीख़ बदलना KPI-159 में ट्रेनर के खिलाफ़ नहीं गिना जाता।')}</p></div>
   <div class="card tw" style="margin-bottom:16px"><h3 style="padding:18px 18px 0">${L('OJT templates','OJT टेम्पलेट')}</h3><table class="tbl"><thead><tr><th>${L('Template','टेम्पलेट')}</th><th>${L('Type','प्रकार')}</th><th>${L('Checklist points','चेकलिस्ट')}</th><th>${L('Pass mark','पास अंक')}</th><th>${L('Deadline days','अंतिम दिन')}</th></tr></thead><tbody>${OJTT.map(o=>`<tr><td><b>${o.name}</b></td><td>${o.kind}</td><td style="font-size:12px">${o.pts.join(' · ')}</td><td>${o.pass}%</td><td>${o.days}</td></tr>`).join('')}</tbody></table></div>
-  <div class="card tw"><div style="display:flex;gap:10px;align-items:center;padding:16px 18px 0"><h3 style="margin:0">${L('Question bank','सवालों का बैंक')} (${QB.length})</h3></div><table class="tbl"><tbody>${QB.map(q=>`<tr><td>${esc(q.q)}</td><td style="font-size:12px;color:var(--muted)">${q.opts.map((o,i)=>(i===q.ans?'✓ ':'')+esc(o)).join(' · ')}</td></tr>`).join('')}</tbody></table></div>`;
+  <div class="card tw"><div style="display:flex;gap:10px;align-items:center;padding:16px 18px 0"><h3 style="margin:0">${L('Question bank','सवालों का बैंक')} (${QB.length})</h3></div><table class="tbl"><tbody>${QB.map(q=>`<tr><td>${esc(q.q)}${q.img?` <img src="${q.img}" style="height:30px;border-radius:4px;vertical-align:middle">`:''}<small style="display:block;color:var(--muted)">${qTypeName(q)} · ${qPts(q)} ${L('mark(s)','अंक')}</small></td><td style="font-size:12px;color:var(--muted)">${esc(qAnsText(q))}</td></tr>`).join('')}</tbody></table></div>`;
 }
 /* OJT */
 const ojtTpl=o=>OJTT.find(x=>x.id===o.tpl)||{name:'?',pts:[],pass:70,days:7};
@@ -8942,7 +9025,7 @@ function slLessonPane(c,l,p){const e=p.lessons[l.id]||{secs:0,done:false}, need=
  const best=atts.reduce((m,a)=>Math.max(m,a.pct),0);
  return head+`<p style="font-size:13px;color:var(--muted);margin:10px 0">${l.qs.length} ${L('questions','सवाल')} · ${L('pass mark','पास अंक')} ${l.pass||SLA.learnPass}% · ${L('each question has its own time','हर सवाल का अपना समय')} (${[...new Set(l.qs.map(x=>x.secs))].join(', ')}s) · ${L('you can try as many times as you like','जितनी बार चाहें दे सकते हैं')}</p>${atts.length?`<p style="font-size:13px">${L('Attempts','कोशिशें')}: ${atts.length} · ${L('best','सबसे अच्छा')} <b>${best}%</b></p>`:''}<div class="acts"><button class="btn btn-p" data-sltstart>${atts.length?L('Try again','फिर से दें'):L('Start the test','टेस्ट शुरू करें')}</button></div></div>`}
 function slTestStart(){const c=SLC.find(x=>x.id===state.slc), l=c&&c.lessons.find(x=>x.id===state.sll);if(!l)return;
- const qs=l.qs.map(q=>({...q,qd:QB.find(x=>x.id===q.qid)})).filter(x=>x.qd);if(!qs.length)return toast(L('This test has no question','इस टेस्ट में कोई सवाल नहीं'));
+ const qs=l.qs.map(q=>({...q,qd:QB.find(x=>x.id===q.qid)})).filter(x=>x.qd&&qIsMcqPlain(x.qd));if(!qs.length)return toast(L('This test has no question','इस टेस्ट में कोई सवाल नहीं'));
  state.slq={cid:c.id,lid:l.id,i:0,items:[],left:qs[0].secs||30,qs,result:null};render()}
 function slTestAnswer(pick){const q=state.slq;if(!q||q.result)return;const cur=q.qs[q.i];q.items.push({qid:cur.qid,pick,ok:pick===cur.qd.ans,timeout:pick===-1});q.i++;
  if(q.i<q.qs.length){q.left=q.qs[q.i].secs||30;render();return}
@@ -8998,7 +9081,7 @@ function slPdfBind(bg){const inp=bg.querySelector('#slRf'), nm=bg.querySelector(
   if(f.size>20*1024*1024){inp.value='';return er(L('The file is larger than 20 MB.','फ़ाइल 20 MB से बड़ी है।'))}
   bg._rd=true;nm.textContent=L('Reading the file…','फ़ाइल पढ़ी जा रही है…');const fr=new FileReader();fr.onload=()=>{bg._rd=false;bg._rf={data:fr.result,name:f.name,blob:URL.createObjectURL(f)};nm.textContent='📄 '+f.name+' · '+(f.size/1048576).toFixed(1)+' MB'};fr.onerror=()=>{bg._rd=false;nm.textContent='';er(L('The file could not be read.','फ़ाइल पढ़ी नहीं जा सकी।'))};fr.readAsDataURL(f)}}
 function slLessonModal(cid,lid,type){const c=SLC.find(x=>x.id===cid), l=lid?c.lessons.find(x=>x.id===lid):{type,title:'',hi:'',url:'',mins:5,minPct:SLA.learnVid,body:'',file:'',qs:[],pass:SLA.learnPass};type=l.type;
- const qrows=QB.map(q=>{const cur=l.qs.find(x=>x.qid===q.id);return `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><input type="checkbox" name="q${q.id}" ${cur?'checked':''}><span style="flex:1;font-size:13px">${esc(q.q)}</span><input class="inp" type="number" name="s${q.id}" min="5" max="600" value="${cur?cur.secs:30}" style="width:74px" title="${L('seconds','सेकंड')}"></div>`}).join('');
+ const qrows=QB.filter(qIsMcqPlain).map(q=>{const cur=l.qs.find(x=>x.qid===q.id);return `<div style="display:flex;gap:8px;align-items:center;margin:3px 0"><input type="checkbox" name="q${q.id}" ${cur?'checked':''}><span style="flex:1;font-size:13px">${esc(q.q)}</span><input class="inp" type="number" name="s${q.id}" min="5" max="600" value="${cur?cur.secs:30}" style="width:74px" title="${L('seconds','सेकंड')}"></div>`}).join('');
  const slbg=openModal(`<h3>${lid?t('edit'):'+'} ${L(...SLTY[type])}</h3><label>${L('Title','शीर्षक')} *</label><input class="inp" name="t" value="${esc(l.title)}"><label>${L('Title in Hindi (optional)','हिंदी शीर्षक (वैकल्पिक)')}</label><input class="inp" name="h" value="${esc(l.hi||'')}">
   ${type==='video'?`<label>${L('Upload the video file (MP4 or WebM, up to 50 MB)','वीडियो फ़ाइल अपलोड करें (MP4 या WebM, 50 MB तक)')}</label><input class="inp" type="file" id="slVf" accept="video/mp4,video/webm,.mp4,.webm"><div id="slVn" style="font-size:12px;color:var(--muted);margin:2px 0 6px">${l.vfile?'🎬 '+esc(l.vname||L('A video is uploaded','वीडियो अपलोड है'))+' · '+L('choose a file to replace it','बदलने के लिए नई फ़ाइल चुनें'):L('Or give a link below.','या नीचे लिंक दें।')}</div><label>${L('Video link (YouTube, Vimeo or Drive), if you do not upload a file','वीडियो लिंक (YouTube, Vimeo या Drive), अगर फ़ाइल अपलोड नहीं कर रहे')}</label><input class="inp" name="u" value="${esc(l.url||'')}"><div class="fgrid"><div><label>${L('Video length (minutes)','वीडियो की लंबाई (मिनट)')} *</label><input class="inp" type="number" name="m" min="0.5" step="0.5" value="${l.mins||5}"></div><div><label>${L('Must watch at least (%)','कम से कम कितना देखें (%)')}</label><input class="inp" type="number" name="p" min="10" max="100" value="${l.minPct||SLA.learnVid}"></div></div>`:''}
   ${type==='read'?`<label>${L('Text to read (handbook, SOP, notes)','पढ़ने का पाठ (हैंडबुक, SOP, नोट)')} *</label><textarea class="inp" name="b" rows="8">${esc(l.body||'')}</textarea><label>${L('Upload the PDF that goes with it (up to 20 MB)','साथ की PDF अपलोड करें (20 MB तक)')}</label><input class="inp" type="file" id="slRf" accept="application/pdf,.pdf"><div id="slRn" style="font-size:12px;color:var(--muted);margin:2px 0 6px">${l.rfile?'📄 '+esc(l.file||'PDF')+' · '+L('choose a file to replace it','बदलने के लिए नई फ़ाइल चुनें'):l.file?'📄 '+esc(l.file):L('Optional.','वैकल्पिक।')}</div>`:''}
