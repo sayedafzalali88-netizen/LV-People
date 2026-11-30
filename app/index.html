@@ -757,7 +757,7 @@ function scope(){
 const canAct=emp=>emp!==me()&&scope().some(e=>e.id===emp);
 function pendingFor(){
   return [...LEAVES.filter(l=>l.st==='pending'&&canAct(l.emp)).map(l=>({...l,kind:'L',key:'L'+l.id})),
-          ...REGS.filter(r=>r.st==='pending'&&canAct(r.emp)).map(r=>({...r,kind:'R',key:'R'+r.id}))];
+          ...(can('attendance','P')?REGS.filter(r=>r.st==='pending'&&canAct(r.emp)).map(r=>({...r,kind:'R',key:'R'+r.id})):[])];
 }
 function decide(key,ok){
   const list=key[0]==='L'?LEAVES:REGS, r=list.find(x=>x.id==key.slice(1));
@@ -893,7 +893,7 @@ function leavePage(){
     const rows=LEAVES.filter(l=>canAct(l.emp)).sort((a,b)=>(a.st==='pending'?0:1)-(b.st==='pending'?0:1)||(a.from<b.from?1:-1));
     body=`<div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('type')}</th><th>${t('from')}</th><th>${t('to')}</th><th>${t('days_n')}</th><th>${t('reason')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
      rows.length?rows.map(l=>`<tr><td><b>${esc(empById(l.emp).name)}</b></td><td>${t(LT[l.type].k)}</td><td>${fmtS(l.from)}</td><td>${fmtS(l.to)}</td><td>${l.days}</td><td>${esc(l.reason)}</td><td><span class="pill p-${stCls(l.st)}">${stTxt(l.st)}</span></td>
-     <td style="text-align:right;white-space:nowrap">${l.st==='pending'?`<button class="mini a" data-ap="L${l.id}">${t('approve')}</button> <button class="mini r" data-rj="L${l.id}">${t('reject')}</button>`:''}${l.st==='approved'&&l.cx&&l.cx.st==='pending'?`<span class="pill p-warn" title="${esc(l.cx.reason)}">${L('Cancel asked','रद्द की माँग')}</span> <button class="mini a" data-lcxdo="${l.id}:1">${L('Approve cancel','रद्द मंज़ूर')}</button> <button class="mini r" data-lcxdo="${l.id}:0">${L('Reject','अस्वीकार')}</button>`:''}</td></tr>`).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px">${t('none_pending')}</td></tr>`}</tbody></table></div>`;
+     <td style="text-align:right;white-space:nowrap">${l.st==='pending'&&can('leave','P')?`<button class="mini a" data-ap="L${l.id}">${t('approve')}</button> <button class="mini r" data-rj="L${l.id}">${t('reject')}</button>`:''}${l.st==='approved'&&l.cx&&l.cx.st==='pending'?`<span class="pill p-warn" title="${esc(l.cx.reason)}">${L('Cancel asked','रद्द की माँग')}</span> <button class="mini a" data-lcxdo="${l.id}:1">${L('Approve cancel','रद्द मंज़ूर')}</button> <button class="mini r" data-lcxdo="${l.id}:0">${L('Reject','अस्वीकार')}</button>`:''}</td></tr>`).join(''):`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:30px">${t('none_pending')}</td></tr>`}</tbody></table></div>`;
   } else if(tab==='short'){
     body=shortBody();
   } else {
@@ -1198,7 +1198,7 @@ function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return a
 function pendingFor(){
   if(!can('leave','P'))return [];
   return [...LEAVES.filter(l=>l.st==='pending'&&canAct(l.emp)).map(l=>({...l,kind:'L',key:'L'+l.id})),
-          ...REGS.filter(r=>r.st==='pending'&&canAct(r.emp)).map(r=>({...r,kind:'R',key:'R'+r.id}))];
+          ...(can('attendance','P')?REGS.filter(r=>r.st==='pending'&&canAct(r.emp)).map(r=>({...r,kind:'R',key:'R'+r.id})):[])];
 }
 const isActive=e=>e.doj<=TODAY_S&&(e.status==='Working'||!e.lwd||e.lwd>=TODAY_S);
 
@@ -1713,6 +1713,7 @@ const _leavePage=leavePage;
 leavePage=function(){return _leavePage()+((state.ltab==='hol')?restrictedCard():'')};
 const _decide2=decide;
 decide=function(key,ok){
+  if(!can(key[0]==='R'?'attendance':'leave','P')){toast(L('You do not have this right','यह अधिकार आपके पास नहीं है'));return}
   if(key[0]==='H'){const r=RH.find(x=>x.id==key.slice(1));if(r){r.st=ok?'approved':'rejected';audit('Restricted holiday',ok?'Approved':'Rejected',`${empById(r.emp).name} ${r.date}`,'')}return}
   _decide2(key,ok);
 };
@@ -3933,9 +3934,9 @@ const stepTxt=s=>s.k==='emp'?L('Employee','कर्मचारी')+': '+(s.em
 /* ---------- Access profiles: a named set of rights (what a person can do, and on whose data), added on top of Admin / HR / Manager / Employee. Given by designation, and as an extra to a person. ---------- */
 SRC.aprof=[];SRC.adesg=[];SRC.aper=[];SRC.apmeta=[];
 const AP_ACTS=[['V','View','देखना'],['A','Add','जोड़ना'],['E','Edit','बदलना'],['P','Approve','मंज़ूर करना'],['X','Export','एक्सपोर्ट']];
-const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']]};
-const AP_SPLETTER={payroll:{process:'E',approve:'A',settle:'X'}}, AP_PAGEACTS={payroll:['V']}, AP_FIXSCOPE={payroll:'all'}, AP_SPCONF={payroll:[['process','approve'],['process','settle']]};
-const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे'],payroll:['Payroll run, adjustments, advances, final settlement, payslips: for the whole company','पेरोल रन, एडजस्टमेंट, एडवांस, फ़ाइनल सेटलमेंट, पे-स्लिप: पूरी कंपनी के लिए']};
+const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']],leave:[['approve','Approve or reject leave and restricted holiday requests','छुट्टी और रिस्ट्रिक्टेड होलीडे की माँग मंज़ूर या नामंज़ूर करना']]};
+const AP_SPLETTER={payroll:{process:'E',approve:'A',settle:'X'},leave:{approve:'P'}}, AP_PAGEACTS={payroll:['V'],leave:['V']}, AP_FIXSCOPE={payroll:'all'}, AP_SPCONF={payroll:[['process','approve'],['process','settle']]};
+const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे'],payroll:['Payroll run, adjustments, advances, final settlement, payslips: for the whole company','पेरोल रन, एडजस्टमेंट, एडवांस, फ़ाइनल सेटलमेंट, पे-स्लिप: पूरी कंपनी के लिए'],leave:['Leave requests: see and approve for the chosen people','छुट्टी की माँग: चुने हुए लोगों की देखना और मंज़ूर करना']};
 const AP_SENS=[['salary','See salary and CTC','सैलरी और CTC देखना'],['bank','See bank account details','बैंक खाते की जानकारी देखना'],['kyc','See Aadhaar, PAN and KYC','आधार, PAN और KYC देखना']];
 const AP_SCOPES=[['self','Self','सिर्फ़ खुद'],['team','My team (all levels)','मेरी टीम (सब स्तर)'],['branch','My branch','मेरी शाखा'],['division','My division','मेरा डिवीज़न'],['dept','My department','मेरा विभाग'],['all','Whole company','पूरी कंपनी'],['pick','Chosen branches or divisions','चुनी हुई शाखाएँ या डिवीज़न']];
 const AP={ver:0,cache:null};
@@ -3976,7 +3977,9 @@ function apSeed(){
    ['Branch Staff Directory','Sees the staff of a branch, without salary or bank details',[{page:'employees',acts:'V',sp:[],scope:'branch'}]],
    ['Payroll Executive','Prepares the monthly payroll for the whole company; a second person approves',[{page:'payroll',acts:'V',sp:['process'],scope:'all'}],{salary:true,bank:true}],
    ['Payroll Approver','Approves payroll changes and final settlements made by others',[{page:'payroll',acts:'V',sp:['approve','settle'],scope:'all'}],{salary:true,bank:true}],
-   ['Payroll Viewer','Sees payroll and payslips of the company, cannot change anything',[{page:'payroll',acts:'V',sp:[],scope:'all'}],{salary:true}]];
+   ['Payroll Viewer','Sees payroll and payslips of the company, cannot change anything',[{page:'payroll',acts:'V',sp:[],scope:'all'}],{salary:true}],
+   ['Leave Approver','Approves leave and restricted holiday requests of a branch, besides the reporting managers',[{page:'leave',acts:'V',sp:['approve'],scope:'branch'}]],
+   ['Leave Viewer','Sees the leave requests and balances of a branch, cannot approve',[{page:'leave',acts:'V',sp:[],scope:'branch'}]]];
   const done=new Set(SRC.apmeta.flatMap(m=>m.tpl||(m.seeded?TPL.slice(0,3).map(x=>x[0]):[])));let n=0;
   TPL.forEach(([name,desc,items,sens])=>{if(done.has(name))return;if(SRC.aprof.some(x=>x.name===name)){done.add(name);return}SRC.aprof.push(T(name,desc,items,sens));n++});
   if(n||!SRC.apmeta.length){SRC.apmeta.length=0;SRC.apmeta.push({id:++seq,seeded:true,tpl:[...new Set([...done,...TPL.filter(x=>SRC.aprof.some(p=>p.name===x[0])).map(x=>x[0])])]});apTouch()}}
@@ -3996,7 +3999,7 @@ function aprofTab(){
      <td style="font-size:12px">${(p.items||[]).map(i=>`<b>${t(i.page)}</b>: ${esc(apItemTxt(i))}`).join('<br>')||'—'}${Object.keys(p.sens||{}).some(k=>p.sens[k])?`<br><span class="pill p-warn">${L('sensitive data','संवेदनशील डेटा')}</span>`:''}</td><td style="font-size:12px">${sc||'—'}</td><td>${dn}</td><td>${xn}</td>
      <td style="text-align:right;white-space:nowrap">${adm?`<button class="btn btn-o btn-s" data-aped="${p.id}">${t('edit')}</button> <button class="btn btn-o btn-s" data-apcopy="${p.id}">${L('Copy','कॉपी')}</button> <button class="btn btn-o btn-s ${p.on===false?'':'btn-d'}" data-aptog="${p.id}">${p.on===false?t('activate'):t('inactivate')}</button>`:''}</td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training, Payroll (for the whole company) and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training, Payroll (पूरी कंपनी के लिए) और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
+  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training, Payroll (for the whole company), Leave approval and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training, Payroll (पूरी कंपनी के लिए), छुट्टी की मंज़ूरी और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
 }
 function apProfModal(id,copyOf){
   const src=id?SRC.aprof.find(x=>x.id===id):copyOf?SRC.aprof.find(x=>x.id===copyOf):null;
@@ -4010,7 +4013,7 @@ function apProfModal(id,copyOf){
     <div data-apick style="display:${it.scope==='pick'?'block':'none'};margin-top:6px"><div style="font-size:12px;color:var(--muted)">${L('Branches','शाखाएँ')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.branches.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pb="${b.id}" ${(pk.branches||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div><div style="font-size:12px;color:var(--muted);margin-top:6px">${L('Divisions','डिवीज़न')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.divisions.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pd="${b.id}" ${(pk.divisions||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div></div></div>`};
   const bg=openModal(`<h3>${id?t('edit'):copyOf?L('Copy of a profile','प्रोफ़ाइल की कॉपी'):L('New profile','नया प्रोफ़ाइल')}</h3><label>${L('Profile name','प्रोफ़ाइल का नाम')}</label><input class="inp" name="nm" value="${esc(pr.name)}"><label>${L('Description','विवरण')}</label><input class="inp" name="ds" value="${esc(pr.desc||'')}">
    ${pages.map(row).join('')}
-   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (leave, attendance, recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (छुट्टी, हाज़िरी, भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
+   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (attendance, recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (हाज़िरी, भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
    <div style="margin-top:12px;font-weight:600;font-size:13px">${L('Sensitive data (off unless switched on)','संवेदनशील डेटा (बंद, जब तक चालू न करें)')}</div>
    ${AP_SENS.map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span>${L(en,hi)}</span><input type="checkbox" data-sens="${k}" ${pr.sens&&pr.sens[k]?'checked':''}></label>`).join('')}
    <div id="apw" style="display:none;margin-top:12px;background:var(--bad-l);border:1px solid #f3c0c0;border-radius:10px;padding:11px 13px;color:var(--bad);font-size:13px"></div>
@@ -7143,10 +7146,10 @@ function otTab(){const mk=curMk(), E=can('timeoffice','E'), rows=OTL.filter(x=>x
 const _bindExtra31=bindExtra;
 bindExtra=function(){_bindExtra31();const m=$('#main'), on=(s,fn)=>m.querySelectorAll(s).forEach(fn);
  on('[data-atthold]',b=>b.onclick=()=>{const [id,mk]=b.dataset.atthold.split('|');heldModal(+id,mk)});
- on('[data-shnew]',b=>b.onclick=shortModal);on('[data-shdo]',b=>b.onclick=()=>{const [id,ok]=b.dataset.shdo.split(':'), s=SHORT.find(x=>x.id==id);if(!s||s.st!=='pending')return;s.st=ok==='1'?'approved':'rejected';s.hist.push({at:TODAY_S,by:USERS[state.role].name,act:s.st,note:''});notify([s.emp],`${L('Short leave','शॉर्ट लीव')} ${s.no}: ${s.st==='approved'?L('approved','मंज़ूर'):L('rejected','अस्वीकृत')}`,{page:'leave',tab:'short'},'slr'+s.id);audit('Leave','Short leave '+s.st,s.no,'');toast(t('saved'));render()});
+ on('[data-shnew]',b=>b.onclick=shortModal);on('[data-shdo]',b=>b.onclick=()=>{if(!canManage()&&state.role!=='manager')return toast(L('Short leave approval is not available through profiles yet','शॉर्ट लीव की मंज़ूरी अभी प्रोफ़ाइल से उपलब्ध नहीं'));const [id,ok]=b.dataset.shdo.split(':'), s=SHORT.find(x=>x.id==id);if(!s||s.st!=='pending')return;s.st=ok==='1'?'approved':'rejected';s.hist.push({at:TODAY_S,by:USERS[state.role].name,act:s.st,note:''});notify([s.emp],`${L('Short leave','शॉर्ट लीव')} ${s.no}: ${s.st==='approved'?L('approved','मंज़ूर'):L('rejected','अस्वीकृत')}`,{page:'leave',tab:'short'},'slr'+s.id);audit('Leave','Short leave '+s.st,s.no,'');toast(t('saved'));render()});
  on('[data-shcx]',b=>b.onclick=()=>{const s=SHORT.find(x=>x.id==b.dataset.shcx);if(s&&s.st==='pending'){s.st='cancelled';s.hist.push({at:TODAY_S,by:USERS[state.role].name,act:'Cancelled',note:''});audit('Leave','Short leave cancelled',s.no,'');toast(t('saved'));render()}});
  on('[data-lcxreq]',b=>b.onclick=()=>leaveCxModal(+b.dataset.lcxreq));
- on('[data-lcxdo]',b=>b.onclick=()=>{const [id,ok]=b.dataset.lcxdo.split(':'), l=LEAVES.find(x=>x.id==id);if(!l||!l.cx||l.cx.st!=='pending')return;l.cx.st=ok==='1'?'approved':'rejected';if(ok==='1')l.st='cancelled';(l.hist=l.hist||[]).push({at:TODAY_S,by:USERS[state.role].name,act:ok==='1'?'Cancellation approved':'Cancellation rejected',note:''});notify([l.emp],`${L('Leave cancellation','छुट्टी रद्द करना')}: ${ok==='1'?L('approved, balance returned','मंज़ूर, बैलेंस वापस'):L('rejected','अस्वीकृत')}`,{page:'leave',tab:'mine'},'lcxr'+l.id+'-'+(++seq));audit('Leave','Cancellation '+(ok==='1'?'approved':'rejected'),nm_(l.emp),'');toast(t('saved'));render()});
+ on('[data-lcxdo]',b=>b.onclick=()=>{if(!canManage()&&state.role!=='manager')return toast(L('Leave cancellation approval is not available through profiles yet','छुट्टी रद्द करने की मंज़ूरी अभी प्रोफ़ाइल से उपलब्ध नहीं'));const [id,ok]=b.dataset.lcxdo.split(':'), l=LEAVES.find(x=>x.id==id);if(!l||!l.cx||l.cx.st!=='pending')return;l.cx.st=ok==='1'?'approved':'rejected';if(ok==='1')l.st='cancelled';(l.hist=l.hist||[]).push({at:TODAY_S,by:USERS[state.role].name,act:ok==='1'?'Cancellation approved':'Cancellation rejected',note:''});notify([l.emp],`${L('Leave cancellation','छुट्टी रद्द करना')}: ${ok==='1'?L('approved, balance returned','मंज़ूर, बैलेंस वापस'):L('rejected','अस्वीकृत')}`,{page:'leave',tab:'mine'},'lcxr'+l.id+'-'+(++seq));audit('Leave','Cancellation '+(ok==='1'?'approved':'rejected'),nm_(l.emp),'');toast(t('saved'));render()});
  on('[data-locreqnew]',b=>b.onclick=locReqModal);on('[data-loccx]',b=>b.onclick=()=>{const r=LOCR.find(x=>x.id==b.dataset.loccx);if(r&&r.st==='Pending'){wfCancel(WFI.find(i=>i.id===r.inst));r.st='Cancelled';audit('Location request','Cancelled',r.no,'');toast(t('saved'));render()}});
  on('[data-otscan]',b=>b.onclick=()=>{const n=otScan(curMk());toast(n?`${n} ${L('entries found','एंट्री मिलीं')}`:L('Nothing new found','कुछ नया नहीं मिला'));render()});
  on('[data-otsend]',b=>b.onclick=()=>{const n=otSend(curMk());toast(n?`${n} ${L('employee(s) sent for approval','कर्मचारियों की मंज़ूरी के लिए भेजा')}`:L('Nothing to send','भेजने को कुछ नहीं'));render()});
