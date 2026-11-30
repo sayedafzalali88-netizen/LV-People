@@ -3933,8 +3933,9 @@ const stepTxt=s=>s.k==='emp'?L('Employee','कर्मचारी')+': '+(s.em
 /* ---------- Access profiles: a named set of rights (what a person can do, and on whose data), added on top of Admin / HR / Manager / Employee. Given by designation, and as an extra to a person. ---------- */
 SRC.aprof=[];SRC.adesg=[];SRC.aper=[];SRC.apmeta=[];
 const AP_ACTS=[['V','View','देखना'],['A','Add','जोड़ना'],['E','Edit','बदलना'],['P','Approve','मंज़ूर करना'],['X','Export','एक्सपोर्ट']];
-const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']]};
-const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे']};
+const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']]};
+const AP_SPLETTER={payroll:{process:'E',approve:'A',settle:'X'}}, AP_PAGEACTS={payroll:['V']}, AP_FIXSCOPE={payroll:'all'}, AP_SPCONF={payroll:[['process','approve'],['process','settle']]};
+const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे'],payroll:['Payroll run, adjustments, advances, final settlement, payslips: for the whole company','पेरोल रन, एडजस्टमेंट, एडवांस, फ़ाइनल सेटलमेंट, पे-स्लिप: पूरी कंपनी के लिए']};
 const AP_SENS=[['salary','See salary and CTC','सैलरी और CTC देखना'],['bank','See bank account details','बैंक खाते की जानकारी देखना'],['kyc','See Aadhaar, PAN and KYC','आधार, PAN और KYC देखना']];
 const AP_SCOPES=[['self','Self','सिर्फ़ खुद'],['team','My team (all levels)','मेरी टीम (सब स्तर)'],['branch','My branch','मेरी शाखा'],['division','My division','मेरा डिवीज़न'],['dept','My department','मेरा विभाग'],['all','Whole company','पूरी कंपनी'],['pick','Chosen branches or divisions','चुनी हुई शाखाएँ या डिवीज़न']];
 const AP={ver:0,cache:null};
@@ -3950,7 +3951,7 @@ function apIdx(){
   const v={pages:{},sens:new Set(),sc:{}};
   if(state.role!=='platform'&&me())apProfsOf(me()).forEach(({pr,ov})=>{
     (pr.items||[]).forEach(it=>{const p=v.pages[it.page]||(v.pages[it.page]={acts:new Set(),sp:new Set(),scopes:[]});
-      String(it.acts||'').split('').forEach(a=>p.acts.add(a));(it.sp||[]).forEach(k=>p.sp.add(k));p.scopes.push({scope:(ov&&ov.scope)||it.scope||'self',pick:it.pick})});
+      String(it.acts||'').split('').forEach(a=>p.acts.add(a));(it.sp||[]).forEach(k=>{p.sp.add(k);const l=(AP_SPLETTER[it.page]||{})[k];if(l)p.acts.add(l)});p.scopes.push({scope:(ov&&ov.scope)||it.scope||'self',pick:it.pick})});
     Object.keys(pr.sens||{}).forEach(k=>{if(pr.sens[k])v.sens.add(k)})});
   AP.cache={key,v};return v}
 function apHas(p,a){try{if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.acts.has(a)}catch(e){return false}}
@@ -3967,15 +3968,21 @@ const tnProf=()=>!canManage()&&apHas('training','V');
 function tnApTabs(a){if(canManage()||!SRC.aprof.length)return a;const need=[];if(apHas('training','V'))need.push('cal','div','ojt','hist');if(apSp('training','review'))need.push('rtpl');return [...need.filter(k=>!a.includes(k)),...a]}
 const apScopeName=(k,pick)=>{const d=AP_SCOPES.find(x=>x[0]===k), base=d?L(d[1],d[2]):k;if(k==='pick'&&pick){const n=[...(pick.branches||[]).map(i=>nm('branches',i)),...(pick.divisions||[]).map(i=>nm('divisions',i))];return n.length?n.join(', '):base}return base};
 const apItemTxt=it=>String(it.acts||'').split('').map(a=>(AP_ACTS.find(x=>x[0]===a)||[0,a])[1]).join(', ')+((it.sp||[]).length?' · '+(it.sp||[]).map(k=>{const d=(AP_SPECIAL[it.page]||[]).find(x=>x[0]===k);return d?L(d[1],d[2]):k}).join(', '):'');
-function apSeed(){if(SRC.apmeta.some(m=>m.seeded))return;
+function apSeed(){
   const T=(name,desc,items,sens)=>({id:++seq,type:'template',name,desc,on:true,items,sens:sens||{}});
-  SRC.aprof.push(T('Training Coordinator','Plans and runs trainings for a branch',[{page:'training',acts:'VAEX',sp:['create','assign','review','check'],scope:'branch'},{page:'employees',acts:'V',sp:[],scope:'branch'}]),
-   T('Store Manager','Runs the store: trainings of the branch, sees the branch staff',[{page:'training',acts:'VAE',sp:['create','review','check'],scope:'branch'},{page:'employees',acts:'V',sp:[],scope:'branch'}]),
-   T('Branch Staff Directory','Sees the staff of a branch, without salary or bank details',[{page:'employees',acts:'V',sp:[],scope:'branch'}]));
-  SRC.apmeta.push({id:++seq,seeded:true});apTouch()}
+  const TPL=[
+   ['Training Coordinator','Plans and runs trainings for a branch',[{page:'training',acts:'VAEX',sp:['create','assign','review','check'],scope:'branch'},{page:'employees',acts:'V',sp:[],scope:'branch'}]],
+   ['Store Manager','Runs the store: trainings of the branch, sees the branch staff',[{page:'training',acts:'VAE',sp:['create','review','check'],scope:'branch'},{page:'employees',acts:'V',sp:[],scope:'branch'}]],
+   ['Branch Staff Directory','Sees the staff of a branch, without salary or bank details',[{page:'employees',acts:'V',sp:[],scope:'branch'}]],
+   ['Payroll Executive','Prepares the monthly payroll for the whole company; a second person approves',[{page:'payroll',acts:'V',sp:['process'],scope:'all'}],{salary:true,bank:true}],
+   ['Payroll Approver','Approves payroll changes and final settlements made by others',[{page:'payroll',acts:'V',sp:['approve','settle'],scope:'all'}],{salary:true,bank:true}],
+   ['Payroll Viewer','Sees payroll and payslips of the company, cannot change anything',[{page:'payroll',acts:'V',sp:[],scope:'all'}],{salary:true}]];
+  const done=new Set(SRC.apmeta.flatMap(m=>m.tpl||(m.seeded?TPL.slice(0,3).map(x=>x[0]):[])));let n=0;
+  TPL.forEach(([name,desc,items,sens])=>{if(done.has(name))return;if(SRC.aprof.some(x=>x.name===name)){done.add(name);return}SRC.aprof.push(T(name,desc,items,sens));n++});
+  if(n||!SRC.apmeta.length){SRC.apmeta.length=0;SRC.apmeta.push({id:++seq,seeded:true,tpl:[...new Set([...done,...TPL.filter(x=>SRC.aprof.some(p=>p.name===x[0])).map(x=>x[0])])]});apTouch()}}
 function apExceeds(pr){if(state.role==='admin')return [];const out=[];
-  (pr.items||[]).forEach(it=>String(it.acts||'').split('').forEach(a=>{if(!(RIGHTS.hr[it.page]||[]).includes(a))out.push(t(it.page)+': '+(AP_ACTS.find(x=>x[0]===a)||[0,a])[1])}));return out}
-function apConflicts(items){const out=[];items.forEach(it=>{const a=String(it.acts||'');if(a.includes('E')&&a.includes('P'))out.push(it.page)});return out}
+  (pr.items||[]).forEach(it=>{String(it.acts||'').split('').forEach(a=>{if(!(RIGHTS.hr[it.page]||[]).includes(a))out.push(t(it.page)+': '+(AP_ACTS.find(x=>x[0]===a)||[0,a])[1])});(it.sp||[]).forEach(k=>{const l=(AP_SPLETTER[it.page]||{})[k];if(l&&!(RIGHTS.hr[it.page]||[]).includes(l)){const d=(AP_SPECIAL[it.page]||[]).find(x=>x[0]===k);out.push(t(it.page)+': '+(d?d[1]:k))}})});return out}
+function apConflicts(items){const out=[];items.forEach(it=>{const a=String(it.acts||''), sp=it.sp||[];if((a.includes('E')&&a.includes('P'))||(AP_SPCONF[it.page]||[]).some(([x,y])=>sp.includes(x)&&sp.includes(y)))out.push(it.page)});return out}
 const apBaseName=r=>({admin:L('Admin','एडमिन'),hr:'HR',manager:L('Manager','मैनेजर'),employee:L('Employee','कर्मचारी')}[r]||r);
 function aprofTab(){
   if(state.role==='admin')apSeed();
@@ -3989,7 +3996,7 @@ function aprofTab(){
      <td style="font-size:12px">${(p.items||[]).map(i=>`<b>${t(i.page)}</b>: ${esc(apItemTxt(i))}`).join('<br>')||'—'}${Object.keys(p.sens||{}).some(k=>p.sens[k])?`<br><span class="pill p-warn">${L('sensitive data','संवेदनशील डेटा')}</span>`:''}</td><td style="font-size:12px">${sc||'—'}</td><td>${dn}</td><td>${xn}</td>
      <td style="text-align:right;white-space:nowrap">${adm?`<button class="btn btn-o btn-s" data-aped="${p.id}">${t('edit')}</button> <button class="btn btn-o btn-s" data-apcopy="${p.id}">${L('Copy','कॉपी')}</button> <button class="btn btn-o btn-s ${p.on===false?'':'btn-d'}" data-aptog="${p.id}">${p.on===false?t('activate'):t('inactivate')}</button>`:''}</td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
+  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training, Payroll (for the whole company) and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training, Payroll (पूरी कंपनी के लिए) और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
 }
 function apProfModal(id,copyOf){
   const src=id?SRC.aprof.find(x=>x.id===id):copyOf?SRC.aprof.find(x=>x.id===copyOf):null;
@@ -3997,13 +4004,13 @@ function apProfModal(id,copyOf){
   const pages=Object.keys(AP_LIVE), itemOf=p=>(pr.items||[]).find(i=>i.page===p)||{page:p,acts:'',sp:[],scope:'branch',pick:{branches:[],divisions:[]}};
   const row=p=>{const it=itemOf(p), pk=it.pick||{branches:[],divisions:[]};
    return `<div data-aprow="${p}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px"><b>${t(p)}</b> <small style="color:var(--muted)">${L(...AP_LIVE[p])}</small>
-    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">${AP_ACTS.map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;gap:5px;align-items:center"><input type="checkbox" data-aa="${k}" ${String(it.acts).includes(k)?'checked':''}> ${L(en,hi)}</label>`).join('')}</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">${AP_ACTS.filter(a=>!AP_PAGEACTS[p]||AP_PAGEACTS[p].includes(a[0])).map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;gap:5px;align-items:center"><input type="checkbox" data-aa="${k}" ${String(it.acts).includes(k)?'checked':''}> ${L(en,hi)}</label>`).join('')}</div>
     ${(AP_SPECIAL[p]||[]).length?`<div style="margin-top:8px;font-size:12px;color:var(--muted)">${L('Special actions','खास काम')}</div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">${AP_SPECIAL[p].map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;gap:5px;align-items:center"><input type="checkbox" data-as="${k}" ${(it.sp||[]).includes(k)?'checked':''}> ${L(en,hi)}</label>`).join('')}</div>`:''}
-    <label style="margin-top:10px">${L('Whose data','किसका डेटा')}</label><select class="inp" data-asc>${AP_SCOPES.map(([k,en,hi])=>`<option value="${k}" ${it.scope===k?'selected':''}>${L(en,hi)}</option>`).join('')}</select>
+    ${AP_FIXSCOPE[p]?`<input type="hidden" data-asc value="${AP_FIXSCOPE[p]}"><div style="font-size:12px;color:var(--muted);margin-top:10px">${L('Whose data','किसका डेटा')}: <b>${apScopeName(AP_FIXSCOPE[p])}</b> · ${L('the monthly payroll run is for the whole company','मासिक पेरोल रन पूरी कंपनी के लिए होता है')}</div>`:`<label style="margin-top:10px">${L('Whose data','किसका डेटा')}</label><select class="inp" data-asc>${AP_SCOPES.map(([k,en,hi])=>`<option value="${k}" ${it.scope===k?'selected':''}>${L(en,hi)}</option>`).join('')}</select>`}
     <div data-apick style="display:${it.scope==='pick'?'block':'none'};margin-top:6px"><div style="font-size:12px;color:var(--muted)">${L('Branches','शाखाएँ')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.branches.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pb="${b.id}" ${(pk.branches||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div><div style="font-size:12px;color:var(--muted);margin-top:6px">${L('Divisions','डिवीज़न')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.divisions.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pd="${b.id}" ${(pk.divisions||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div></div></div>`};
   const bg=openModal(`<h3>${id?t('edit'):copyOf?L('Copy of a profile','प्रोफ़ाइल की कॉपी'):L('New profile','नया प्रोफ़ाइल')}</h3><label>${L('Profile name','प्रोफ़ाइल का नाम')}</label><input class="inp" name="nm" value="${esc(pr.name)}"><label>${L('Description','विवरण')}</label><input class="inp" name="ds" value="${esc(pr.desc||'')}">
    ${pages.map(row).join('')}
-   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (payroll, leave, attendance, recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (पेरोल, छुट्टी, हाज़िरी, भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
+   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (leave, attendance, recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (छुट्टी, हाज़िरी, भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
    <div style="margin-top:12px;font-weight:600;font-size:13px">${L('Sensitive data (off unless switched on)','संवेदनशील डेटा (बंद, जब तक चालू न करें)')}</div>
    ${AP_SENS.map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span>${L(en,hi)}</span><input type="checkbox" data-sens="${k}" ${pr.sens&&pr.sens[k]?'checked':''}></label>`).join('')}
    <div id="apw" style="display:none;margin-top:12px;background:var(--bad-l);border:1px solid #f3c0c0;border-radius:10px;padding:11px 13px;color:var(--bad);font-size:13px"></div>
@@ -4012,7 +4019,7 @@ function apProfModal(id,copyOf){
   (f,close,bg2)=>{const err=m=>bg2.querySelector('#me').textContent=m, v=Object.fromEntries(new FormData(f));
     if(!(v.nm||'').trim())return err(t('e_req'));
     if(SRC.aprof.some(x=>x.id!==id&&x.name.toLowerCase()===v.nm.trim().toLowerCase()))return err(t('e_dup'));
-    const items=[];bg2.querySelectorAll('[data-aprow]').forEach(r=>{const p=r.dataset.aprow, acts=AP_ACTS.map(a=>a[0]).filter(k=>r.querySelector(`[data-aa="${k}"]`).checked).join(''), sp=[...r.querySelectorAll('[data-as]:checked')].map(c=>c.dataset.as), scope=r.querySelector('[data-asc]').value;
+    const items=[];bg2.querySelectorAll('[data-aprow]').forEach(r=>{const p=r.dataset.aprow, acts=AP_ACTS.map(a=>a[0]).filter(k=>r.querySelector(`[data-aa="${k}"]`)&&r.querySelector(`[data-aa="${k}"]`).checked).join(''), sp=[...r.querySelectorAll('[data-as]:checked')].map(c=>c.dataset.as), scope=r.querySelector('[data-asc]').value;
       if(!acts&&!sp.length)return;const it={page:p,acts:acts||'',sp,scope};if(scope==='pick')it.pick={branches:[...r.querySelectorAll('[data-pb]:checked')].map(c=>+c.dataset.pb),divisions:[...r.querySelectorAll('[data-pd]:checked')].map(c=>+c.dataset.pd)};items.push(it)});
     const sens={};bg2.querySelectorAll('[data-sens]').forEach(c=>{if(c.checked)sens[c.dataset.sens]=true});
     if(!items.length&&!Object.keys(sens).length)return err(L('Give at least one right, or switch on a sensitive data item','कम से कम एक अधिकार दें, या संवेदनशील डेटा का कोई स्विच चालू करें'));
@@ -5721,8 +5728,9 @@ function incUpload(text){
   audit('Incentive','Register uploaded',`${ok} rows`,`${bad.length} rejected`);listModal(`${ok} ${L('rows applied','पंक्तियाँ लगीं')}`,bad.map(esc));render();
 }
 /* payroll page, with the Incentives tab */
+const payProf=()=>!canManage()&&apHas('payroll','V');
 function payrollPage(){
-  payHook();const mg=canManage();
+  payHook();const mg=canManage()||payProf();
   /* the old monthly tabs now live inside the "Monthly payroll" page as its steps */
   const mpo=window.MP_OLD||{};if(mg&&mpo[state.paytab]){state.mstep=mpo[state.paytab];state.paytab='month'}
   const tabs=mg?PAYT2.filter(x=>x[0]!=='vars'||modOn('pms')):[['mine','pay_mine'],['earned',null,'Salary earned','अर्जित सैलरी'],['adv',null,'Salary advance','सैलरी एडवांस'],['tax',null,'My tax','मेरा टैक्स']], tab=tabs.some(x=>x[0]===state.paytab)?state.paytab:(mg?'month':'mine');
@@ -6694,7 +6702,7 @@ const earnPaid=(emp,mk)=>PAY.some(p=>p.emp===emp&&p.cat==='payroll'&&p.mk===mk&&
 function earnKpiLoss(id,sel){if(!(sel.lossKpi>0))return[];try{const rows=monthState(id,mkP(sel.mk)).rows.filter(x=>x.r.state==='SCORED'&&x.r.score!=null&&x.r.score<x.k.max), tot=rows.reduce((a,x)=>a+(x.k.max-x.r.score),0);
  if(!tot)return[];const out=rows.map(x=>({k:x.k,score:x.r.score,max:x.k.max,lost:Math.round(sel.lossKpi*(x.k.max-x.r.score)/tot)})).sort((a,b)=>b.lost-a.lost);
  out[0].lost+=sel.lossKpi-out.reduce((a,x)=>a+x.lost,0);return out}catch(e){return[]}}
-function earnedTab(){const mg=canManage()&&!state.earnSelf, emps=DATA.emps.filter(e=>e.active), id=mg?(state.earnEmp&&emps.some(e=>e.id===state.earnEmp)?state.earnEmp:emps[0].id):me(), e=empById(id), rows=earnRows(e).filter(r=>!r.fin||mg||isPub(id,r.mk)||earnPaid(id,r.mk));
+function earnedTab(){const mg=(canManage()||payProf())&&!state.earnSelf, emps=DATA.emps.filter(e=>e.active), id=mg?(state.earnEmp&&emps.some(e=>e.id===state.earnEmp)?state.earnEmp:emps[0].id):me(), e=empById(id), rows=earnRows(e).filter(r=>!r.fin||mg||isPub(id,r.mk)||earnPaid(id,r.mk));
  const sel=rows.find(r=>r.mk===state.earnM)||rows.filter(r=>r.fin).pop()||rows[rows.length-1];
  const pickEmp=mg?`<select class="inp" id="earnE" style="max-width:240px">${emps.map(x=>`<option value="${x.id}" ${x.id===id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:'';
  if(!sel)return `<div class="card"><p>${L('No payroll month is available yet.','अभी कोई पेरोल महीना उपलब्ध नहीं।')}</p></div>`;
