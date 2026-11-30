@@ -4628,9 +4628,9 @@ function tnNewModal(){
   (f,close,bg)=>{const v=Object.fromEntries(new FormData(f)), err=m=>bg.querySelector('#me').textContent=m;
     if(!v.title.trim()||!v.date||!v.start||!v.end)return err(t('e_req'));if(v.date<TODAY_S)return err(L('Training date cannot be in the past','ट्रेनिंग की तारीख़ बीती नहीं हो सकती'));if(v.end<=v.start)return err(L('End must be after start','ख़त्म का समय शुरू के बाद हो'));
     const sp=emps.filter(e=>v['e'+e.id]).map(e=>e.id), aud=tnAudience({division:v.division,branch:v.branch,func:v.func,desig:v.desig,emps:sp});if(!aud.length)return err(L('Choose at least one group or employee','कम से कम एक समूह या कर्मचारी चुनें'));
-    let qids=[];if(TST.on){qids=TST.qids.slice();TST.newq.forEach(nq=>{const q={id:++seq,...nq};QB.push(q);qids.push(q.id)})}
-    let reviewTpl=null;if(RVW.on){if(RVW.tplId)reviewTpl=RVW.tplId;else{const tp={id:++seq,name:RVW.newTpl.name,qs:RVW.newTpl.qs.map(q=>({id:++seq,...q}))};SRC.trtpl.push(tp);reviewTpl=tp.id}}
-    const tr=empById(v.tid), s={id:++seq,no:sysNo('TRN',SRC.tsess.length+1),title:v.title.trim(),date:v.date,planned:v.date,start:v.start,end:v.end,place:v.place.trim(),trainer:tr.name,tid:tr.id,aud,material:v.material.trim(),hasTest:TST.on,qids,tset:TST.on?TST.tset:null,reviewTpl,tstatus:'Planned',matHrs:v.material.trim()?Math.max(0,hrsBetween(NOWT,v.date+'T'+v.start)):0,attHrs:0,events:[],uploadedAt:v.material.trim()?NOWT:'',attAt:''};
+    let qids=[];if(TST.on){qids=TST.qids.slice();TST.newq.forEach(nq=>{const q={id:++seq,...nq,by:me()};QB.push(q);qids.push(q.id)})}
+    let reviewTpl=null;if(RVW.on){if(RVW.tplId)reviewTpl=RVW.tplId;else{const tp={id:++seq,by:me(),name:RVW.newTpl.name,qs:RVW.newTpl.qs.map(q=>({id:++seq,...q}))};SRC.trtpl.push(tp);reviewTpl=tp.id}}
+    const tr=empById(v.tid), s={id:++seq,no:sysNo('TRN',SRC.tsess.length+1),title:v.title.trim(),date:v.date,planned:v.date,start:v.start,end:v.end,place:v.place.trim(),trainer:tr.name,tid:tr.id,cby:me(),aud,material:v.material.trim(),hasTest:TST.on,qids,tset:TST.on?TST.tset:null,reviewTpl,tstatus:'Planned',matHrs:v.material.trim()?Math.max(0,hrsBetween(NOWT,v.date+'T'+v.start)):0,attHrs:0,events:[],uploadedAt:v.material.trim()?NOWT:'',attAt:''};
     SRC.tsess.push(s);notify(aud,`${L('New training','नई ट्रेनिंग')}: ${s.title} · ${fmtS(s.date)} ${s.start}`,{page:'training',tab:'mine'},'trn'+s.id);audit('Training','Session created',s.no,`${s.title}, ${aud.length} people`);const clash=aud.filter(a=>tnOnLeave(a,v.date)).map(a=>empById(a).name);close();toast(clash.length?`${L('Created. On leave, weekly off or holiday that day','बना। उस दिन छुट्टी, साप्ताहिक अवकाश या त्योहार')}: ${clash.join(', ')}`:L('Session created. The audience is notified.','सत्र बना। दर्शकों को सूचना गई।'));render()});
   const bg=[...document.querySelectorAll('.modal-bg')].at(-1);
   const bindChips=()=>{
@@ -4701,7 +4701,7 @@ function trtplModal(id){
     const rows=[...bg.querySelectorAll('[data-qrow]')], qs=rows.map(r=>({text:r.querySelector('input').value.trim(),type:r.querySelector('select').value})).filter(q=>q.text);
     if(!qs.length)return err(L('Add at least one question','कम से कम एक सवाल जोड़ें'));
     if(tpl){tpl.name=nm;tpl.qs=qs.map((q,i)=>({id:tpl.qs[i]?tpl.qs[i].id:++seq,...q}));audit('Training review template','Changed',nm,qs.length+' questions')}
-    else{SRC.trtpl.push({id:++seq,name:nm,qs:qs.map(q=>({id:++seq,...q}))});audit('Training review template','Created',nm,qs.length+' questions')}
+    else{SRC.trtpl.push({id:++seq,by:me(),name:nm,qs:qs.map(q=>({id:++seq,...q}))});audit('Training review template','Created',nm,qs.length+' questions')}
     close();toast(t('saved'));render()});
   const bg=document.querySelector('.modal-bg'), bindDel=()=>bg.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=()=>b.closest('[data-qrow]').remove());
   bindDel();let n=initQs.length;

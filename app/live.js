@@ -168,13 +168,27 @@ async function syncMyLetters(){
     /* the server keeps the number free of repeats: take its id and number */
     if(r.data){x.id=+r.data.id;x.no=r.data.no}snap['id:'+x.id]=JSON.stringify(x)}
 }
+/* training: a trainer who is not HR saves the work of the own training; the server checks every record again */
+const TR_STORES=['SRC.tsess','SRC.tatt','SRC.trev','SRC.ttest','SRC.ojt','SRC.trtpl','QB'];
+function trMine(n,x,me){if(!x||typeof x!=='object')return false;const own=s=>!!s&&(+s.tid===me||+s.cby===me);
+  if(n==='SRC.tsess')return own(x);
+  if(n==='SRC.ojt')return +x.otrainer===me&&+x.emp!==me;
+  if(n==='SRC.trtpl'||n==='QB')return +x.by===me;
+  return own((itemsOf('SRC.tsess')||{})['id:'+x.sess])}
+/* the start of a timed test comes from the server, so that a page refresh does not start the time again */
+try{const _tt=tnTestModal;tnTestModal=function(sid){const s=tnSess(sid);if(!LIVE.on||!(s.tset&&+s.tset.mins>0))return _tt.apply(this,arguments);
+  const emp=me();if(LIVE.testBusy)return;LIVE.testBusy=true;
+  sb.rpc('start_test',{p_sess:+sid}).then(r=>{LIVE.testBusy=false;if(r.error)return toast(L('The test could not start: ','टेस्ट शुरू नहीं हो सका: ')+r.error.message);
+    s.tstart=s.tstart||{};s.tstart[emp]=Date.now()-(+r.data||0);_tt.call(this,sid)},()=>{LIVE.testBusy=false;toast(L('No internet. Please try again.','इंटरनेट नहीं है। फिर कोशिश करें।'))})}}catch(e){console.warn('test timer',e)}
 async function syncStores(){
   const hr=isHRrole();
   if(!hr)await syncMyAcks();
   if(mgr0())await syncMyLetters();
   /* a reporting manager also saves the shift and weekly off of the own team */
   const mgr=LIVE.profile.role==='manager';
-  for(const n of [...CONFIG,...DATASTORES]){if(!hr&&!EMPSTORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
+  /* a session goes up before its attendance and review: the server looks at the session */
+  const order=[...CONFIG,...DATASTORES];if(!hr)order.sort((a,b)=>(b==='SRC.tsess')-(a==='SRC.tsess'));
+  for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
     let up=[];for(const k of Object.keys(items)){const raw=JSON.stringify(items[k]);if(raw===undefined||snap[k]===raw)continue;let d=items[k];
       if(raw.includes('"data:')||raw.includes('token=')){d=await toStored(items[k],n);if(snap[k]===JSON.stringify(d))continue}
       up.push({client_id:LIVE.profile.client_id,store:n,key:k,data:d})}
@@ -182,7 +196,7 @@ async function syncStores(){
     if(hr){for(let i=0;i<up.length;i+=200){const r=await sb.from('app_store').upsert(up.slice(i,i+200));if(r.error)throw r.error}}
     else{/* not HR: only own requests and the team's approvals go to the server, one by one; the server checks each */
       const me=LIVE.rev.emps[LIVE.profile.employee_id], team=new Set(DATA.emps.filter(e=>+e.mgr===me).map(e=>e.id));
-      const mine=up.filter(x=>mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):involved(x.data,me,team,n,x.key));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
+      const mine=up.filter(x=>mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
       for(const x of mine){const r=await sb.from('app_store').upsert(x);if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}}
       up=mine}
     if(gone.length){const r=await sb.from('app_store').delete().eq('store',n).in('key',gone);if(r.error)throw r.error}
