@@ -190,7 +190,9 @@ async function syncStores(){
   const order=[...CONFIG,...DATASTORES];if(!hr)order.sort((a,b)=>(b==='SRC.tsess')-(a==='SRC.tsess'));
   for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
     let up=[];for(const k of Object.keys(items)){const raw=JSON.stringify(items[k]);if(raw===undefined||snap[k]===raw)continue;let d=items[k];
-      if(raw.includes('"data:')||raw.includes('token=')){d=await toStored(items[k],n);if(snap[k]===JSON.stringify(d))continue}
+      if(raw.includes('"data:')||raw.includes('token=')){const bk=n+'|'+k, mark=raw.length;LIVE.badFile=LIVE.badFile||{};if(LIVE.badFile[bk]===mark)continue;
+        try{d=await toStored(items[k],n)}catch(e){LIVE.badFile[bk]=mark;console.warn('file upload',n,k,e);try{toast(L('A file could not be uploaded, so that record is NOT saved: ','एक फ़ाइल अपलोड नहीं हुई, इसलिए वह रिकॉर्ड सेव नहीं हुआ: ')+((e&&e.message)||e))}catch(x){}continue}
+        if(snap[k]===JSON.stringify(d))continue}
       up.push({client_id:LIVE.profile.client_id,store:n,key:k,data:d})}
     const gone=hr?Object.keys(snap).filter(k=>!(k in items)):[];
     if(hr){for(let i=0;i<up.length;i+=200){const r=await sb.from('app_store').upsert(up.slice(i,i+200));if(r.error)throw r.error}}
