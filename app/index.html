@@ -9036,10 +9036,11 @@ Object.assign(SLA,{learnVid:90,learnPass:50,learnHrs:2});
 SLAR.push({id:'SLA-045',kpi:'—',name:['Self training','सेल्फ ट्रेनिंग'],dir:'max',note:'Reminders and escalation of overdue mandatory courses follow SLA-040 (Reminders and escalation).',params:[P('learnVid','Percent of a video that must be watched to finish the lesson (default for new video lessons)','लेसन पूरा करने के लिए वीडियो का कितना प्रतिशत देखना ज़रूरी (नए वीडियो लेसन का डिफ़ॉल्ट)','%',{max:100}),P('learnPass','Pass mark of a test in percent (default for new tests)','टेस्ट पास होने का प्रतिशत (नए टेस्ट का डिफ़ॉल्ट)','%',{max:100}),P('learnHrs','Learning hours in a month at which the Learning Hours KPI scores full','महीने के सीखने के घंटे जिन पर KPI पूरा होगा','hours',{max:100})],versions:[{ver:1,effective:'2026-04-01',by:'System',note:'Initial value',values:{learnVid:90,learnPass:50,learnHrs:2}}]});
 Object.assign(T.en,{learnmgr:'Self Training admin',cr_cour:'Courses pending'});Object.assign(T.hi,{learnmgr:'सेल्फ ट्रेनिंग एडमिन',cr_cour:'कोर्स बाकी'});
 PAGES.push('learnmgr');['admin','hr'].forEach(r=>RIGHTS[r].learnmgr='VAEX'.split(''));Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].learnmgr)RIGHTS[r].learnmgr=[]});PAGEMOD.learnmgr='training';
-Object.assign(TNL,{learn:['Self Training','सेल्फ ट्रेनिंग'],courses:['Courses','कोर्स'],ccat:['Course categories','कोर्स कैटेगरी'],assign:['Assign courses','कोर्स असाइन'],progress:['Learning progress','सीखने की प्रगति']});
+Object.assign(TNL,{learn:['My Courses','मेरे कोर्स'],courses:['Courses','कोर्स'],ccat:['Course categories','कोर्स कैटेगरी'],assign:['Assign courses','कोर्स असाइन'],progress:['Course Progress','कोर्स की प्रगति']});
 function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','hist','setup','rtpl','mine']:state.role==='manager'?['cal','div','ojt','ind','hist','mine']:['mine','ind','hist'], a=base.slice();
  a.splice(a.indexOf('ind')+1,0,'learn');if(can('learnmgr','V')){a.splice(a.indexOf('learn')+1,0,'courses','assign','progress');a.push('ccat')}
- if(!canManage()&&state.role!=='manager'){a.splice(a.indexOf('learn'),1);a.unshift('learn')}return a}
+ if(!canManage()&&state.role!=='manager'){const own=a.filter(k=>k!=='hist'&&(k!=='ind'||slHasInd()));return own}return a}
+const slHasInd=()=>{try{return indVisible().length>0}catch(e){return true}};
 /* ---------- data ---------- */
 const SLCAT=[],SLC=[],SLASG=[],SLP={},SLT=[],SLCERT=[],SLLOG=[],CREQ=[];
 state.slc=0;state.sll=0;state.slq=null;state.slprev=false;state.slpp={};state.slcf=0;state.slcm=0;state.slpf=0;
@@ -15910,14 +15911,14 @@ function ibFormKey(r){if(!r||!r.virtual)return '';
 /* ---------- Training: the sections that belong together are one place, with numbered tabs in the order of the work ---------- */
 /*TNGRP-START*/
 const TNGRP=[
- ['tmine','My trainings','मेरी ट्रेनिंग',['mine']],
+ ['tmine','My Training','मेरी ट्रेनिंग',['mine','learn']],
  ['tclass','Classroom training','क्लासरूम ट्रेनिंग',['cal','viva']],
- ['tcourse','Course training','कोर्स ट्रेनिंग',['courses','assign','learn','progress']],
+ ['tcourse','Course training','कोर्स ट्रेनिंग',['courses','assign','progress']],
  ['tjoin','New joiner and coaching','नए कर्मचारी और कोचिंग',['ind','ojt']],
  ['trep','Training reports','ट्रेनिंग रिपोर्ट',['div','hist']],
  ['tsetup','Setup (once)','सेटअप (एक बार)',['ccat','setup','rtpl']]];
 Object.assign(state,{tngrp:null});let tnGrpSeen=null;
-const tnGroups=()=>{const all=trainingTabs();return TNGRP.map(g=>({id:g[0],label:L(g[1],g[2]),tabs:g[3].filter(k=>all.includes(k))})).filter(g=>g.tabs.length)};
+const tnGroups=()=>{const all=trainingTabs(), emp=!canManage()&&state.role!=='manager';return TNGRP.map(g=>({id:g[0],label:g[0]==='tjoin'&&emp?L('My Induction','मेरा इंडक्शन'):L(g[1],g[2]),tabs:g[3].filter(k=>all.includes(k))})).filter(g=>g.tabs.length)};
 /* the menu chooses a group, a link or a button chooses a tab: keep the two together */
 function tnSync(){const G=tnGroups();if(!G.length)return null;const all=trainingTabs();let tab=all.includes(state.tntab)?state.tntab:all[0], g=G.find(x=>x.id===state.tngrp);
  if(g&&state.tngrp!==tnGrpSeen){if(!g.tabs.includes(tab))tab=g.tabs[0]}else if(!g||!g.tabs.includes(tab))g=G.find(x=>x.tabs.includes(tab))||G[0];
@@ -15931,7 +15932,7 @@ function tnSteps(){const m=document.getElementById('main');if(!m)return;const on
  const wrap=document.createElement('div');wrap.setAttribute('data-tnsteps','');bar.before(wrap);wrap.appendChild(bar);bar.style.display=many?'':'none';
  const head=document.createElement('div');head.style.cssText='font-weight:600;margin:0 0 6px';head.textContent=g.label;wrap.prepend(head);
  const at=g.tabs.indexOf(state.tntab), next=g.tabs[at+1];
- if(many&&next){const nb=btns.find(x=>x.dataset.tntab===next), d=document.createElement('div');d.style.cssText='text-align:right;margin-top:12px';const n=document.createElement('button');n.type='button';n.className='btn btn-o';n.textContent=L('Next step','अगला क़दम')+': '+nb.textContent.replace(/^\d+\.\s*/,'')+' ›';n.onclick=()=>{state.tntab=next;render();window.scrollTo(0,0)};d.appendChild(n);m.appendChild(d)}}
+ if(many&&next&&g.id!=='tmine'){const nb=btns.find(x=>x.dataset.tntab===next), d=document.createElement('div');d.style.cssText='text-align:right;margin-top:12px';const n=document.createElement('button');n.type='button';n.className='btn btn-o';n.textContent=L('Next step','अगला क़दम')+': '+nb.textContent.replace(/^\d+\.\s*/,'')+' ›';n.onclick=()=>{state.tntab=next;render();window.scrollTo(0,0)};d.appendChild(n);m.appendChild(d)}}
 {const _rtn=render;render=function(){if(state.page==='training')tnSync();const r=_rtn.apply(this,arguments);if(state.page==='training')try{tnSteps()}catch(e){console.warn('training steps',e)}return r}}
 /* a session shows where it has reached */
 function tnFlow(id){const s=tnSess(id);if(!s.id||!['Planned','Completed'].includes(s.tstatus))return '';
@@ -15943,6 +15944,7 @@ function tnFlow(id){const s=tnSess(id);if(!s.id||!['Planned','Completed'].includ
  const now=st.findIndex(x=>!x[1]);
  return '<div data-tnflow style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:6px 0 10px;font-size:12px">'+st.map((x,i)=>'<span style="padding:3px 9px;border-radius:20px;border:1px solid var(--teal);'+(x[1]?'background:var(--teal);color:#fff':i===now?'font-weight:700;border-width:2px':'color:var(--muted);border-color:var(--line)')+'"'+(i===now?' aria-current="step"':'')+'>'+(x[1]?'✓ ':'')+x[0]+'</span>').join('<span aria-hidden="true">›</span>')+'</div>'}
 {const _sm=tnSessModal;tnSessModal=function(id){const r=_sm.apply(this,arguments);const bg=[...document.querySelectorAll('.modal-bg')].at(-1), h=bg&&bg.querySelector('h3');if(h&&!bg.querySelector('[data-tnflow]'))h.insertAdjacentHTML('afterend',tnFlow(id));return r}}
+{const _tm=tnMine;tnMine=function(){const h=_tm.apply(this,arguments);if(canManage()||state.role==='manager')return h;return h+'<h3 style="margin:18px 0 8px">'+L('My training record','मेरा ट्रेनिंग रिकॉर्ड')+'</h3>'+tnHist()}}
 /*TNGRP-END*/
 /* ---------- One order for every menu: 1 my own work, 2 the daily work in the order it is done, 3 approvals and team, 4 reports and history, 5 setup last.
    Only the order and the grouping change; screens, data and rights stay the same. A tab that is not listed keeps its place after the listed ones. ---------- */
