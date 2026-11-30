@@ -656,7 +656,7 @@ function profilePage(id,fromList){
   if(!fromList&&v&&v.type==='edit')return empForm(v.id,'profile');
   id=id||MYEMP[state.role];
   const e=DATA.emps.find(x=>x.id===id); if(!e)return '';
-  const own=id===MYEMP[state.role], money=canManage()||own;
+  const own=id===MYEMP[state.role], money=canManage()||own||apSens('salary');
   const kv=(l,val)=>`<div><small>${t(l)}</small><b>${val===''||val==null?'-':val}</b></div>`;
   const tabs=['personal','job','statutory','bankd','docs'];
   let body='';
@@ -1190,11 +1190,11 @@ const RIGHTS={admin:{},hr:{},manager:{},employee:{}};
  S('hr',{dashboard:'V',profile:'V',employees:'VAEX',attendance:'VAEPX',leave:'VAEPX',payroll:'VAEPX',pms:'V',settings:'VAE'});
  S('manager',{dashboard:'V',profile:'V',employees:'V',team:'V',attendance:'VP',leave:'VAP',payroll:'V',pms:'V'});
  S('employee',{dashboard:'V',profile:'V',attendance:'VA',leave:'VA',payroll:'V',pms:'V'});}
-const can=(p,a)=>modPageOn(p)&&(RIGHTS[state.role][p]||[]).includes(a);
+const can=(p,a)=>modPageOn(p)&&((RIGHTS[state.role][p]||[]).includes(a)||apHas(p,a));
 
 /* data scope: a manager's team = direct and indirect reportees through the reporting and functional chains */
 function teamIds(id){const out=new Set(),q=[id];while(q.length){const x=q.pop();DATA.emps.forEach(e=>{if((e.mgr==x||e.fm==x)&&e.id!==id&&!out.has(e.id)){out.add(e.id);q.push(e.id)}})}return out}
-function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return act;if(state.role==='manager'){const s=teamIds(me());return act.filter(e=>s.has(e.id))}return []}
+function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return act;const ids=new Set();if(state.role==='manager')teamIds(me()).forEach(i=>ids.add(i));const ex=apScopeIds(state.page);if(ex)ex.forEach(i=>ids.add(i));return ids.size?act.filter(e=>ids.has(e.id)):[]}
 function pendingFor(){
   if(!can('leave','P'))return [];
   return [...LEAVES.filter(l=>l.st==='pending'&&canAct(l.emp)).map(l=>({...l,kind:'L',key:'L'+l.id})),
@@ -1259,7 +1259,7 @@ function auditTab(){
 }
 
 /* ---------- Employees ---------- */
-const baseEmps=()=>canManage()?DATA.emps:DATA.emps.filter(e=>teamIds(me()).has(e.id));
+const baseEmps=()=>{if(canManage())return DATA.emps;const ids=new Set(teamIds(me())), ex=apScopeIds('employees');if(ex)ex.forEach(i=>ids.add(i));return DATA.emps.filter(e=>ids.has(e.id))};
 function stPill(e){
   if(e.status!=='Working'&&e.lwd>=TODAY_S)return `<span class="pill p-warn">${t('in_notice')}</span>`;
   return `<span class="pill ${e.active?'p-ok':'p-bad'}">${e.active?t('active'):t('inactive')}</span>`;
@@ -1362,7 +1362,7 @@ function profilePage(id,fromList){
   if(!fromList&&v&&v.type==='edit'&&can('employees','E'))return empForm(v.id,'profile');
   id=id||MYEMP[state.role];
   const e=DATA.emps.find(x=>x.id===id); if(!e)return '';
-  const own=id===MYEMP[state.role], sens=canManage()||own;
+  const own=id===MYEMP[state.role], sens=canManage()||own||apSens('kyc')||apSens('bank');
   const kv=(l,val)=>`<div><small>${t(l)}</small><b>${val===''||val==null?'-':val}</b></div>`;
   const tabs=(sens?['personal','job','jd','statutory','bankd','docs']:['personal','job']).concat(typeof own!=='undefined'&&own?['notif']:[]);
   if(!tabs.includes(state.ptab))state.ptab='personal';
@@ -3930,6 +3930,170 @@ const TAR=[['TA-01','Survey / Poll tasks','survey','','Task goes directly to the
 /* a step can name one employee. If that person has left or is not working, nobody holds the step and it goes to HR */
 const empHolder=id=>{const e=empById(+id);return e&&e.active!==false&&(!e.lwd||e.lwd>=TODAY_S)&&(!e.status||e.status==='Working')?[+id]:[]};
 const stepTxt=s=>s.k==='emp'?L('Employee','कर्मचारी')+': '+(s.emp?nm_(+s.emp):'?'):s.k==='init'?L('Initiator','शुरू करने वाला')+(s.role?' ('+(ROLES.find(r=>r.id===s.role)||{}).name+')':''):s.k==='rm'?L('Reporting Manager','रिपोर्टिंग मैनेजर'):(ROLES.find(r=>r.id===s.role)||{name:'?'}).name+(s.multi==='first'?' ('+L('first available','पहला उपलब्ध')+')':s.multi==='all'?' ('+L('all','सब')+')':'');
+/* ---------- Access profiles: a named set of rights (what a person can do, and on whose data), added on top of Admin / HR / Manager / Employee. Given by designation, and as an extra to a person. ---------- */
+SRC.aprof=[];SRC.adesg=[];SRC.aper=[];SRC.apmeta=[];
+const AP_ACTS=[['V','View','देखना'],['A','Add','जोड़ना'],['E','Edit','बदलना'],['P','Approve','मंज़ूर करना'],['X','Export','एक्सपोर्ट']];
+const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']]};
+const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे']};
+const AP_SENS=[['salary','See salary and CTC','सैलरी और CTC देखना'],['bank','See bank account details','बैंक खाते की जानकारी देखना'],['kyc','See Aadhaar, PAN and KYC','आधार, PAN और KYC देखना']];
+const AP_SCOPES=[['self','Self','सिर्फ़ खुद'],['team','My team (all levels)','मेरी टीम (सब स्तर)'],['branch','My branch','मेरी शाखा'],['division','My division','मेरा डिवीज़न'],['dept','My department','मेरा विभाग'],['all','Whole company','पूरी कंपनी'],['pick','Chosen branches or divisions','चुनी हुई शाखाएँ या डिवीज़न']];
+const AP={ver:0,cache:null};
+const apTouch=()=>{AP.ver++;AP.cache=null};
+function apProfsOf(empId){const e=empById(empId);if(!e)return [];const out=[], today=TODAY_S;
+  const push=(pid,src,ov)=>{const pr=SRC.aprof.find(p=>p.id===pid);if(pr&&pr.on!==false)out.push({pr,src,ov:ov||null})};
+  SRC.adesg.filter(d=>+d.desig===+e.desig).forEach(d=>(d.profiles||[]).forEach(pid=>push(pid,'des')));
+  SRC.aper.filter(x=>+x.emp===+empId&&(!x.till||x.till>=today)&&(!x.from||x.from<=today)).forEach(x=>push(x.prof,'per',x));
+  return out}
+function apIdx(){
+  const key=state.role+'|'+me()+'|'+TODAY_S+'|'+AP.ver+'|'+SRC.aprof.length+'|'+SRC.adesg.length+'|'+SRC.aper.length;
+  if(AP.cache&&AP.cache.key===key)return AP.cache.v;
+  const v={pages:{},sens:new Set(),sc:{}};
+  if(state.role!=='platform'&&me())apProfsOf(me()).forEach(({pr,ov})=>{
+    (pr.items||[]).forEach(it=>{const p=v.pages[it.page]||(v.pages[it.page]={acts:new Set(),sp:new Set(),scopes:[]});
+      String(it.acts||'').split('').forEach(a=>p.acts.add(a));(it.sp||[]).forEach(k=>p.sp.add(k));p.scopes.push({scope:(ov&&ov.scope)||it.scope||'self',pick:it.pick})});
+    Object.keys(pr.sens||{}).forEach(k=>{if(pr.sens[k])v.sens.add(k)})});
+  AP.cache={key,v};return v}
+function apHas(p,a){try{if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.acts.has(a)}catch(e){return false}}
+function apSp(p,k){if(canManage())return true;if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.sp.has(k)}
+function apSens(k){if(canManage())return true;if(!SRC.aprof.length)return false;return apIdx().sens.has(k)}
+function apScopeIds(page){
+  if(!SRC.aprof.length)return null;const idx=apIdx(), g=idx.pages[page];if(!g||!g.scopes.length)return null;if(idx.sc[page])return idx.sc[page];
+  const my=empById(me());if(!my)return null;const out=new Set(), team=teamIds(my.id);
+  g.scopes.forEach(sc=>{const k=sc.scope, pk=sc.pick||{};DATA.emps.forEach(e=>{if(!e.active)return;
+    if(k==='all'||(k==='self'&&e.id===my.id)||(k==='team'&&team.has(e.id))||(k==='branch'&&e.branch===my.branch)||(k==='division'&&e.division===my.division)||(k==='dept'&&e.dept===my.dept)||(k==='pick'&&((pk.branches||[]).includes(e.branch)||(pk.divisions||[]).includes(e.division))))out.add(e.id)})});
+  idx.sc[page]=out;return out}
+const apInScope=(page,empId)=>{const s=apScopeIds(page);return !!s&&s.has(empId)};
+const tnProf=()=>!canManage()&&apHas('training','V');
+function tnApTabs(a){if(canManage()||!SRC.aprof.length)return a;const need=[];if(apHas('training','V'))need.push('cal','div','ojt','hist');if(apSp('training','review'))need.push('rtpl');return [...need.filter(k=>!a.includes(k)),...a]}
+const apScopeName=(k,pick)=>{const d=AP_SCOPES.find(x=>x[0]===k), base=d?L(d[1],d[2]):k;if(k==='pick'&&pick){const n=[...(pick.branches||[]).map(i=>nm('branches',i)),...(pick.divisions||[]).map(i=>nm('divisions',i))];return n.length?n.join(', '):base}return base};
+const apItemTxt=it=>String(it.acts||'').split('').map(a=>(AP_ACTS.find(x=>x[0]===a)||[0,a])[1]).join(', ')+((it.sp||[]).length?' · '+(it.sp||[]).map(k=>{const d=(AP_SPECIAL[it.page]||[]).find(x=>x[0]===k);return d?L(d[1],d[2]):k}).join(', '):'');
+function apSeed(){if(SRC.apmeta.some(m=>m.seeded))return;
+  const T=(name,desc,items,sens)=>({id:++seq,type:'template',name,desc,on:true,items,sens:sens||{}});
+  SRC.aprof.push(T('Training Coordinator','Plans and runs trainings for a branch',[{page:'training',acts:'VAEX',sp:['create','assign','review','check'],scope:'branch'},{page:'employees',acts:'V',sp:[],scope:'branch'}]),
+   T('Store Manager','Runs the store: trainings of the branch, sees the branch staff',[{page:'training',acts:'VAE',sp:['create','review','check'],scope:'branch'},{page:'employees',acts:'V',sp:[],scope:'branch'}]),
+   T('Branch Staff Directory','Sees the staff of a branch, without salary or bank details',[{page:'employees',acts:'V',sp:[],scope:'branch'}]));
+  SRC.apmeta.push({id:++seq,seeded:true});apTouch()}
+function apExceeds(pr){if(state.role==='admin')return [];const out=[];
+  (pr.items||[]).forEach(it=>String(it.acts||'').split('').forEach(a=>{if(!(RIGHTS.hr[it.page]||[]).includes(a))out.push(t(it.page)+': '+(AP_ACTS.find(x=>x[0]===a)||[0,a])[1])}));return out}
+function apConflicts(items){const out=[];items.forEach(it=>{const a=String(it.acts||'');if(a.includes('E')&&a.includes('P'))out.push(it.page)});return out}
+const apBaseName=r=>({admin:L('Admin','एडमिन'),hr:'HR',manager:L('Manager','मैनेजर'),employee:L('Employee','कर्मचारी')}[r]||r);
+function aprofTab(){
+  if(state.role==='admin')apSeed();
+  const adm=state.role==='admin', P=SRC.aprof.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  const bi=[['admin',L('Everything','सब कुछ'),L('Whole company','पूरी कंपनी')],['hr',L('All modules except Settings','Settings छोड़कर सब मॉड्यूल'),L('Whole company','पूरी कंपनी')],['manager',L('Team requests, shifts, leave, tasks','टीम की रिक्वेस्ट, शिफ़्ट, छुट्टी, टास्क'),L('My team (all levels)','मेरी टीम (सब स्तर)')],['employee',L('Own data only','सिर्फ़ अपना डेटा'),L('Self','सिर्फ़ खुद')]];
+  return `<div class="tools"><span style="color:var(--muted);font-size:13px;flex:1">${L('A profile is a named set of what can be done and on whose data. It is added on top of the Admin, HR, Manager or Employee level, so it never takes anything away. Only Admin makes or changes a profile; HR can give an existing one.','प्रोफ़ाइल एक नाम वाला सेट है: क्या किया जा सकता है और किसके डेटा पर। यह Admin, HR, Manager या Employee स्तर के ऊपर जुड़ता है, इसलिए कुछ घटाता नहीं। प्रोफ़ाइल सिर्फ़ Admin बनाता या बदलता है; HR बना हुआ प्रोफ़ाइल दे सकता है।')}</span>${adm?`<button class="btn btn-p" data-apnew>+ ${L('New profile','नया प्रोफ़ाइल')}</button>`:''}</div>
+  <div class="card tw"><table class="tbl"><thead><tr><th>${L('Profile','प्रोफ़ाइल')}</th><th>${L('Type','प्रकार')}</th><th>${L('Gives access to','किसका एक्सेस')}</th><th>${L('Whose data','किसका डेटा')}</th><th>${L('By designation','पद से')}</th><th>${L('Extra to people','अतिरिक्त (लोग)')}</th><th></th></tr></thead><tbody>
+   ${bi.map(([r,g,w])=>`<tr><td><b>${apBaseName(r)}</b></td><td><span class="pill p-gray" style="background:#eef2f2;color:var(--muted)">${r==='admin'?L('Built-in · locked','बिल्ट-इन · लॉक'):L('Built-in','बिल्ट-इन')}</span></td><td style="font-size:12px">${g}</td><td style="font-size:12px">${w}</td><td>—</td><td>—</td><td style="text-align:right">${r==='admin'?'':`<button class="btn btn-o btn-s" data-apbi="${r}">${L('Rights','अधिकार')}</button>`}</td></tr>`).join('')}
+   ${P.map(p=>{const dn=SRC.adesg.filter(d=>(d.profiles||[]).includes(p.id)).length, xn=SRC.aper.filter(a=>a.prof===p.id).length, sc=[...new Set((p.items||[]).map(i=>apScopeName(i.scope,i.pick)))].join(', ');
+    return `<tr style="${p.on===false?'opacity:.55':''}"><td><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${esc(p.desc||'')}</small></td><td><span class="pill ${p.type==='template'?'p-teal':'p-warn'}">${p.type==='template'?L('Template','टेम्पलेट'):L('Custom','कस्टम')}</span></td>
+     <td style="font-size:12px">${(p.items||[]).map(i=>`<b>${t(i.page)}</b>: ${esc(apItemTxt(i))}`).join('<br>')||'—'}${Object.keys(p.sens||{}).some(k=>p.sens[k])?`<br><span class="pill p-warn">${L('sensitive data','संवेदनशील डेटा')}</span>`:''}</td><td style="font-size:12px">${sc||'—'}</td><td>${dn}</td><td>${xn}</td>
+     <td style="text-align:right;white-space:nowrap">${adm?`<button class="btn btn-o btn-s" data-aped="${p.id}">${t('edit')}</button> <button class="btn btn-o btn-s" data-apcopy="${p.id}">${L('Copy','कॉपी')}</button> <button class="btn btn-o btn-s ${p.on===false?'':'btn-d'}" data-aptog="${p.id}">${p.on===false?t('activate'):t('inactivate')}</button>`:''}</td></tr>`}).join('')}
+  </tbody></table></div>
+  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
+}
+function apProfModal(id,copyOf){
+  const src=id?SRC.aprof.find(x=>x.id===id):copyOf?SRC.aprof.find(x=>x.id===copyOf):null;
+  const pr=src?JSON.parse(JSON.stringify(src)):{name:'',desc:'',items:[],sens:{},type:'custom',on:true};if(copyOf)pr.name=pr.name+' (copy)';
+  const pages=Object.keys(AP_LIVE), itemOf=p=>(pr.items||[]).find(i=>i.page===p)||{page:p,acts:'',sp:[],scope:'branch',pick:{branches:[],divisions:[]}};
+  const row=p=>{const it=itemOf(p), pk=it.pick||{branches:[],divisions:[]};
+   return `<div data-aprow="${p}" style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px"><b>${t(p)}</b> <small style="color:var(--muted)">${L(...AP_LIVE[p])}</small>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">${AP_ACTS.map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;gap:5px;align-items:center"><input type="checkbox" data-aa="${k}" ${String(it.acts).includes(k)?'checked':''}> ${L(en,hi)}</label>`).join('')}</div>
+    ${(AP_SPECIAL[p]||[]).length?`<div style="margin-top:8px;font-size:12px;color:var(--muted)">${L('Special actions','खास काम')}</div><div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:4px">${AP_SPECIAL[p].map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;gap:5px;align-items:center"><input type="checkbox" data-as="${k}" ${(it.sp||[]).includes(k)?'checked':''}> ${L(en,hi)}</label>`).join('')}</div>`:''}
+    <label style="margin-top:10px">${L('Whose data','किसका डेटा')}</label><select class="inp" data-asc>${AP_SCOPES.map(([k,en,hi])=>`<option value="${k}" ${it.scope===k?'selected':''}>${L(en,hi)}</option>`).join('')}</select>
+    <div data-apick style="display:${it.scope==='pick'?'block':'none'};margin-top:6px"><div style="font-size:12px;color:var(--muted)">${L('Branches','शाखाएँ')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.branches.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pb="${b.id}" ${(pk.branches||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div><div style="font-size:12px;color:var(--muted);margin-top:6px">${L('Divisions','डिवीज़न')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.divisions.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pd="${b.id}" ${(pk.divisions||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div></div></div>`};
+  const bg=openModal(`<h3>${id?t('edit'):copyOf?L('Copy of a profile','प्रोफ़ाइल की कॉपी'):L('New profile','नया प्रोफ़ाइल')}</h3><label>${L('Profile name','प्रोफ़ाइल का नाम')}</label><input class="inp" name="nm" value="${esc(pr.name)}"><label>${L('Description','विवरण')}</label><input class="inp" name="ds" value="${esc(pr.desc||'')}">
+   ${pages.map(row).join('')}
+   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (payroll, leave, attendance, recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (पेरोल, छुट्टी, हाज़िरी, भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
+   <div style="margin-top:12px;font-weight:600;font-size:13px">${L('Sensitive data (off unless switched on)','संवेदनशील डेटा (बंद, जब तक चालू न करें)')}</div>
+   ${AP_SENS.map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span>${L(en,hi)}</span><input type="checkbox" data-sens="${k}" ${pr.sens&&pr.sens[k]?'checked':''}></label>`).join('')}
+   <div id="apw" style="display:none;margin-top:12px;background:var(--bad-l);border:1px solid #f3c0c0;border-radius:10px;padding:11px 13px;color:var(--bad);font-size:13px"></div>
+   <div id="aprs" style="display:none"><label>${L('Reason for allowing it (kept in the audit log)','अनुमति का कारण (ऑडिट लॉग में रहेगा)')}</label><input class="inp" name="rs"></div>
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
+  (f,close,bg2)=>{const err=m=>bg2.querySelector('#me').textContent=m, v=Object.fromEntries(new FormData(f));
+    if(!(v.nm||'').trim())return err(t('e_req'));
+    if(SRC.aprof.some(x=>x.id!==id&&x.name.toLowerCase()===v.nm.trim().toLowerCase()))return err(t('e_dup'));
+    const items=[];bg2.querySelectorAll('[data-aprow]').forEach(r=>{const p=r.dataset.aprow, acts=AP_ACTS.map(a=>a[0]).filter(k=>r.querySelector(`[data-aa="${k}"]`).checked).join(''), sp=[...r.querySelectorAll('[data-as]:checked')].map(c=>c.dataset.as), scope=r.querySelector('[data-asc]').value;
+      if(!acts&&!sp.length)return;const it={page:p,acts:acts||'',sp,scope};if(scope==='pick')it.pick={branches:[...r.querySelectorAll('[data-pb]:checked')].map(c=>+c.dataset.pb),divisions:[...r.querySelectorAll('[data-pd]:checked')].map(c=>+c.dataset.pd)};items.push(it)});
+    const sens={};bg2.querySelectorAll('[data-sens]').forEach(c=>{if(c.checked)sens[c.dataset.sens]=true});
+    if(!items.length&&!Object.keys(sens).length)return err(L('Give at least one right, or switch on a sensitive data item','कम से कम एक अधिकार दें, या संवेदनशील डेटा का कोई स्विच चालू करें'));
+    const bad=items.find(i=>i.scope==='pick'&&!(i.pick.branches.length||i.pick.divisions.length));if(bad)return err(L('Choose the branches or divisions for "Chosen branches or divisions"','"चुनी हुई शाखाएँ या डिवीज़न" के लिए शाखाएँ या डिवीज़न चुनें'));
+    const cf=apConflicts(items), risk=(pr.risk||[]).filter(r=>cf.includes(r.page));
+    if(cf.length&&!(v.rs||'').trim()){const w=bg2.querySelector('#apw');w.style.display='block';w.innerHTML=`<b>${L('The same person can edit and approve','एक ही व्यक्ति बदल भी सकता है और मंज़ूर भी कर सकता है')}</b><br>${cf.map(p=>t(p)).join(', ')}: ${L('this profile has both Edit and Approve. Remove one, or write a reason to allow it.','इस प्रोफ़ाइल में Edit और Approve दोनों हैं। एक हटाएँ, या अनुमति का कारण लिखें।')}`;bg2.querySelector('#aprs').style.display='block';return}
+    const nr=cf.map(p=>({page:p,reason:(v.rs||'').trim()||((risk.find(r=>r.page===p)||{}).reason||'')}));
+    const data={name:v.nm.trim(),desc:(v.ds||'').trim(),items,sens,risk:nr};
+    if(id){const p0=SRC.aprof.find(x=>x.id===id);Object.assign(p0,data);audit('Access profile','Changed',data.name,items.map(i=>t(i.page)+' '+i.acts).join('; '))}
+    else{SRC.aprof.push({id:++seq,type:'custom',on:true,...data});audit('Access profile','Created',data.name,items.map(i=>t(i.page)+' '+i.acts).join('; '))}
+    if(nr.length)audit('Access profile','Edit and Approve allowed',data.name,nr.map(r=>t(r.page)+': '+r.reason).join('; '));
+    apTouch();close();toast(t('saved'));render()});
+  const m=bg.querySelector('.modal');if(m){m.style.maxWidth='720px';m.style.maxHeight='88vh';m.style.overflow='auto'}
+  bg.querySelectorAll('[data-asc]').forEach(s=>s.onchange=()=>{s.closest('[data-aprow]').querySelector('[data-apick]').style.display=s.value==='pick'?'block':'none'});
+}
+function apDesigModal(did){
+  const d=DATA.desigs.find(x=>x.id===did), cur=SRC.adesg.find(x=>+x.desig===+did), has=new Set(cur?cur.profiles:[]), list=SRC.aprof.filter(p=>p.on!==false||has.has(p.id));
+  openModal(`<h3>${esc(d.name)}</h3><p style="color:var(--muted);font-size:13px">${L('Everyone in this designation gets the ticked profiles, including a new joiner from the day of joining.','इस पद के सभी लोगों को टिक किए प्रोफ़ाइल मिलते हैं, नए जॉइनर को जॉइनिंग के दिन से।')}</p>
+   ${list.map(p=>{const ex=apExceeds(p);return `<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:400"><input type="checkbox" name="p${p.id}" ${has.has(p.id)?'checked':''} ${ex.length&&!has.has(p.id)?'disabled':''}><span><b>${esc(p.name)}</b><small style="display:block;color:var(--muted)">${(p.items||[]).map(i=>t(i.page)+': '+esc(apItemTxt(i))+' · '+apScopeName(i.scope,i.pick)).join(' | ')}</small>${ex.length&&!has.has(p.id)?`<small style="color:var(--bad);display:block">${L('You cannot give this: it has more than HR rights','यह आप नहीं दे सकते: इसमें HR से ज़्यादा अधिकार हैं')} (${esc(ex.join(', '))})</small>`:''}</span></label>`}).join('')||`<p style="color:var(--muted)">${L('No profile yet. Admin makes them in Access Profiles.','अभी कोई प्रोफ़ाइल नहीं। Admin उन्हें Access Profiles में बनाता है।')}</p>`}
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
+  (f,close)=>{const v=Object.fromEntries(new FormData(f)), ids=list.filter(p=>v['p'+p.id]).map(p=>p.id);
+    const e0=SRC.adesg.findIndex(x=>+x.desig===+did);
+    if(!ids.length){if(e0>=0)SRC.adesg.splice(e0,1)}else if(e0>=0)SRC.adesg[e0].profiles=ids;else SRC.adesg.push({id:++seq,desig:did,profiles:ids});
+    audit('Access profile','Designation',d.name,ids.map(i=>(SRC.aprof.find(p=>p.id===i)||{}).name).join(', ')||'none');apTouch();close();toast(t('saved'));render()});
+}
+function apPersonModal(){
+  const emps=DATA.emps.filter(e=>e.active), list=SRC.aprof.filter(p=>p.on!==false);
+  openModal(`<h3>${L('Give extra access to a person','किसी व्यक्ति को अतिरिक्त एक्सेस दें')}</h3>
+   <label>${L('Person','व्यक्ति')}</label><select class="inp" name="emp">${emps.map(e=>`<option value="${e.id}">${esc(e.name)} · ${esc(e.code||'')} · ${esc(nm('desigs',e.desig))}</option>`).join('')}</select>
+   <label>${L('Profile','प्रोफ़ाइल')}</label><select class="inp" name="prof">${list.map(p=>{const ex=apExceeds(p);return `<option value="${p.id}" ${ex.length?'disabled':''}>${esc(p.name)}${ex.length?' ('+L('more than HR rights','HR से ज़्यादा अधिकार')+')':''}</option>`}).join('')}</select>
+   <label>${L('Whose data','किसका डेटा')}</label><select class="inp" name="scope"><option value="">${L('As in the profile','जैसा प्रोफ़ाइल में है')}</option>${AP_SCOPES.filter(s=>s[0]!=='pick').map(([k,en,hi])=>`<option value="${k}">${L(en,hi)}</option>`).join('')}</select>
+   <label>${L('Valid till (optional)','कब तक (वैकल्पिक)')}</label><input class="inp" type="date" name="till" min="${TODAY_S}">
+   <label>${L('Reason (kept in the audit log)','कारण (ऑडिट लॉग में रहेगा)')} *</label><input class="inp" name="rs">
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Give access','एक्सेस दें')}</button></div>`,
+  (f,close,bg)=>{const v=Object.fromEntries(new FormData(f)), err=m=>bg.querySelector('#me').textContent=m;
+    if(!v.prof)return err(L('Choose a profile','प्रोफ़ाइल चुनें'));if(!(v.rs||'').trim())return err(t('e_req'));
+    if(state.role!=='admin'&&+v.emp===me())return err(L('You cannot give extra access to yourself','आप खुद को अतिरिक्त एक्सेस नहीं दे सकते'));
+    if(SRC.aper.some(a=>+a.emp===+v.emp&&a.prof===+v.prof&&(!a.till||a.till>=TODAY_S)))return err(L('This person already has this profile','इस व्यक्ति के पास यह प्रोफ़ाइल पहले से है'));
+    const pr=SRC.aprof.find(p=>p.id===+v.prof);SRC.aper.push({id:++seq,emp:+v.emp,prof:pr.id,scope:v.scope||'',from:TODAY_S,till:v.till||'',reason:v.rs.trim(),by:me(),at:TODAY_S});
+    audit('Access profile','Extra access given',empById(+v.emp).name,`${pr.name}${v.till?' till '+v.till:''}; ${v.rs.trim()}`);apTouch();close();toast(t('saved'));render()});
+}
+function apRemovePerson(id){const a=SRC.aper.find(x=>x.id===id);if(!a)return;const pr=SRC.aprof.find(p=>p.id===a.prof)||{name:'?'};
+  openModal(`<h3>${L('Remove extra access','अतिरिक्त एक्सेस हटाएँ')}</h3><p>${nmE(a.emp)} · <b>${esc(pr.name)}</b></p><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p btn-d">${L('Remove','हटाएँ')}</button></div>`,
+  (f,close)=>{SRC.aper.splice(SRC.aper.findIndex(x=>x.id===id),1);audit('Access profile','Extra access removed',empById(a.emp).name,pr.name);apTouch();close();toast(t('saved'));render()})}
+function apViewer(e){
+  const role=(typeof LIVE!=='undefined'&&LIVE.prof&&LIVE.prof[e.id]&&LIVE.prof[e.id].role)||roleOf(e), profs=apProfsOf(e.id), rows=[];
+  const baseScope={admin:L('Whole company','पूरी कंपनी'),hr:L('Whole company','पूरी कंपनी'),manager:L('My team (all levels)','मेरी टीम (सब स्तर)'),employee:L('Self','सिर्फ़ खुद')}[role];
+  PAGES.filter(p=>modPageOn(p)).forEach(p=>{const base=(RIGHTS[role]&&RIGHTS[role][p])||[], acts=new Set(base), sp=new Set(), sc=[], src=[];
+    if(base.length){src.push(['base',apBaseName(role)]);sc.push(baseScope)}
+    profs.forEach(({pr,src:s,ov})=>(pr.items||[]).filter(i=>i.page===p).forEach(it=>{String(it.acts||'').split('').forEach(a=>acts.add(a));(it.sp||[]).forEach(k=>sp.add(k));sc.push(apScopeName((ov&&ov.scope)||it.scope,it.pick));src.push([s,pr.name+(ov&&ov.till?' · '+L('till','तक')+' '+fmtY(ov.till):'')])}));
+    if(acts.size||sp.size)rows.push({p,acts,sp,sc:[...new Set(sc)],src})});
+  const held=ROLES.filter(r=>r.st==='Active'&&r.maps.some(m=>+m.holder===e.id)), sens=new Set();profs.forEach(({pr})=>Object.keys(pr.sens||{}).forEach(k=>{if(pr.sens[k])sens.add(k)}));
+  const tag={base:['#eef2f2','var(--muted)',L('Base','बेस')],des:['var(--teal-l)','var(--teal)',L('Designation','पद')],per:['var(--gold-l)','#7a5d00',L('Extra','अतिरिक्त')],wf:['#e7edfb','#3a55b4',L('Workflow','वर्कफ़्लो')]};
+  const tg=(k,txt)=>`<span style="display:inline-block;font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;margin:0 4px 3px 0;background:${tag[k][0]};color:${tag[k][1]}">${tag[k][2]} · ${esc(txt)}</span>`;
+  return `<div style="margin:10px 0">${tg('base',apBaseName(role))}${profs.map(({pr,src:s})=>tg(s,pr.name)).join('')}</div>
+  <div class="card tw"><table class="tbl"><thead><tr><th>${L('Module','मॉड्यूल')}</th><th>${L('Can do','क्या कर सकता है')}</th><th>${L('Whose data','किसका डेटा')}</th><th>${L('Why','क्यों')}</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr><td><b>${t(r.p)}</b></td><td style="font-size:13px">${[...r.acts].map(a=>(AP_ACTS.find(x=>x[0]===a)||[0,a])[1]).join(', ')}${r.sp.size?'<br><small style="color:var(--muted)">'+[...r.sp].map(k=>{const d=(AP_SPECIAL[r.p]||[]).find(x=>x[0]===k);return d?L(d[1],d[2]):k}).join(', ')+'</small>':''}</td><td style="font-size:13px">${r.sc.join(', ')}</td><td>${r.src.map(([k,x])=>tg(k,x)).join('')}</td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">${t('bd_empty')}</td></tr>`}
+   ${held.length?`<tr><td><b>${L('Approvals','मंज़ूरी')}</b></td><td colspan="3">${held.map(r=>tg('wf',r.name)).join('')}</td></tr>`:''}
+   <tr><td><b>${L('Salary, bank, KYC','सैलरी, बैंक, KYC')}</b></td><td colspan="3">${['admin','hr'].includes(role)?`<span class="pill p-ok">${L('All','सब')}</span>`:AP_SENS.map(([k,en,hi])=>`<span class="pill ${sens.has(k)?'p-ok':'p-bad'}">${L(en,hi)}: ${sens.has(k)?L('yes','हाँ'):L('hidden','छुपा')}</span>`).join(' ')}</td></tr>
+  </tbody></table></div>
+  <p class="rule" style="font-size:13px">${L('Grey = base level, green = from the designation, gold = extra for this person, blue = because of an approval workflow. Rights of modules that are not connected to profiles yet come from the base level only.','धूसर = बेस लेवल, हरा = पद से, सुनहरा = इस व्यक्ति को अतिरिक्त, नीला = अप्रूवल वर्कफ़्लो की वजह से। जो मॉड्यूल अभी प्रोफ़ाइल से नहीं जुड़े, उनके अधिकार सिर्फ़ बेस लेवल से आते हैं।')}</p>`;
+}
+function awhoTab(){
+  const sub=state.awt||'desig', e0=empById(state.awsub||me());
+  const seg=`<div class="tools"><div class="seg">${[['desig',L('By designation','पद के हिसाब से')],['person',L('By person (extra)','व्यक्ति के हिसाब से (अतिरिक्त)')],['viewer',L('Access viewer','एक्सेस व्यूअर')]].map(([k,l])=>`<button data-awt="${k}" class="${sub===k?'on':''}">${l}</button>`).join('')}</div>${sub==='person'&&canManage()?`<div style="flex:1"></div><button class="btn btn-p" data-apnewper>+ ${L('Give extra access','अतिरिक्त एक्सेस दें')}</button>`:''}</div>`;
+  if(sub==='desig')return seg+`<div class="card tw"><table class="tbl"><thead><tr><th>${L('Designation','पद')}</th><th>${L('People','लोग')}</th><th>${L('Profiles given','दिए गए प्रोफ़ाइल')}</th><th></th></tr></thead><tbody>${
+    DATA.desigs.filter(d=>!d.off).map(d=>{const cur=SRC.adesg.find(x=>+x.desig===+d.id), n=DATA.emps.filter(e=>e.active&&+e.desig===+d.id).length;
+     return `<tr><td><b>${esc(d.name)}</b></td><td>${n}</td><td>${cur?cur.profiles.map(i=>`<span class="pill p-teal">${esc((SRC.aprof.find(p=>p.id===i)||{name:'?'}).name)}</span>`).join(' '):`<small style="color:var(--muted)">${L('None (base level only)','कोई नहीं (सिर्फ़ बेस लेवल)')}</small>`}</td><td style="text-align:right">${canManage()?`<button class="btn btn-o btn-s" data-apdg="${d.id}">${t('edit')}</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`;
+  if(sub==='person')return seg+`<div class="card tw"><table class="tbl"><thead><tr><th>${L('Person','व्यक्ति')}</th><th>${L('Profile','प्रोफ़ाइल')}</th><th>${L('Whose data','किसका डेटा')}</th><th>${L('Valid till','कब तक')}</th><th>${L('Reason','कारण')}</th><th>${L('Given by','किसने दिया')}</th><th></th></tr></thead><tbody>${
+    SRC.aper.slice().reverse().map(a=>{const pr=SRC.aprof.find(p=>p.id===a.prof)||{name:'?',items:[]}, over=a.till&&a.till<TODAY_S;return `<tr style="${over?'opacity:.55':''}"><td><b>${nmE(a.emp)}</b></td><td>${esc(pr.name)}</td><td style="font-size:12px">${a.scope?apScopeName(a.scope):L('As in the profile','जैसा प्रोफ़ाइल में है')}</td><td>${a.till?fmtY(a.till)+(over?` <span class="pill p-bad">${L('ended','खत्म')}</span>`:''):'—'}</td><td style="font-size:12px">${esc(a.reason||'')}</td><td>${nmE(a.by)}<small style="display:block;color:var(--muted)">${fmtY(a.at)}</small></td><td style="text-align:right">${canManage()?`<button class="btn btn-o btn-s btn-d" data-apdelper="${a.id}">${L('Remove','हटाएँ')}</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px">${t('bd_empty')}</td></tr>`}</tbody></table></div>`;
+  return seg+`<div class="card"><select class="inp" id="awsub" style="max-width:320px">${DATA.emps.filter(e=>e.active).map(e=>`<option value="${e.id}" ${e.id===e0.id?'selected':''}>${esc(e.name)} · ${esc(nm('desigs',e.desig))}</option>`).join('')}</select>${apViewer(e0)}</div>`;
+}
+Object.assign(NEWT,{aprof:['Access Profiles','एक्सेस प्रोफ़ाइल'],awho:['Who has what','किसके पास क्या']});
+const _beAP=bindExtra;
+bindExtra=function(){_beAP();const m=$('#main'), on=(s,fn)=>m.querySelectorAll(s).forEach(fn);
+  on('[data-apnew]',b=>b.onclick=()=>apProfModal(null));on('[data-aped]',b=>b.onclick=()=>apProfModal(+b.dataset.aped));on('[data-apcopy]',b=>b.onclick=()=>apProfModal(null,+b.dataset.apcopy));
+  on('[data-aptog]',b=>b.onclick=()=>{const p=SRC.aprof.find(x=>x.id===+b.dataset.aptog);p.on=p.on===false;audit('Access profile',p.on?'Activated':'Inactivated',p.name,'');apTouch();render()});
+  on('[data-apbi]',b=>b.onclick=()=>{state.rrole=b.dataset.apbi;state.stab='rights';render()});
+  on('[data-awt]',b=>b.onclick=()=>{state.awt=b.dataset.awt;render()});on('[data-apdg]',b=>b.onclick=()=>apDesigModal(+b.dataset.apdg));
+  on('[data-apnewper]',b=>b.onclick=apPersonModal);on('[data-apdelper]',b=>b.onclick=()=>apRemovePerson(+b.dataset.apdelper));
+  const s=$('#awsub');if(s)s.onchange=()=>{state.awsub=+s.value;render()}};
 function rolesTab(){
   return `<div class="tools"><span style="color:var(--muted);font-size:13px">${L('A role finds the right person from the subject employee’s branch, division, department or designation. Changing a person changes nothing in the workflow.','रोल, संबंधित कर्मचारी की शाखा, डिवीज़न, विभाग या पद से सही व्यक्ति ढूँढता है। व्यक्ति बदलने से वर्कफ़्लो नहीं बदलता।')}</span><div style="flex:1"></div>${can('settings','A')?`<button class="btn btn-p" data-rolenew>+ ${L('New role','नया रोल')}</button>`:''}</div>
   <div class="card tw"><table class="tbl"><thead><tr><th>ID</th><th>${L('Role','रोल')}</th><th>${L('Mapping (condition → holder)','मैपिंग (शर्त → धारक)')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
@@ -3995,10 +4159,10 @@ function taModal(id){
 }
 /* the Settings page itself: new tabs first, the old org / rights / audit tabs kept */
 function settingsPage(){
-  const tabs=['general','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','nevents','nmsg','nrem','nlog','supsetup','autotask','salmethod','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
+  const tabs=['general','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','aprof','awho','nevents','nmsg','nrem','nlog','supsetup','autotask','salmethod','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
   const head=`<div class="page-h"><div><h1>${t('settings')}</h1><p>${t('settings_sub')}</p></div>${ORG[tab]&&can('settings','A')?`<button class="btn btn-p" data-sadd>+ ${t('add')} ${t(tab)}</button>`:''}</div>
    <div class="tabs">${tabs.map(k=>`<button data-stab="${k}" class="${tab===k?'on':''}">${stLabel(k)}</button>`).join('')}</div>`;
-  const body={general:generalTab,autotask:autoTaskTab,salmethod:salMethodTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
+  const body={general:generalTab,aprof:aprofTab,awho:awhoTab,autotask:autoTaskTab,salmethod:salMethodTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
   if(body)return head+body();
   if(tab==='rights')return head+rightsTab();
   if(tab==='audit')return head+auditTab();
@@ -4439,7 +4603,7 @@ function trainingPage(){
 }
 function tnCal(){
   const f=state.tnf, all=SRC.tsess.slice().sort((a,b)=>a.date<b.date?1:-1), rows=all.filter(s=>(!f||s.tstatus===f)&&(canManage()||s.tid===me()||s.aud.some(a=>scope().some(e=>e.id===a))));
-  return `<div class="tools"><div class="seg">${[['',L('All','सभी')],['Planned',L('Scheduled','तय')],['Completed',L('Completed','पूरे')],['Cancelled',L('Cancelled','रद्द')]].map(([v,l])=>`<button data-tnf="${v}" class="${f===v?'on':''}">${l}</button>`).join('')}</div><div style="flex:1"></div>${can('training','E')?`<button class="btn btn-p" data-tnnew>+ ${L('New session','नया सत्र')}</button>`:''}</div>
+  return `<div class="tools"><div class="seg">${[['',L('All','सभी')],['Planned',L('Scheduled','तय')],['Completed',L('Completed','पूरे')],['Cancelled',L('Cancelled','रद्द')]].map(([v,l])=>`<button data-tnf="${v}" class="${f===v?'on':''}">${l}</button>`).join('')}</div><div style="flex:1"></div>${can('training','E')||apSp('training','create')?`<button class="btn btn-p" data-tnnew>+ ${L('New session','नया सत्र')}</button>`:''}</div>
   <div class="card tw"><table class="tbl"><thead><tr><th>${L('Session','सत्र')}</th><th>${L('Date','तारीख़')}</th><th>${L('Trainer','ट्रेनर')}</th><th>${L('Audience','दर्शक')}</th><th>${L('Test','टेस्ट')}</th><th>${t('status')}</th></tr></thead><tbody id="tnTbl">${
    rows.map(s=>{const pres=SRC.tatt.filter(a=>a.sess===s.id&&tnIsPres(a)).length;return `<tr data-tns="${s.id}" style="cursor:pointer"><td><b>${s.no}</b> ${esc(s.title)}<small style="display:block;color:var(--muted)">${esc(s.place)} · ${s.start}-${s.end}${s.planned!==s.date?` · ${L('moved from','पहले')} ${fmtS(s.planned)}`:''}</small></td><td>${fmtS(s.date)}</td><td>${esc(s.trainer)}</td><td>${s.aud.length}${s.tstatus==='Completed'?` <small style="color:var(--muted)">(${pres} ${L('present','उपस्थित')})</small>`:''}</td><td>${s.hasTest?s.qids.length+' Q':'—'}</td><td>${tnPill(s.tstatus)}</td></tr>`}).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">${t('bd_empty')}</td></tr>`}</tbody></table></div>`;
 }
@@ -4640,11 +4804,11 @@ function tnNewModal(){
   bindChips();
 }
 function tnSessModal(id){
-  const s=tnSess(id), canAct=canManage()||s.tid===me(), att=SRC.tatt.filter(a=>a.sess===id), done=s.tstatus==='Completed', pastDate=s.date<=TODAY_S;
+  const s=tnSess(id), canAct=canManage()||s.tid===me()||(apSp('training','create')&&s.aud.some(a=>apInScope('training',a))), rvOK=canManage()||s.tid===me()||apSp('training','review'), chkOK=canManage()||s.tid===me()||apSp('training','check'), att=SRC.tatt.filter(a=>a.sess===id), done=s.tstatus==='Completed', pastDate=s.date<=TODAY_S;
   const acts=[];if(canAct&&s.tstatus==='Planned'){if(pastDate)acts.push(['comp',L('Mark completed','पूरा करें'),'btn-p']);acts.push(['resch',L('Reschedule','तारीख़ बदलें'),'btn-o']);acts.push(['canc',L('Cancel session','सत्र रद्द करें'),'btn-o btn-d'])}
   if(canAct&&done)acts.push(['mkup',L('Record makeup','मेकअप दर्ज करें'),'btn-o']);
-  const pendN=s.hasTest?SRC.ttest.filter(r=>r.sess===id&&r.pend).length:0;if(canAct&&done&&pendN)acts.push(['chk',L('Check answers','जवाब जाँचें')+' ('+pendN+')','btn-p']);
-  if(canAct&&done)acts.push(['rv',s.reviewTpl?(trnReviewLeft(id)?L('Continue review','रिव्यू जारी रखें'):L('View review summary','रिव्यू सारांश')):L('Start review','रिव्यू शुरू करें'),'btn-p']);
+  const pendN=s.hasTest?SRC.ttest.filter(r=>r.sess===id&&r.pend).length:0;if(chkOK&&done&&pendN)acts.push(['chk',L('Check answers','जवाब जाँचें')+' ('+pendN+')','btn-p']);
+  if(rvOK&&done)acts.push(['rv',s.reviewTpl?(trnReviewLeft(id)?L('Continue review','रिव्यू जारी रखें'):L('View review summary','रिव्यू सारांश')):L('Start review','रिव्यू शुरू करें'),'btn-p']);
   const fbAvg=(()=>{const f=SRC.tfb.filter(r=>r.sess===id);return f.length?(f.reduce((a,r)=>a+r.rating,0)/f.length).toFixed(2):'—'})(), fbDone=(TNF[id]||[]).length, pres=att.filter(a=>tnIsPres(a));
   openModal(`<h3>${s.no} · ${esc(s.title)} ${tnPill(s.tstatus)}</h3><p style="color:var(--muted);font-size:13px">${fmtY(s.date)} ${s.start}-${s.end} · ${esc(s.place)} · ${L('Trainer','ट्रेनर')}: ${esc(s.trainer)}${s.material?` · ${L('material','सामग्री')}: ${esc(s.material)} (${s.matHrs}h ${L('before','पहले')})`:''}</p>
    <div class="sec-t">${L('Audience','दर्शक')} (${s.aud.length})</div>${done?`<table class="tbl"><tbody>${s.aud.map(a=>{const r=att.find(x=>x.emp===a), tr=SRC.ttest.find(x=>x.sess===id&&x.emp===a);return `<tr><td>${nmE(a)}</td><td><span class="pill ${tnIsPres(r)?'p-ok':r&&r.status==='Excused'?'p-teal':'p-bad'}">${r?r.status:'—'}</span></td><td>${s.hasTest&&tnIsPres(r)?(tr?`${tr.pend?'⏳ ':''}${tr.pct}%${tr.missed?' ('+L('not taken','नहीं दिया')+')':''}${tr.ans?` <a href="#" data-tnv="${a}">${L('view','देखें')}</a>`:''}`:`<small style="color:var(--muted)">${L('open','खुला')}</small>`):''}</td></tr>`}).join('')}</tbody></table>`:`<div style="font-size:13px">${s.aud.map(nmE).join(', ')}</div>`}
@@ -4681,7 +4845,7 @@ function tnMakeupModal(id){
 }
 /* ---- Training review: templates, employee-wise review, summary ---- */
 function trtplPage(){
-  const E=can('training','E');
+  const E=can('training','E')||apSp('training','review');
   return `<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Build a set of review questions once; reuse it for every batch of this training.','रिव्यू के सवाल एक बार बनाएँ; इसी ट्रेनिंग की हर बैच में फिर इस्तेमाल करें।')}</span><div style="flex:1"></div>${E?`<button class="btn btn-p" data-trtnew>+ ${L('New template','नया टेम्पलेट')}</button>`:''}</div>
   <div class="card tw"><table class="tbl"><thead><tr><th>${L('Template','टेम्पलेट')}</th><th>${L('Questions','सवाल')}</th><th>${L('Used in','इस्तेमाल')}</th><th></th></tr></thead><tbody>${
    SRC.trtpl.map(tp=>`<tr><td><b>${esc(tp.name)}</b></td><td>${tp.qs.length}</td><td>${SRC.tsess.filter(s=>s.reviewTpl===tp.id).length} ${L('sessions','सत्र')}</td><td style="text-align:right">${E?`<button class="btn btn-o btn-s" data-trted="${tp.id}">${t('edit')}</button>`:''}</td></tr>`).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:20px">${t('bd_empty')}</td></tr>`}</tbody></table></div>`;
@@ -4908,8 +5072,8 @@ function ojtSuggest(){
 }
 function ojtCreate(emp,tpl,trainer,start,due,note){const o={id:++seq,no:sysNo('OJT',SRC.ojt.length+1),otrainer:trainer,emp,tpl:tpl.id,start,due,closed:'',result:'Open',status:'Assigned',obs:[],note:'',round:1,fb:''};SRC.ojt.push(o);audit('OJT','Assigned',`${empById(emp).name}: ${tpl.name}`,note||'');return o}
 function tnOjt(){
-  const mgr=state.role==='manager', rows=SRC.ojt.filter(o=>canManage()||o.otrainer===me()||(mgr&&scope().some(e=>e.id===o.emp))), sug=can('training','E')?ojtSuggest():[], newj=DATA.emps.filter(e=>e.active&&e.doj>=addD(TODAY_S,-30)&&!SRC.ojt.some(o=>o.emp===e.id));
-  return `<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Assigned → In coaching → Submitted → Closed. The trainer logs observations, the employee submits, the trainer does the final check.','तय → कोचिंग में → जमा → बंद। ट्रेनर निरीक्षण दर्ज करता है, कर्मचारी जमा करता है, ट्रेनर अंतिम जाँच करता है।')}</span><div style="flex:1"></div>${can('training','E')?`<button class="btn btn-p" data-ojtnew>+ ${L('New OJT','नई OJT')}</button>`:''}</div>
+  const mgr=state.role==='manager'||tnProf(), rows=SRC.ojt.filter(o=>canManage()||o.otrainer===me()||(mgr&&scope().some(e=>e.id===o.emp))), sug=can('training','E')?ojtSuggest():[], newj=DATA.emps.filter(e=>e.active&&e.doj>=addD(TODAY_S,-30)&&!SRC.ojt.some(o=>o.emp===e.id));
+  return `<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Assigned → In coaching → Submitted → Closed. The trainer logs observations, the employee submits, the trainer does the final check.','तय → कोचिंग में → जमा → बंद। ट्रेनर निरीक्षण दर्ज करता है, कर्मचारी जमा करता है, ट्रेनर अंतिम जाँच करता है।')}</span><div style="flex:1"></div>${can('training','E')||apSp('training','assign')?`<button class="btn btn-p" data-ojtnew>+ ${L('New OJT','नई OJT')}</button>`:''}</div>
   ${sug.length||newj.length?`<div class="card" style="margin-bottom:14px"><h3>${L('Suggested OJT (one click to create)','सुझाई गई OJT (एक क्लिक में बनाएँ)')}</h3>${sug.map((s,i)=>`<div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><span style="flex:1"><b>${esc(s.e.name)}</b> → ${s.t.name} <small style="color:var(--muted)">(${s.why})</small></span><button class="btn btn-p btn-s" data-ojtsug="${i}">${L('Create','बनाएँ')}</button></div>`).join('')}${newj.map(e=>`<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span style="flex:1"><b>${esc(e.name)}</b> ${L('is a new joiner: all 7 OJTs in the first 30 days','नया जॉइनर: पहले 30 दिन में सातों OJT')}</span><button class="btn btn-o btn-s" data-ojtnj="${e.id}">${L('Create all 7','सातों बनाएँ')}</button></div>`).join('')}</div>`:''}
   <div class="card tw"><table class="tbl"><thead><tr><th>${L('OJT','OJT')}</th><th>${t('employees')}</th><th>${L('Trainer','ट्रेनर')}</th><th>${L('Due','अंतिम')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
    rows.slice().sort((a,b)=>b.id-a.id).map(o=>{const od=o.status!=='Closed'&&o.due<TODAY_S;return `<tr><td><b>${esc(ojtTpl(o).name)}</b> <small style="color:var(--muted)">${o.no}${o.round>1?' · '+L('round','राउंड')+' '+o.round:''}</small></td><td>${nmE(o.emp)}</td><td>${nmE(o.otrainer)}</td><td>${fmtS(o.due)}${od?` <span class="pill p-bad">${L('overdue','देर')}</span>`:''}</td><td><span class="pill ${o.status==='Closed'?(o.result==='Pass'?'p-ok':'p-bad'):'p-warn'}">${o.status}${o.status==='Closed'?' · '+(o.result==='Pass'?'Pass':L('More coaching','और कोचिंग')):''}</span></td><td style="text-align:right"><button class="btn btn-o btn-s" data-ojtview="${o.id}">${L('Open','खोलें')}</button></td></tr>`}).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px">${t('bd_empty')}</td></tr>`}</tbody></table></div>`;
@@ -7860,7 +8024,7 @@ bindExtra=function(){_bindExtra39();const m=$('#main'), on=(s,fn)=>m.querySelect
 ['admin','hr','manager','employee'].forEach(r=>PAGES.forEach(p=>{if(!RIGHTS[r][p])RIGHTS[r][p]=[]}));
 /* Settings is now Core Setting, and the organisation masters sit together under Organization */
 Object.assign(T.en,{settings:'Core Setting'});Object.assign(T.hi,{settings:'कोर सेटिंग'});
-NAVSUB.settings=[['Organization','संगठन',['general','branches','divisions','depts','functions','desigs','levels']],['Location','लोकेशन',['gregion','country','bregion','state','district','city','zone']],['Automation','ऑटोमेशन',['roles','workflow','automation','rights']],['Rules and numbering','नियम और नंबरिंग',['sla','series','close']],['Templates','टेम्पलेट',['induction','daily','alt','stk']],['Account and audit','खाता और ऑडिट',['licence','accounts','audit']]];/* the sections added to My Assignment get their own rows in the Role access table */
+NAVSUB.settings=[['Organization','संगठन',['general','branches','divisions','depts','functions','desigs','levels']],['Location','लोकेशन',['gregion','country','bregion','state','district','city','zone']],['Automation','ऑटोमेशन',['roles','workflow','automation','rights','aprof','awho']],['Rules and numbering','नियम और नंबरिंग',['sla','series','close']],['Templates','टेम्पलेट',['induction','daily','alt','stk']],['Account and audit','खाता और ऑडिट',['licence','accounts','audit']]];/* the sections added to My Assignment get their own rows in the Role access table */
 Object.assign(T.en,{altjob:'Alteration jobs',stockaudit:'Stock audit',dailywork:'Daily work template'});Object.assign(T.hi,{altjob:'अल्टरेशन जॉब',stockaudit:'स्टॉक ऑडिट',dailywork:'रोज़ के काम का टेम्पलेट'});
 ['altjob','stockaudit','dailywork'].forEach(p=>{PAGEMOD[p]='decision';PAGES.push(p)});
 {const G={altjob:{admin:'VAEPX',hr:'VAEPX',manager:'VA',employee:'V'},stockaudit:{admin:'VAEPX',hr:'VAEPX',manager:'V',employee:'V'},dailywork:{admin:'VAEPX',hr:'VAEPX',manager:'',employee:''}};
@@ -8008,7 +8172,7 @@ const _render42=render;render=function(){branchSync();syncStates();_render42()};
 const SGR=[
  {id:'org',en:'Organization',hi:'संगठन',tabs:['general','functions','depts','branches','divisions','subdivs','desigs','levels']},
  {id:'loc',en:'Location',hi:'लोकेशन',tabs:['gregion','country','bregion','state','district','city','zone']},
- {id:'auto',en:'Automation',hi:'ऑटोमेशन',tabs:['roles','workflow','automation','rights']},
+ {id:'auto',en:'Automation',hi:'ऑटोमेशन',tabs:['roles','workflow','automation','rights','aprof','awho']},
  {id:'rules',en:'Rules and numbering',hi:'नियम और नंबरिंग',tabs:['sla','series','close']},
  {id:'tpl',en:'Templates',hi:'टेम्पलेट',tabs:['induction','daily','alt','stk']},
  {id:'acct',en:'Account and audit',hi:'खाता और ऑडिट',tabs:['licence','accounts','audit']}];
@@ -9041,7 +9205,7 @@ function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','
  a.splice(a.indexOf('ind')+1,0,'learn');if(can('learnmgr','V')){a.splice(a.indexOf('learn')+1,0,'courses','assign','progress');a.push('ccat')}
  else{if(lrHas('assign'))a.push('assign');if(lrHas('assign')||lrHas('check'))a.push('progress')}
  if(state.role==='admin')a.push('lrights');
- if(!canManage()&&state.role!=='manager'){const own=a.filter(k=>k!=='hist'&&(k!=='ind'||slHasInd()));return own}return a}
+ if(!canManage()&&state.role!=='manager'){const own=a.filter(k=>k!=='hist'&&(k!=='ind'||slHasInd()));return tnApTabs(own)}return tnApTabs(a)}
 const slHasInd=()=>{try{return indVisible().length>0}catch(e){return true}};
 /* ---------- data ---------- */
 const SLCAT=[],SLC=[],SLASG=[],SLP={},SLT=[],SLCERT=[],SLLOG=[],CREQ=[];
@@ -10958,7 +11122,7 @@ empForm=function(id,back,draft,errs){const h=_ef59(id,back,draft,errs), e=draft|
  return h.replace('<div class="acts">',()=>sec+'<div class="acts">')};
 const _pp59=profilePage;
 profilePage=function(id,fromList){const h=_pp59(id,fromList), eid=id||MYEMP[state.role], e=DATA.emps.find(x=>x.id===eid);
- if(!e||state.ptab!=='personal')return h;const own=eid===MYEMP[state.role];if(!(canManage()||own))return h;
+ if(!e||state.ptab!=='personal')return h;const own=eid===MYEMP[state.role];if(!(canManage()||own||apSens('kyc')))return h;
  const kv=(l,v)=>`<div><small>${l}</small><b>${v===''||v==null?'-':v}</b></div>`;
  const ec=[1,2].filter(n=>e['ec'+n+'_name']||e['ec'+n+'_mob']).map(n=>`${esc(e['ec'+n+'_name']||'-')}${e['ec'+n+'_rel']?' · '+esc(e['ec'+n+'_rel']):''}${e['ec'+n+'_mob']?' · '+esc(e['ec'+n+'_mob']):''}`);
  const x=`<div class="sec-t" style="margin-top:20px">${L('More details','और जानकारी')}</div><div class="kv">${kv(L('Marital status','वैवाहिक स्थिति'),esc(e.marital||''))}${kv(L('Weekly off','साप्ताहिक छुट्टी'),anDay(anWoOf(e))+(e.wo===''||e.wo==null?' ('+L('from shift roster','शिफ़्ट रोस्टर से')+')':''))}${canManage()?kv(L('Category','श्रेणी'),esc(e.caste||'')):''}${kv(L('Emergency contacts','आपातकालीन संपर्क'),ec.length?ec.join('<br>'):'')}</div>`;
@@ -11786,14 +11950,14 @@ bindExtra=function(){_be67();const m=$('#main'), on=(s,fn)=>m.querySelectorAll(s
   if(!e.aadhaar)e.aadhaar='23456789'+pad(1000+n,4);
   if(!e.uan)e.uan='1012345678'+pad(n,2)})})();
 state.reveal=state.reveal||{};
-function statKV(e){const can_=canManage()||e.id===MYEMP[state.role];
+function statKV(e){const can_=canManage()||e.id===MYEMP[state.role]||apSens('kyc');
  return [['pan','pan'],['aadhaar','aadhaar'],['uan','uan'],['esi','esi']].map(([l,k])=>{const on=!!state.reveal[e.id+'|'+k], v=e[k]||'';
   return `<div><small>${t(l)}</small><b>${on?esc(v):mask(v)}</b>${can_&&v?` <a href="#" data-statshow="${e.id}|${k}" style="font-size:12px;margin-left:8px">${on?L('Hide','छुपाएँ'):L('Show','दिखाएँ')}</a>`:''}</div>`}).join('')}
 /* the number is shown only while the tab is open; it hides again when the person goes elsewhere */
 const _r68=render;render=function(){if(!['statutory','bankd'].includes(state.ptab))state.reveal={};return _r68.apply(this,arguments)};
 const _be68=bindExtra;
 bindExtra=function(){_be68();$('#main').querySelectorAll('[data-statshow]').forEach(a=>a.onclick=ev=>{ev.preventDefault();const [id,k]=a.dataset.statshow.split('|'), e=DATA.emps.find(x=>x.id==id);if(!e)return;
- if(!(canManage()||e.id===MYEMP[state.role]))return;
+ if(!(canManage()||e.id===MYEMP[state.role]||apSens('kyc')||apSens('bank')))return;
  const key=id+'|'+k;if(state.reveal[key])delete state.reveal[key];else{state.reveal[key]=1;if(e.id!==MYEMP[state.role])audit('Profile','Full '+({pan:'PAN',aadhaar:'Aadhaar',uan:'UAN',esi:'ESI',acc:'Bank account'}[k])+' viewed',e.name,'')}
  render()})};
 
