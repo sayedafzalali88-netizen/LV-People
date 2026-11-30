@@ -49,6 +49,20 @@ If the page closes during a recording, the recording is kept on that device and 
 - ElevenLabs Scribe: billed per hour of audio (see your ElevenLabs plan).
 - Claude Opus 5.5 ($4 per million input tokens, $20 per million output tokens): a 1-hour meeting is about 15,000–25,000 tokens in and 6,000–12,000 out, plus thinking, so roughly ₹20–50 per meeting. To spend less, set `MEETING_LLM_EFFORT=medium` or `MEETING_LLM_MODEL=claude-sonnet-5-5`.
 
+## How the summary is made (long meetings)
+
+The Supabase free plan stops a server call after about 150 seconds, and one call writing everything for a 1-hour meeting takes longer. So the summary is made in parts, each in its own server call, side by side:
+
+| Part | What it writes |
+|---|---|
+| Summary | summary, follow-up message, agenda points covered, mood |
+| Strategy | the work areas with steps, KPIs and risks (then starts the Plan) |
+| Plan | the roadmap, quick wins and next meeting agenda, from the strategy |
+| Analysis 1, 2, … | topic, on/off agenda and tone of about 200 transcript lines each |
+
+The part that finishes last puts them together. A part stops itself after 135 seconds with "took too long" instead of being cut off silently; a part that shows "running" for more than 3 minutes is treated as stopped. "Start again" runs only the parts that did not finish. A 1-hour meeting takes about 2–3 minutes.
+Logic: `supabase/functions/meeting-assistant/parts.ts` (tests in `parts_test.ts`); state in `meetings.jobs`.
+
 ## Limits
 
 - 50 MB per recording (the Supabase free-plan file limit). A browser recording uses about 15 MB per hour, so about 3 hours fit.

@@ -35,7 +35,7 @@ Deno.test("schema: every object lists all its fields as required and allows no o
   walk(RESULT_SCHEMA as Record<string, unknown>);
 });
 
-import { extractJson, normalise, shapeExample, systemPrompt } from "./analyse.ts";
+import { extractJson, normalise, PART_SCHEMA, shapeExample, systemPrompt } from "./analyse.ts";
 type S = Parameters<typeof normalise>[1];
 
 Deno.test("reply in ``` fences with text around it is read", () => {
@@ -66,10 +66,13 @@ Deno.test("an empty reply still gives the full shape", () => {
   assertEquals(r.focus_areas, []);
 });
 
-Deno.test("the prompt shows every key of the shape", () => {
-  const p = systemPrompt("hinglish");
-  assertEquals(p.includes(JSON.stringify(shapeExample(RESULT_SCHEMA as S))), true);
-  assertEquals(p.includes('"priority":"medium | high | low"'), true);
+Deno.test("each part's prompt shows the keys of its own shape", () => {
+  for (const k of ["summary", "strategy", "plan", "analysis"] as const) {
+    const p = systemPrompt(k, "hinglish", { from: 201, to: 372 });
+    assertEquals(p.includes(JSON.stringify(shapeExample(PART_SCHEMA[k] as S))), true, k);
+  }
+  assertEquals(systemPrompt("analysis", "en", { from: 201, to: 372 }).includes("from #201 to #372"), true);
+  assertEquals(systemPrompt("strategy", "en").includes('"priority":"medium | high | low"'), true);
 });
 
 import { computeStats, numberedTranscript, percents } from "./analyse.ts";

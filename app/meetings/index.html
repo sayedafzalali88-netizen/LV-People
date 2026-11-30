@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .turn .t{font:12px ui-monospace,Menlo,monospace;color:var(--brand);cursor:pointer;padding-top:2px}
 .turn .who{font-weight:600;font-size:13px}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.steps span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
-.steps span.on{background:var(--warn-soft);color:var(--warn);border-color:transparent}.steps span.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.steps span.on{background:var(--warn-soft);color:var(--warn);border-color:transparent}.steps span.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}.steps span.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px}@keyframes r{to{transform:rotate(1turn)}}
 pre.msg{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
 .hide{display:none!important}
@@ -78,7 +78,14 @@ pre.msg{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid 
 <script>
 'use strict';
 const SB_URL='https://okhikmjugdytahgnddjm.supabase.co', SB_KEY='sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0';
-const FN=SB_URL+'/functions/v1/meeting-assistant', MAX_MB=50, STALE_MS=10*60000;
+const FN=SB_URL+'/functions/v1/meeting-assistant', MAX_MB=50, STALE_MS=10*60000, JOB_STALE_MS=3*60000;
+// the summary is made in parts that run side by side on the server (see meeting-assistant/parts.ts)
+const PART_LABEL=p=>({summary:'Summary',strategy:'Strategy',plan:'Plan'}[p]||p.replace('analysis_','Analysis '));
+function partsView(m){const j=m.jobs||{},now=Date.now();
+  const parts=(j._parts||[]).map(p=>{const x=j[p]||{};let st=x.status||'waiting';if((st==='queued'||st==='running')&&now-Date.parse(x.started_at||0)>JOB_STALE_MS)st='stuck';return {p,st,error:x.error}});
+  const strat=parts.find(x=>x.p==='strategy');
+  const anyRun=parts.some(x=>x.st==='queued'||x.st==='running')||(!!strat&&['queued','running'].includes(strat.st)&&parts.some(x=>x.p==='plan'&&x.st==='waiting'));
+  return {parts,anyRun}}
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -305,13 +312,15 @@ async function showMeeting(id,keepTab){
   if(!m){app.innerHTML='<div class="card">Meeting not found. <a href="#">Back</a></div>';return}
   if(location.hash!=='#m/'+id)return;          // the user went elsewhere meanwhile
   cur=m;
-  const running=['transcribing','analysing'].includes(m.status), stale=running&&Date.now()-Date.parse(m.updated_at)>STALE_MS;
+  const pv=partsView(m);
+  const running=m.status==='transcribing'||m.status==='analysing';
+  const stale=m.status==='transcribing'?Date.now()-Date.parse(m.updated_at)>STALE_MS:m.status==='analysing'&&!pv.anyRun;
   const s=m.summary;
   app.innerHTML=`<div class="card">
     <div class="bar noprint" style="justify-content:space-between"><a href="#">← Meetings</a><span>${chip(m.status)}</span></div>
     <h2 style="margin-top:10px">${esc(m.client_name)}${m.title?' · '+esc(m.title):''}</h2>
     <p class="muted small" style="margin:0">${fmtDate(m.meeting_date)}${m.duration_sec?' · '+clock(m.duration_sec):''} · ${LANGS[m.out_lang]||''}${m.lang_detected?' · spoken: '+esc(m.lang_detected):''}</p>
-    ${progressBlock(m,running,stale)}
+    ${progressBlock(m,running&&!stale,stale)}
     ${m.status==='transcribed'||(m.status!=='new'&&m.transcript&&!running&&!s)?speakerBlock(m):''}
     ${s?`<div class="tabs noprint" id="tabs">${[['summary','Summary'],['analysis','Analysis'],['strategy','Strategy'],['plan','Plan'],['follow','Follow-up message'],['transcript','Transcript'],['notes','My notes']].map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div>
       <div class="tabpane" id="pane"></div>`:m.transcript||m.transcript_text?`<h3>Transcript</h3><div id="pane"></div>`:''}
@@ -333,8 +342,12 @@ function progressBlock(m,running,stale){
     const at={new:audio?'upload':'analysing',transcribing:'transcribing',transcribed:'analysing',analysing:'analysing',done:'done',failed:''}[m.status];
     const i=order.indexOf(k),j=order.indexOf(at);return m.status==='done'||i<j?'ok':i===j&&running?'on':''};
   const steps=`<div class="steps">${audio?`<span class="${st('upload')}">1 Recording</span><span class="${st('transcribing')}">2 Transcript</span><span class="${st('analysing')}">3 Summary & plan</span>`:`<span class="${st('analysing')}">Summary & plan</span>`}</div>`;
+  const pv=partsView(m);
+  const partChips=pv.parts.length?`<div class="steps">${pv.parts.map(x=>`<span class="${x.st==='done'?'ok':['queued','running'].includes(x.st)?'on':['failed','stuck'].includes(x.st)?'bad':''}" title="${esc(x.error||'')}">${x.st==='done'?'✓ ':['failed','stuck'].includes(x.st)?'✕ ':''}${esc(PART_LABEL(x.p))}</span>`).join('')}</div>`:'';
   if(m.status==='done')return '';
-  if(m.status==='failed')return steps+`<div class="err">${esc(m.error||'Something went wrong.')}</div><div class="bar noprint">${audio&&!m.transcript?'<button class="primary" id="bRetryT">Try the transcript again</button>':'<button class="primary" id="bRetryA">Try again</button>'}</div>`;
+  if(m.status==='analysing'&&!stale)return steps+partChips+`<p id="progress"><span class="spin"></span> Writing the summary, strategy, plan and analysis side by side. A 1-hour meeting takes about 2–3 minutes. You can leave this page and come back.</p>`;
+  if(m.status==='analysing'&&stale)return steps+partChips+`<div class="note">${pv.parts.length?'A part stopped before it finished.':'This summary stopped before it finished.'} Start the unfinished parts again; the finished ones are kept.</div><div class="bar noprint"><button class="primary" id="bRetryA">Start again</button></div>`;
+  if(m.status==='failed')return steps+partChips+`<div class="err">${esc(m.error||'Something went wrong.')}</div><div class="bar noprint">${audio&&!m.transcript?'<button class="primary" id="bRetryT">Try the transcript again</button>':'<button class="primary" id="bRetryA">Try again</button>'}</div>`;
   if(stale)return steps+`<div class="note">This step has been running for more than 10 minutes and has probably stopped. Start it again.</div><div class="bar noprint"><button class="primary" id="${m.status==='transcribing'?'bRetryT':'bRetryA'}">Start again</button></div>`;
   if(running)return steps+`<p id="progress"><span class="spin"></span> ${m.status==='transcribing'?'Making the transcript. A 1-hour meeting takes about 1–3 minutes.':'Writing the summary, strategy and plan. This takes 1–4 minutes.'} You can leave this page and come back.</p>`;
   if(m.status==='new'&&audio)return steps+`<div class="note">The recording was not uploaded yet. If it was recorded on this device, open <a href="#">Meetings</a> to upload it.</div>`;
@@ -357,7 +370,7 @@ function wireMeeting(m){
     must(await sb.from('meetings').update({speakers:sp}).eq('id',m.id),'Could not save the names');m.speakers=sp};
   const a=$('#bAnalyse');if(a)a.onclick=async()=>{try{await saveSpk()}catch(e){alert(e.message);return}go(a,'analyse')};
   const rt=$('#bRetryT');if(rt)rt.onclick=()=>go(rt,'transcribe');
-  const ra=$('#bRetryA');if(ra)ra.onclick=()=>go(ra,m.transcript||m.transcript_text?'analyse':'transcribe');
+  const ra=$('#bRetryA');if(ra)ra.onclick=()=>m.transcript||m.transcript_text?go(ra,'analyse',{only_failed:true}):go(ra,'transcribe');
   const ag=$('#agSave');if(ag)ag.onclick=async()=>{const v=$('#agTxt').value.trim();const r=await sb.from('meetings').update({agenda:v}).eq('id',m.id);$('#agMsg').textContent=r.error?r.error.message:'Saved ✓'+(m.summary?' · tap “Make summary again” to use it':'');if(!r.error)m.agenda=v};
   const rd=$('#bRedo');if(rd)rd.onclick=()=>{if(confirm('Make the summary, strategy and plan again? The current one is replaced.'))go(rd,'analyse')};
   const p=$('#bPrint');if(p)p.onclick=()=>{const t=tab;app.querySelectorAll('.tabpane').forEach(x=>x.innerHTML=allText(m,true));window.print();tab=t;drawTab()};

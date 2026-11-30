@@ -71,6 +71,29 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists meetings_touch on public.meetings;
 create trigger meetings_touch before update on public.meetings for each row execute function public.meetings_touch();
 
+-- summary in parts: each part (summary, strategy, plan, analysis_1…) runs in its own server call, so no call
+-- passes the free-plan time limit. jobs = {"_parts": [...], "summary": {status, started_at, error, result…}, …}
+alter table public.meetings add column if not exists jobs jsonb not null default '{}'::jsonb;
+
+-- merges one part's state into jobs under a row lock, so parts that finish at the same time do not overwrite each other
+create or replace function public.meeting_job_update(p_id uuid, p_part text, p_job jsonb, p_reset boolean default false)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare j jsonb;
+begin
+  select jobs into j from public.meetings where id = p_id for update;
+  if not found then return null; end if;
+  if p_reset then j := '{}'::jsonb; end if;
+  if p_part = '_all' then
+    j := coalesce(j, '{}'::jsonb) || p_job;
+  else
+    j := coalesce(j, '{}'::jsonb) || jsonb_build_object(p_part, coalesce(j -> p_part, '{}'::jsonb) || p_job);
+  end if;
+  update public.meetings set jobs = j where id = p_id;
+  return j;
+end $$;
+revoke all on function public.meeting_job_update(uuid, text, jsonb, boolean) from public, anon, authenticated;
+grant execute on function public.meeting_job_update(uuid, text, jsonb, boolean) to service_role;
+
 -- private bucket for the recordings: each person reads and writes only the folder named after their own user id
 insert into storage.buckets (id, name, public, file_size_limit)
 values ('meetings', 'meetings', false, 52428800)        -- 50 MB per file (the Supabase free-plan limit)

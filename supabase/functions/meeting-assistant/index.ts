@@ -1,11 +1,13 @@
 // Server function "meeting-assistant" (Supabase Edge Function) for the Client Meetings app (app/meetings/).
 // Steps, each started by the browser and run in the background (the browser watches the meeting's status):
 //   transcribe: recording in the private "meetings" bucket -> ElevenLabs Scribe -> transcript (status transcribed)
-//   analyse:    transcript -> Claude -> summary, focus areas, strategy, plan, follow-up message (status done)
+//   analyse:    transcript -> Claude, in parts that run side by side (summary, strategy, plan, analysis pieces),
+//               each in its own call so none passes the server time limit -> one result (status done)
 // Every request checks the Supabase login, the meeting_members list and that the meeting belongs to the caller.
 // Deploy: supabase functions deploy meeting-assistant
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
-import { analyse, CFG, numberedTranscript, StepError, transcribe, transcriptForAi, type Segment } from "./analyse.ts";
+import { CFG, kindOf, type MeetingInfo, numberedTranscript, runAiPart, StepError, systemPrompt, transcribe, transcriptForAi, type Segment, userMessage } from "./analyse.ts";
+import { analysisRanges, anyRunning, assemble, failureText, jobOf, type Jobs, overall, partList, partsToRun } from "./parts.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -39,7 +41,7 @@ async function whoAmI(req: Request): Promise<{ id: string; email: string }> {
 type Meeting = {
   id: string; owner: string; client_name: string; title: string; meeting_date: string; out_lang: string; context: string; agenda: string;
   source: string; audio_path: string | null; status: string; updated_at: string; transcript: Segment[] | null;
-  transcript_text: string | null; speakers: Record<string, string>;
+  transcript_text: string | null; speakers: Record<string, string>; jobs: Jobs;
 };
 
 async function load(id: string, owner: string): Promise<Meeting> {
@@ -55,7 +57,7 @@ async function setRow(id: string, patch: Record<string, unknown>) {
   if (r.error) console.error("update meeting", id, r.error.message);
 }
 
-const busy = (m: Meeting) => (m.status === "transcribing" || m.status === "analysing") && Date.now() - Date.parse(m.updated_at) < STALE_MS;
+const transcribing = (m: Meeting) => m.status === "transcribing" && Date.now() - Date.parse(m.updated_at) < STALE_MS;
 
 async function runTranscribe(m: Meeting, opts: { language?: string; speakers?: number }) {
   try {
@@ -75,18 +77,84 @@ async function runTranscribe(m: Meeting, opts: { language?: string; speakers?: n
   }
 }
 
-async function runAnalyse(m: Meeting) {
+// ---------------------------------------------------------------- summary in parts
+// "analyse" starts the parts; each part is its own call to this function ("part"), so each has the full
+// server time limit. The strategy part starts the plan when it is done. The part that finishes last puts
+// everything together.
+const FN_URL = `${env("SUPABASE_URL")}/functions/v1/meeting-assistant`;
+
+async function jobUpdate(id: string, part: string, job: Record<string, unknown>, reset = false): Promise<Jobs> {
+  const r = await db.rpc("meeting_job_update", { p_id: id, p_part: part, p_job: job, p_reset: reset });
+  if (r.error) throw new Error("job update: " + r.error.message);
+  return (r.data || {}) as Jobs;
+}
+
+const info = (m: Meeting): MeetingInfo => ({
+  client: m.client_name, title: m.title, date: m.meeting_date, context: m.context || "", agenda: m.agenda || "", speakers: m.speakers || {},
+});
+// for an audio meeting the speaker turns are used (with the names you gave); for a text meeting the pasted text
+const linesOf = (m: Meeting) => numberedTranscript(m.source === "audio" ? m.transcript : null, m.transcript_text, m.speakers || {});
+
+/** Queues a part and calls this function for it. The call answers at once; the part runs in its own call. */
+async function startPart(jwt: string, id: string, part: string): Promise<Jobs> {
+  let jobs = await jobUpdate(id, part, { status: "queued", started_at: new Date().toISOString(), error: null });
   try {
-    // for an audio meeting the speaker turns are used (with the names you gave); for a text meeting the pasted text
-    const t = numberedTranscript(m.source === "audio" ? m.transcript : null, m.transcript_text, m.speakers || {});
-    const out = await analyse({
-      client: m.client_name, title: m.title, date: m.meeting_date, context: m.context || "", agenda: m.agenda || "",
-      outLang: m.out_lang, speakers: m.speakers || {}, transcript: t.text, weights: t.weights, basis: t.basis,
+    const r = await fetch(FN_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "part", meeting_id: id, part }),
     });
-    await setRow(m.id, { status: "done", error: null, summary: out.result, model: out.model, input_tokens: out.input_tokens, output_tokens: out.output_tokens });
+    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`);
   } catch (e) {
-    console.error("analyse", m.id, e);
-    await setRow(m.id, { status: "failed", error: e instanceof StepError ? e.message : "Summary failed: " + (e instanceof Error ? e.message : String(e)) });
+    console.error("start part", id, part, e);
+    jobs = await jobUpdate(id, part, { status: "failed", error: "Could not start this part. Try again." });
+  }
+  return jobs;
+}
+
+async function runPart(m: Meeting, part: string, jwt: string) {
+  const kind = kindOf(part), t = linesOf(m), lang = m.out_lang;
+  let jobs = await jobUpdate(m.id, part, { status: "running", started_at: new Date().toISOString(), error: null });
+  try {
+    let system: string, user: string;
+    if (kind === "analysis") {
+      const { from = 1, to = t.weights.length } = jobOf(jobs, part);
+      system = systemPrompt("analysis", lang, { from, to });
+      user = userMessage(info(m), t.text.split("\n").slice(from - 1, to).join("\n"));
+    } else if (kind === "plan") {
+      const areas = ((jobOf(jobs, "strategy").result?.focus_areas || []) as Record<string, unknown>[]).map((a) => ({
+        name: a.name, priority: a.priority, objective: a.objective,
+        steps: ((a.steps || []) as Record<string, unknown>[]).map((s) => `${s.step} (${s.owner}, ${s.timeline})`),
+      }));
+      system = systemPrompt("plan", lang);
+      user = userMessage(info(m), t.text, `\nWORK AREAS (from the strategy):\n${JSON.stringify(areas)}\n`);
+    } else {
+      system = systemPrompt(kind, lang);
+      user = userMessage(info(m), t.text);
+    }
+    const out = await runAiPart(kind, system, user);
+    jobs = await jobUpdate(m.id, part, {
+      status: "done", finished_at: new Date().toISOString(), result: out.result,
+      input_tokens: out.input_tokens, output_tokens: out.output_tokens, model: out.model,
+    });
+    if (part === "strategy") jobs = await startPart(jwt, m.id, "plan");
+  } catch (e) {
+    console.error("part", m.id, part, e);
+    jobs = await jobUpdate(m.id, part, { status: "failed", error: e instanceof StepError ? e.message : (e instanceof Error ? e.message : String(e)) });
+    if (part === "strategy") jobs = await jobUpdate(m.id, "plan", { status: "failed", error: "Waits for the strategy." });
+  }
+  await finish(m, jobs, t);
+}
+
+/** After every part: when all are done, put the result together; when nothing runs any more and a part failed, say so. */
+async function finish(m: Meeting, jobs: Jobs, t: ReturnType<typeof linesOf>) {
+  const state = overall(jobs);
+  if (state === "running") return;
+  if (state === "done") {
+    const out = assemble(jobs, t.weights, t.basis);
+    await setRow(m.id, { status: "done", error: null, summary: out.result, model: out.model, input_tokens: out.input_tokens, output_tokens: out.output_tokens });
+  } else {
+    await setRow(m.id, { status: "failed", error: failureText(jobs) });
   }
 }
 
@@ -99,11 +167,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "Use POST." }, 405);
   try {
     const me = await whoAmI(req);
-    const body = await req.json().catch(() => ({})) as { action?: string; meeting_id?: string; language?: string; speakers?: number };
+    const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+    const body = await req.json().catch(() => ({})) as { action?: string; meeting_id?: string; language?: string; speakers?: number; part?: string; only_failed?: boolean };
     const m = await load(String(body.meeting_id || ""), me.id);
-    if (busy(m)) throw new HttpError(409, "This meeting is already being processed.");
 
     if (body.action === "transcribe") {
+      if (transcribing(m) || anyRunning(m.jobs)) throw new HttpError(409, "This meeting is already being processed.");
       if (m.source !== "audio" || !m.audio_path) throw new HttpError(400, "This meeting has no recording.");
       if (!m.audio_path.startsWith(me.id + "/")) throw new HttpError(403, "Wrong file.");
       const language = /^[a-z]{2,3}$/i.test(body.language || "") ? body.language!.toLowerCase() : undefined;
@@ -114,11 +183,26 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "analyse") {
+      if (transcribing(m) || anyRunning(m.jobs)) throw new HttpError(409, "This meeting is already being processed.");
       const hasText = m.source === "audio" ? !!m.transcript?.length : !!(m.transcript_text || "").trim();
       if (!hasText) throw new HttpError(400, m.source === "audio" ? "Make the transcript first." : "Paste the meeting notes or transcript first.");
+      const lines = linesOf(m).weights.length;
+      const plan = partsToRun(m.jobs, lines, !!body.only_failed);
+      if (plan.reset) {
+        const init: Record<string, unknown> = { _parts: partList(lines) };
+        analysisRanges(lines).forEach((r, i) => (init[`analysis_${i + 1}`] = { from: r.from, to: r.to }));
+        await jobUpdate(m.id, "_all", init, true);
+      }
       await setRow(m.id, { status: "analysing", error: null });
-      background(runAnalyse(m));
-      return json(req, { ok: true, status: "analysing", model: CFG.model() });
+      await Promise.all(plan.run.map((p) => startPart(jwt, m.id, p)));
+      return json(req, { ok: true, status: "analysing", parts: plan.run, model: CFG.model() });
+    }
+
+    if (body.action === "part") {
+      const part = String(body.part || "");
+      if (!(m.jobs?._parts || []).includes(part)) throw new HttpError(400, "Unknown part.");
+      background(runPart(m, part, jwt));
+      return json(req, { ok: true, part });
     }
 
     throw new HttpError(400, "Unknown action.");
