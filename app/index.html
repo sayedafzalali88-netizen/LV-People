@@ -15924,7 +15924,7 @@ function tnFlow(id){const s=tnSess(id);if(!s.id||!['Planned','Completed'].includ
 /*MENUORDER-START*/
 const MORD={
  cockpit:'home act req ins imp', assets:'req iss inv msv ret mst', support:'mine raise track hr it admin grv kb fb',
- decision:'todo asg chal refill alt stk elec smnt tinsp evid mon mtg dec tasks dscore hist',
+ decision:'todo asg chal dchk refill alt stk sreq elec smnt tinsp evid mon mtg dec tasks dscore hist',
  recruit:'dash plan req vac cand int offer rep recr', workforce:'onb uniform join attr org',
  timeoffice:'assign wo atv exc lunch ot process', leave:'mine short encash appr hol', expense:'trip adv rep appr acc all',
  crm:'list cmp tgt dup form setup', marketing:'camp cal content reviews posts aud setup', stock:'tasks req map set',
@@ -15939,6 +15939,38 @@ Object.keys(NAVSEC).forEach(k=>delete NAVSEC[k]);
 /* the tabs on the page follow the same order as the menu */
 {const _rMo=render;render=function(){const r=_rMo.apply(this,arguments);try{const P=state.page;if(MORD[P]&&P!=='settings'){const bar=document.querySelector('#main .page-h + .tabs');if(bar){const btns=[...bar.children], val=b=>{const a=[...b.attributes].find(a=>/^data-[a-z]*tab$/.test(a.name));return a?a.value:''};if(btns.some(val))mordSort(P,btns,val).forEach(b=>bar.appendChild(b))}}}catch(e){console.warn('menu order',e)}return r}}
 /*MENUORDER-END*/
+/* ---------- My Assignment: five places with numbered tabs, like Training. The screens, data and rights stay the same ---------- */
+/*DGRP-START*/
+const DGRP=[
+ ['dmy','My tasks','मेरे काम',['todo','asg','chal']],
+ ['dstore','Store work','स्टोर के काम',['dchk','refill','alt','stk','sreq']],
+ ['dmaint','Maintenance and checks','रखरखाव और जाँच',['elec','smnt','tinsp','evid','mon']],
+ ['dmeet','Meetings and decisions','बैठक और निर्णय',['mtg','dec','tasks'],true],
+ ['dscorg','Scoring and history','स्कोरिंग और हिस्ट्री',['dscore','hist']]];
+Object.assign(state,{dgrp:null});let dGrpSeen=null, dAllTabs=null;
+{const _nsD=navSections;
+ /* the tabs this person has, as the page itself shows them */
+ dAllTabs=()=>(_nsD('decision')||[]).map(x=>String(x.tv));
+ navSections=function(P){if(P!=='decision')return _nsD(P);const G=dGroups();return G.length>=2?G.map(g=>({tk:'dgrp',tv:g.id,label:g.label})):_nsD(P)}}
+function dGroups(){const all=dAllTabs(), used=new Set(DGRP.flatMap(g=>g[3]));
+ const G=DGRP.map(g=>({id:g[0],label:L(g[1],g[2]),tabs:g[3].filter(k=>all.includes(k)),steps:!!g[4]})).filter(g=>g.tabs.length);
+ /* a tab added later is never lost */
+ const rest=all.filter(k=>!used.has(k));if(rest.length)G.push({id:'dmore',label:L('More','और'),tabs:rest,steps:false});return G}
+function dSync(){const G=dGroups();if(G.length<2)return null;const all=G.flatMap(g=>g.tabs);let tab=all.includes(state.dtab)?state.dtab:(all.includes('todo')?'todo':all[0]), g=G.find(x=>x.id===state.dgrp);
+ if(g&&state.dgrp!==dGrpSeen){if(!g.tabs.includes(tab))tab=g.tabs[0]}else if(!g||!g.tabs.includes(tab))g=G.find(x=>x.tabs.includes(tab))||G[0];
+ state.dtab=tab;state.dgrp=dGrpSeen=g.id;return g}
+function dSteps(){const m=document.getElementById('main');if(!m||m.querySelector('[data-dsteps]'))return;const g=dSync();if(!g)return;
+ const bar=[...m.querySelectorAll('.tabs')].find(x=>x.querySelector('[data-dtab]'));if(!bar)return;const btns=[...bar.querySelectorAll('[data-dtab]')], many=g.tabs.length>1;
+ btns.forEach(b=>{if(!g.tabs.includes(b.dataset.dtab))b.style.display='none'});
+ g.tabs.forEach((k,i)=>{const b=btns.find(x=>x.dataset.dtab===k);if(!b)return;if(many)b.textContent=(i+1)+'. '+b.textContent;b.classList.toggle('on',k===state.dtab);bar.appendChild(b)});
+ const wrap=document.createElement('div');wrap.setAttribute('data-dsteps','');bar.before(wrap);wrap.appendChild(bar);bar.style.display=many?'':'none';
+ const head=document.createElement('div');head.style.cssText='font-weight:600;margin:0 0 6px';head.textContent=g.label;wrap.prepend(head);
+ /* Next step only where the work really follows in this order */
+ const next=g.tabs[g.tabs.indexOf(state.dtab)+1];
+ if(g.steps&&next){const nb=btns.find(x=>x.dataset.dtab===next);if(!nb)return;const d=document.createElement('div');d.style.cssText='text-align:right;margin-top:12px';const n=document.createElement('button');n.type='button';n.className='btn btn-o';n.textContent=L('Next step','अगला क़दम')+': '+nb.textContent.replace(/^\d+\.\s*/,'')+' ›';n.onclick=()=>{state.dtab=next;render();window.scrollTo(0,0)};d.appendChild(n);m.appendChild(d)}}
+Object.keys(NAVSEC).forEach(k=>delete NAVSEC[k]);
+{const _rD=render;render=function(){if(state.page==='decision')try{dSync()}catch(e){console.warn('assignment groups',e)}const r=_rD.apply(this,arguments);if(state.page==='decision')try{dSteps()}catch(e){console.warn('assignment groups',e)}return r}}
+/*DGRP-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();

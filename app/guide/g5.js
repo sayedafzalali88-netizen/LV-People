@@ -1,5 +1,11 @@
 /* My Assignment, Support Hub, Leave, Attendance, Attendance requests */
 G('decision', ['My Assignment', 'मेरा असाइनमेंट'], ['Your work list and the work you give to others: to do, tasks, daily challenge, decisions and meetings.', 'आपके काम की लिस्ट और जो काम आप दूसरों को देते हैं: To Do, टास्क, डेली चैलेंज, फ़ैसले और मीटिंग।'], [
+  { id: 'dgroups', n: ['The five places of My Assignment', 'मेरा असाइनमेंट की पाँच जगहें'],
+    path: ['Left menu > My Assignment', 'बायाँ मेनू > मेरा असाइनमेंट'],
+    what: ['The work of this module is in five places, each with numbered tabs: 1 My tasks (To Do list, Task assignment, Today\'s Challenge). 2 Store work (Opening and closing checklist, Refilling, Alteration jobs, Stock audit, Stock requirement). 3 Maintenance and checks (Electrical, System, Barcode and tag inspection, Indexing and VM photos, CCTV). 4 Meetings and decisions (Meetings, Decisions, Decision actions, with a Next step button). 5 Scoring and history (Daily and weekly scoring, Log history).', 'इस मॉड्यूल का काम पाँच जगहों में है, हर एक में नंबर वाले टैब: 1 मेरे काम (टू-डू लिस्ट, टास्क असाइनमेंट, आज की चुनौती)। 2 स्टोर के काम (ओपनिंग-क्लोज़िंग चेकलिस्ट, रिफ़िलिंग, अल्टरेशन जॉब, स्टॉक ऑडिट, स्टॉक रिक्वायरमेंट)। 3 रखरखाव और जाँच (इलेक्ट्रिकल, सिस्टम, बारकोड और टैग जाँच, इंडेक्सिंग और VM फ़ोटो, CCTV)। 4 बैठक और निर्णय (बैठक, निर्णय, निर्णय के काम, अगला क़दम बटन के साथ)। 5 स्कोरिंग और हिस्ट्री (रोज़ और हफ़्ते की स्कोरिंग, लॉग हिस्ट्री)।'],
+    why: ['So that a person finds his work without reading a long list.', 'ताकि लंबी लिस्ट पढ़े बिना अपना काम मिल जाए।'],
+    who: ['Everyone. You see only the tabs of your role.', 'सब। आपको अपनी भूमिका के टैब ही दिखते हैं।'],
+    steps: [['Open My Assignment in the left menu, choose the place, then the tab.', 'बाएँ मेनू में मेरा असाइनमेंट खोलें, जगह चुनें, फिर टैब।']] },
   { id: 'todo', n: ['To Do list', 'टू-डू लिस्ट'],
     path: ['My Assignment > To Do list', 'My Assignment > To Do list'],
     what: ['Your list of work for the day: the daily mandatory work made for you by the system, and the tasks others gave you. Each item can be moved from To Do to In Progress to Done.', 'आज के आपके काम की लिस्ट: सिस्टम का आपके लिए बनाया रोज़ का ज़रूरी काम और दूसरों के दिए टास्क। हर आइटम To Do से In Progress और फिर Done में जा सकता है।'],
