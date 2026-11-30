@@ -15882,6 +15882,43 @@ function ibFormKey(r){if(!r||!r.virtual)return '';
  return ''}
 {const _bif=bindExtra;bindExtra=function(){_bif();$('#main').querySelectorAll('[data-ibform]').forEach(b=>b.onclick=()=>{const v=b.dataset.ibform;if(v.startsWith('cns|'))ctDoModal(v.slice(4));else ctFuModal(v.slice(3))})}}
 /*IBCNS-END*/
+/* ---------- Training: the sections that belong together are one place, with numbered tabs in the order of the work ---------- */
+/*TNGRP-START*/
+const TNGRP=[
+ ['tsetup','Setup (once)','सेटअप (एक बार)',['setup','rtpl']],
+ ['tclass','Classroom training','क्लासरूम ट्रेनिंग',['cal','viva']],
+ ['tcourse','Course training','कोर्स ट्रेनिंग',['courses','assign','learn','progress']],
+ ['tjoin','New joiner and coaching','नए कर्मचारी और कोचिंग',['ind','ojt']],
+ ['trep','Training reports','ट्रेनिंग रिपोर्ट',['div','hist']],
+ ['tmine','My trainings','मेरी ट्रेनिंग',['mine']]];
+Object.assign(state,{tngrp:null});let tnGrpSeen=null;
+const tnGroups=()=>{const all=trainingTabs();return TNGRP.map(g=>({id:g[0],label:L(g[1],g[2]),tabs:g[3].filter(k=>all.includes(k))})).filter(g=>g.tabs.length)};
+/* the menu chooses a group, a link or a button chooses a tab: keep the two together */
+function tnSync(){const G=tnGroups();if(!G.length)return null;const all=trainingTabs();let tab=all.includes(state.tntab)?state.tntab:all[0], g=G.find(x=>x.id===state.tngrp);
+ if(g&&state.tngrp!==tnGrpSeen){if(!g.tabs.includes(tab))tab=g.tabs[0]}else if(!g||!g.tabs.includes(tab))g=G.find(x=>x.tabs.includes(tab))||G[0];
+ state.tntab=tab;state.tngrp=tnGrpSeen=g.id;return g}
+{const _ns=navSections;navSections=function(P){if(P!=='training')return _ns(P);const G=tnGroups();return G.length>=2?G.map(g=>({tk:'tngrp',tv:g.id,label:g.label})):[]}}
+/* in the page: only the tabs of the group, numbered, in the order of the work */
+function tnSteps(){const m=document.getElementById('main');if(!m)return;const one=m.querySelector('[data-tntab]');if(!one)return;const bar=one.closest('.tabs'), g=tnSync();if(!bar||!g||bar.parentElement.hasAttribute('data-tnsteps'))return;
+ const btns=[...bar.querySelectorAll('[data-tntab]')], many=g.tabs.length>1;
+ btns.forEach(b=>{if(!g.tabs.includes(b.dataset.tntab))b.style.display='none'});
+ g.tabs.forEach((k,i)=>{const b=btns.find(x=>x.dataset.tntab===k);if(!b)return;if(many)b.textContent=(i+1)+'. '+b.textContent;b.classList.toggle('on',k===state.tntab);bar.appendChild(b)});
+ const wrap=document.createElement('div');wrap.setAttribute('data-tnsteps','');bar.before(wrap);wrap.appendChild(bar);bar.style.display=many?'':'none';
+ const head=document.createElement('div');head.style.cssText='font-weight:600;margin:0 0 6px';head.textContent=g.label;wrap.prepend(head);
+ const at=g.tabs.indexOf(state.tntab), next=g.tabs[at+1];
+ if(many&&next){const nb=btns.find(x=>x.dataset.tntab===next), d=document.createElement('div');d.style.cssText='text-align:right;margin-top:12px';const n=document.createElement('button');n.type='button';n.className='btn btn-o';n.textContent=L('Next step','अगला क़दम')+': '+nb.textContent.replace(/^\d+\.\s*/,'')+' ›';n.onclick=()=>{state.tntab=next;render();window.scrollTo(0,0)};d.appendChild(n);m.appendChild(d)}}
+{const _rtn=render;render=function(){if(state.page==='training')tnSync();const r=_rtn.apply(this,arguments);if(state.page==='training')try{tnSteps()}catch(e){console.warn('training steps',e)}return r}}
+/* a session shows where it has reached */
+function tnFlow(id){const s=tnSess(id);if(!s.id||!['Planned','Completed'].includes(s.tstatus))return '';
+ const done=s.tstatus==='Completed', pres=SRC.tatt.filter(a=>a.sess===s.id&&tnIsPres(a)).map(a=>a.emp), rows=SRC.ttest.filter(r=>r.sess===s.id);
+ const took=done&&pres.every(e=>rows.some(r=>r.emp===e)), checked=took&&!rows.some(r=>r.pend), reviewed=done&&(!pres.length||(!!s.reviewTpl&&!trnReviewLeft(s.id)));
+ const st=[[L('Session made','सत्र बना'),true],[L('Attendance','हाज़िरी'),done]];
+ if(s.hasTest)st.push([L('Test','टेस्ट'),took],[L('Answers checked','जवाब जाँच'),checked]);
+ st.push([L('Review','रिव्यू'),reviewed]);st.push([L('Complete','पूरा'),st.every(x=>x[1])]);
+ const now=st.findIndex(x=>!x[1]);
+ return '<div data-tnflow style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:6px 0 10px;font-size:12px">'+st.map((x,i)=>'<span style="padding:3px 9px;border-radius:20px;border:1px solid var(--teal);'+(x[1]?'background:var(--teal);color:#fff':i===now?'font-weight:700;border-width:2px':'color:var(--muted);border-color:var(--line)')+'"'+(i===now?' aria-current="step"':'')+'>'+(x[1]?'✓ ':'')+x[0]+'</span>').join('<span aria-hidden="true">›</span>')+'</div>'}
+{const _sm=tnSessModal;tnSessModal=function(id){const r=_sm.apply(this,arguments);const bg=[...document.querySelectorAll('.modal-bg')].at(-1), h=bg&&bg.querySelector('h3');if(h&&!bg.querySelector('[data-tnflow]'))h.insertAdjacentHTML('afterend',tnFlow(id));return r}}
+/*TNGRP-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
