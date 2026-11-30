@@ -1194,7 +1194,7 @@ const can=(p,a)=>modPageOn(p)&&((RIGHTS[state.role][p]||[]).includes(a)||apHas(p
 
 /* data scope: a manager's team = direct and indirect reportees through the reporting and functional chains */
 function teamIds(id){const out=new Set(),q=[id];while(q.length){const x=q.pop();DATA.emps.forEach(e=>{if((e.mgr==x||e.fm==x)&&e.id!==id&&!out.has(e.id)){out.add(e.id);q.push(e.id)}})}return out}
-function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return act;const ids=new Set();if(state.role==='manager')teamIds(me()).forEach(i=>ids.add(i));const ex=apScopeIds(state.page);if(ex)ex.forEach(i=>ids.add(i));return ids.size?act.filter(e=>ids.has(e.id)):[]}
+function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return act;const ids=new Set();if(state.role==='manager')teamIds(me()).forEach(i=>ids.add(i));const ex=apScopeIds(AP_PAGEALIAS[state.page]||state.page);if(ex)ex.forEach(i=>ids.add(i));return ids.size?act.filter(e=>ids.has(e.id)):[]}
 function pendingFor(){
   if(!can('leave','P'))return [];
   return [...LEAVES.filter(l=>l.st==='pending'&&canAct(l.emp)).map(l=>({...l,kind:'L',key:'L'+l.id})),
@@ -1568,7 +1568,7 @@ function shiftModal(id){
     close();toast(t('saved'));render()});
 }
 function assignTab(){
-  const tm=asgMgr()?teamIds(me()):null, rows=[...ASSIGN].filter(a=>!tm||tm.has(a.emp)).sort((a,b)=>a.from<b.from?1:a.from>b.from?-1:a.emp-b.emp);
+  const tm=asgMgr()?asgIds():null, rows=[...ASSIGN].filter(a=>!tm||tm.has(a.emp)).sort((a,b)=>a.from<b.from?1:a.from>b.from?-1:a.emp-b.emp);
   return `<div class="tools"><input class="inp grow" id="shq" placeholder="${L('Search employee by name or code','नाम या कोड से कर्मचारी खोजें')}"></div><div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('as_shift')}</th><th>${t('from')}</th><th>${t('to')}</th><th>${t('wo')}</th><th>${t('repeat_m')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
    rows.map(a=>{const sh=SHIFTS.find(s=>s.id===a.shift)||{}, em=empById(a.emp), asn=esc((em.name+' '+em.code).toLowerCase());return `<tr data-asn="${asn}"><td><b>${esc(em.name)}</b></td><td>${esc(sh.name||'-')} <small style="color:var(--muted)">${hm(sh.start||0)}</small></td><td>${fmtS(a.from)}</td><td>${fmtS(a.to)}</td>
    <td>${a.wo>=0?`${WDN(a.wo)} · ${t(a.wot==='F'?'wo_full':a.wot==='FH'?'wo_fh':'wo_sh')}`:t('wo_none')}</td>
@@ -3934,9 +3934,10 @@ const stepTxt=s=>s.k==='emp'?L('Employee','कर्मचारी')+': '+(s.em
 /* ---------- Access profiles: a named set of rights (what a person can do, and on whose data), added on top of Admin / HR / Manager / Employee. Given by designation, and as an extra to a person. ---------- */
 SRC.aprof=[];SRC.adesg=[];SRC.aper=[];SRC.apmeta=[];
 const AP_ACTS=[['V','View','देखना'],['A','Add','जोड़ना'],['E','Edit','बदलना'],['P','Approve','मंज़ूर करना'],['X','Export','एक्सपोर्ट']];
-const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']],leave:[['approve','Approve or reject leave and restricted holiday requests','छुट्टी और रिस्ट्रिक्टेड होलीडे की माँग मंज़ूर या नामंज़ूर करना']]};
-const AP_SPLETTER={payroll:{process:'E',approve:'A',settle:'X'},leave:{approve:'P'}}, AP_PAGEACTS={payroll:['V'],leave:['V']}, AP_FIXSCOPE={payroll:'all'}, AP_SPCONF={payroll:[['process','approve'],['process','settle']]};
-const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे'],payroll:['Payroll run, adjustments, advances, final settlement, payslips: for the whole company','पेरोल रन, एडजस्टमेंट, एडवांस, फ़ाइनल सेटलमेंट, पे-स्लिप: पूरी कंपनी के लिए'],leave:['Leave requests: see and approve for the chosen people','छुट्टी की माँग: चुने हुए लोगों की देखना और मंज़ूर करना']};
+const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']],leave:[['approve','Approve or reject leave and restricted holiday requests','छुट्टी और रिस्ट्रिक्टेड होलीडे की माँग मंज़ूर या नामंज़ूर करना']],attendance:[['approve','Approve or reject attendance requests (regularization, on duty) at the reporting manager step','हाज़िरी की माँग (रेगुलराइज़ेशन, ऑन ड्यूटी) रिपोर्टिंग मैनेजर वाले स्टेप पर मंज़ूर या नामंज़ूर करना'],['shift','Assign and change shifts and weekly off','शिफ़्ट और साप्ताहिक अवकाश तय करना और बदलना']]};
+const AP_SPEXTRA={attendance:{shift:[['timeoffice','V']]}}, AP_PAGEALIAS={timeoffice:'attendance',attreq:'attendance'};
+const AP_SPLETTER={payroll:{process:'E',approve:'A',settle:'X'},leave:{approve:'P'},attendance:{approve:'P'}}, AP_PAGEACTS={payroll:['V'],leave:['V'],attendance:['V']}, AP_FIXSCOPE={payroll:'all'}, AP_SPCONF={payroll:[['process','approve'],['process','settle']]};
+const AP_LIVE={training:['Calendar, sessions, test checking, review, OJT','कैलेंडर, सेशन, टेस्ट जाँच, रिव्यू, OJT'],employees:['Employee list: whose data is seen','कर्मचारी सूची: किसका डेटा दिखे'],payroll:['Payroll run, adjustments, advances, final settlement, payslips: for the whole company','पेरोल रन, एडजस्टमेंट, एडवांस, फ़ाइनल सेटलमेंट, पे-स्लिप: पूरी कंपनी के लिए'],leave:['Leave requests: see and approve for the chosen people','छुट्टी की माँग: चुने हुए लोगों की देखना और मंज़ूर करना'],attendance:['Team attendance, attendance requests, shift and weekly off for the chosen people','चुने हुए लोगों की टीम हाज़िरी, हाज़िरी की माँग, शिफ़्ट और साप्ताहिक अवकाश']};
 const AP_SENS=[['salary','See salary and CTC','सैलरी और CTC देखना'],['bank','See bank account details','बैंक खाते की जानकारी देखना'],['kyc','See Aadhaar, PAN and KYC','आधार, PAN और KYC देखना']];
 const AP_SCOPES=[['self','Self','सिर्फ़ खुद'],['team','My team (all levels)','मेरी टीम (सब स्तर)'],['branch','My branch','मेरी शाखा'],['division','My division','मेरा डिवीज़न'],['dept','My department','मेरा विभाग'],['all','Whole company','पूरी कंपनी'],['pick','Chosen branches or divisions','चुनी हुई शाखाएँ या डिवीज़न']];
 const AP={ver:0,cache:null};
@@ -3952,7 +3953,7 @@ function apIdx(){
   const v={pages:{},sens:new Set(),sc:{}};
   if(state.role!=='platform'&&me())apProfsOf(me()).forEach(({pr,ov})=>{
     (pr.items||[]).forEach(it=>{const p=v.pages[it.page]||(v.pages[it.page]={acts:new Set(),sp:new Set(),scopes:[]});
-      String(it.acts||'').split('').forEach(a=>p.acts.add(a));(it.sp||[]).forEach(k=>{p.sp.add(k);const l=(AP_SPLETTER[it.page]||{})[k];if(l)p.acts.add(l)});p.scopes.push({scope:(ov&&ov.scope)||it.scope||'self',pick:it.pick})});
+      String(it.acts||'').split('').forEach(a=>p.acts.add(a));(it.sp||[]).forEach(k=>{p.sp.add(k);const l=(AP_SPLETTER[it.page]||{})[k];if(l)p.acts.add(l);((AP_SPEXTRA[it.page]||{})[k]||[]).forEach(([xp,xa])=>{const q=v.pages[xp]||(v.pages[xp]={acts:new Set(),sp:new Set(),scopes:[]});q.acts.add(xa)})});p.scopes.push({scope:(ov&&ov.scope)||it.scope||'self',pick:it.pick})});
     Object.keys(pr.sens||{}).forEach(k=>{if(pr.sens[k])v.sens.add(k)})});
   AP.cache={key,v};return v}
 function apHas(p,a){try{if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.acts.has(a)}catch(e){return false}}
@@ -3979,7 +3980,10 @@ function apSeed(){
    ['Payroll Approver','Approves payroll changes and final settlements made by others',[{page:'payroll',acts:'V',sp:['approve','settle'],scope:'all'}],{salary:true,bank:true}],
    ['Payroll Viewer','Sees payroll and payslips of the company, cannot change anything',[{page:'payroll',acts:'V',sp:[],scope:'all'}],{salary:true}],
    ['Leave Approver','Approves leave and restricted holiday requests of a branch, besides the reporting managers',[{page:'leave',acts:'V',sp:['approve'],scope:'branch'}]],
-   ['Leave Viewer','Sees the leave requests and balances of a branch, cannot approve',[{page:'leave',acts:'V',sp:[],scope:'branch'}]]];
+   ['Leave Viewer','Sees the leave requests and balances of a branch, cannot approve',[{page:'leave',acts:'V',sp:[],scope:'branch'}]],
+   ['Attendance Approver','Approves attendance requests (regularization, on duty) of a branch at the reporting manager step',[{page:'attendance',acts:'V',sp:['approve'],scope:'branch'}]],
+   ['Shift Planner','Sees the attendance of a branch and assigns shifts and weekly off',[{page:'attendance',acts:'V',sp:['shift'],scope:'branch'}]],
+   ['Attendance Viewer','Sees the attendance of a branch, cannot change anything',[{page:'attendance',acts:'V',sp:[],scope:'branch'}]]];
   const done=new Set(SRC.apmeta.flatMap(m=>m.tpl||(m.seeded?TPL.slice(0,3).map(x=>x[0]):[])));let n=0;
   TPL.forEach(([name,desc,items,sens])=>{if(done.has(name))return;if(SRC.aprof.some(x=>x.name===name)){done.add(name);return}SRC.aprof.push(T(name,desc,items,sens));n++});
   if(n||!SRC.apmeta.length){SRC.apmeta.length=0;SRC.apmeta.push({id:++seq,seeded:true,tpl:[...new Set([...done,...TPL.filter(x=>SRC.aprof.some(p=>p.name===x[0])).map(x=>x[0])])]});apTouch()}}
@@ -3999,7 +4003,7 @@ function aprofTab(){
      <td style="font-size:12px">${(p.items||[]).map(i=>`<b>${t(i.page)}</b>: ${esc(apItemTxt(i))}`).join('<br>')||'—'}${Object.keys(p.sens||{}).some(k=>p.sens[k])?`<br><span class="pill p-warn">${L('sensitive data','संवेदनशील डेटा')}</span>`:''}</td><td style="font-size:12px">${sc||'—'}</td><td>${dn}</td><td>${xn}</td>
      <td style="text-align:right;white-space:nowrap">${adm?`<button class="btn btn-o btn-s" data-aped="${p.id}">${t('edit')}</button> <button class="btn btn-o btn-s" data-apcopy="${p.id}">${L('Copy','कॉपी')}</button> <button class="btn btn-o btn-s ${p.on===false?'':'btn-d'}" data-aptog="${p.id}">${p.on===false?t('activate'):t('inactivate')}</button>`:''}</td></tr>`}).join('')}
   </tbody></table></div>
-  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training, Payroll (for the whole company), Leave approval and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training, Payroll (पूरी कंपनी के लिए), छुट्टी की मंज़ूरी और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
+  <p class="rule" style="font-size:13px;margin-top:10px">${L('Connected modules so far: Training, Payroll (for the whole company), Leave approval, Attendance (team view, requests, shifts) and the Employees list, plus the salary / bank / KYC switches. Other modules are added to profiles as each one is connected; until then their rights stay as in the Rights tab.','अभी जुड़े मॉड्यूल: Training, Payroll (पूरी कंपनी के लिए), छुट्टी की मंज़ूरी, हाज़िरी (टीम, माँग, शिफ़्ट) और कर्मचारी सूची, साथ में सैलरी / बैंक / KYC के स्विच। बाकी मॉड्यूल एक-एक करके जुड़ेंगे; तब तक उनके अधिकार Rights टैब जैसे ही रहेंगे।')}</p>`;
 }
 function apProfModal(id,copyOf){
   const src=id?SRC.aprof.find(x=>x.id===id):copyOf?SRC.aprof.find(x=>x.id===copyOf):null;
@@ -4013,7 +4017,7 @@ function apProfModal(id,copyOf){
     <div data-apick style="display:${it.scope==='pick'?'block':'none'};margin-top:6px"><div style="font-size:12px;color:var(--muted)">${L('Branches','शाखाएँ')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.branches.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pb="${b.id}" ${(pk.branches||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div><div style="font-size:12px;color:var(--muted);margin-top:6px">${L('Divisions','डिवीज़न')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px">${DATA.divisions.filter(b=>!b.off).map(b=>`<label style="margin:0;font-weight:400;display:flex;gap:5px"><input type="checkbox" data-pd="${b.id}" ${(pk.divisions||[]).includes(b.id)?'checked':''}> ${esc(b.name)}</label>`).join('')}</div></div></div>`};
   const bg=openModal(`<h3>${id?t('edit'):copyOf?L('Copy of a profile','प्रोफ़ाइल की कॉपी'):L('New profile','नया प्रोफ़ाइल')}</h3><label>${L('Profile name','प्रोफ़ाइल का नाम')}</label><input class="inp" name="nm" value="${esc(pr.name)}"><label>${L('Description','विवरण')}</label><input class="inp" name="ds" value="${esc(pr.desc||'')}">
    ${pages.map(row).join('')}
-   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (attendance, recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (हाज़िरी, भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
+   <div style="margin-top:12px;font-size:12px;color:var(--muted)">${L('Other modules (recruitment, expense and the rest) are added here as each one is connected.','बाकी मॉड्यूल (भर्ती, खर्चा आदि) एक-एक करके जुड़ने पर यहाँ आएँगे।')}</div>
    <div style="margin-top:12px;font-weight:600;font-size:13px">${L('Sensitive data (off unless switched on)','संवेदनशील डेटा (बंद, जब तक चालू न करें)')}</div>
    ${AP_SENS.map(([k,en,hi])=>`<label style="margin:0;font-weight:400;display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><span>${L(en,hi)}</span><input type="checkbox" data-sens="${k}" ${pr.sens&&pr.sens[k]?'checked':''}></label>`).join('')}
    <div id="apw" style="display:none;margin-top:12px;background:var(--bad-l);border:1px solid #f3c0c0;border-radius:10px;padding:11px 13px;color:var(--bad);font-size:13px"></div>
@@ -6290,6 +6294,7 @@ function arCreate(o){
 function arAct(id,act,note){
   const a=AR.find(x=>x.id===id), me_=USERS[state.role].name, e=empById(a.emp);
   const log=(x,n)=>{a.hist.push({at:TODAY_S,by:me_,act:x,note:n||''})};
+  if((act==='rm-ok'||act==='rm-no')&&!(canManage()||+e.mgr===me()||arProfOk(a))){toast(L('You do not have this right','यह अधिकार आपके पास नहीं है'));return}
   if(act==='cancel'){a.status='Cancelled';log('Cancelled');audit('Attendance request','Cancelled',a.no,'');return}
   if(act==='rm-ok'){a.status='Pending HR';log('Reporting manager approved',note);notify([hrId()],`${L('Attendance request for HR','HR के लिए हाज़िरी माँग')} ${a.no}: ${e.name}`,{page:'attreq',tab:'hr'},'arh'+a.id)}
   if(act==='rm-no'||act==='hr-no'){a.status='Rejected';log(act==='rm-no'?'Reporting manager rejected':'HR rejected',note);notify([a.emp],`${L('Rejected','अस्वीकृत')}: ${a.no}${note?' ('+note+')':''}`,{page:'attreq',tab:'mine'},'arr'+a.id)}
@@ -6307,9 +6312,10 @@ function arCal(emp){
     cells+=`<div class="d ${od?'P':st} ${d===TODAY_D?'today':''}" title="${esc(full)}"><b>${d}</b><small>${od?'OD':st==='F'||st==='N'?'':st==='W'?'':st}</small></div>`}
   return `<div class="cal">${heads}${cells}</div><div class="legend">${[['P',lab.P],['A',lab.A],['LV',lab.LV],['W',lab.W],['H',lab.H]].map(([k,l])=>`<span><i class="d ${k}" style="background:var(--${{P:'ok',A:'bad',LV:'teal',H:'gold',W:'line'}[k]}${k==='W'?'':'-l'})"></i>${l}</span>`).join('')}<span>OD = ${L('on duty','ऑन ड्यूटी')}</span><span>${L('Days after the last upload show nothing','आख़िरी अपलोड के बाद के दिन ख़ाली दिखते हैं')}</span></div>`;
 }
+const arProfOk=a=>!canManage()&&apSp('attendance','approve')&&apInScope('attendance',a.emp);
 function attreqPage(){
-  const id=me(), hr=canManage(), isMgr=DATA.emps.some(e=>e.active&&+e.mgr===id), isFm=DATA.emps.some(e=>e.active&&e.fm==id);
-  const tabs=['mine',...(isMgr||isFm||hr?['team']:[]),...(hr?['hr']:[])], tab=tabs.includes(state.artab)?state.artab:'mine';
+  const id=me(), hr=canManage(), isMgr=DATA.emps.some(e=>e.active&&+e.mgr===id), isFm=DATA.emps.some(e=>e.active&&e.fm==id), isPr=!hr&&apSp('attendance','approve');
+  const tabs=['mine',...(isMgr||isFm||hr||isPr?['team']:[]),...(hr?['hr']:[])], tab=tabs.includes(state.artab)?state.artab:'mine';
   const body={mine:arMine,team:arTeam,hr:arHr}[tab]();
   const lb={mine:['My requests','मेरी माँग'],team:['Team','टीम'],hr:['HR','HR']};
   return `<div class="page-h"><div><h1>${t('attreq')}</h1><p>${L('Fix a missed punch (regularization) or record work outside the office (on duty). Your reporting manager approves first, then HR.','छूटे पंच को सुधारें (रेगुलराइज़ेशन) या दफ़्तर के बाहर का काम दर्ज करें (ऑन ड्यूटी)। पहले रिपोर्टिंग मैनेजर, फिर HR मंज़ूर करता है।')}</p></div></div><div class="tabs">${tabs.map(k=>`<button data-artab="${k}" class="${tab===k?'on':''}">${L(...lb[k])}${k==='team'?arTeamTodo()?` (${arTeamTodo()})`:'':k==='hr'?arHrTodo()?` (${arHrTodo()})`:'':''}</button>`).join('')}</div>${body}`;
@@ -6325,7 +6331,7 @@ function arMine(){
   <div class="tools"><span style="color:var(--muted);font-size:13px">${L('Regularization this month','इस महीने रेगुलराइज़ेशन')}: ${cnt} / ${SLA.regMax}</span><div style="flex:1"></div><button class="btn btn-p" data-arnew="REG">+ ${L('Regularization','रेगुलराइज़ेशन')}</button><button class="btn btn-o" data-arnew="OD">+ ${L('On duty','ऑन ड्यूटी')}</button></div>${arList(rows,false)}`;
 }
 function arTeam(){
-  const id=me(), todo=AR.filter(a=>a.status==='Pending RM'&&+empById(a.emp).mgr===id), view=AR.filter(a=>arOpen(a)&&!todo.includes(a)&&(empById(a.emp).fm==id||+empById(a.emp).mgr===id||(state.role==='manager'&&scope().some(e=>e.id===a.emp)))).sort((a,b)=>b.id-a.id);
+  const id=me(), todo=AR.filter(a=>a.status==='Pending RM'&&(+empById(a.emp).mgr===id||arProfOk(a))), view=AR.filter(a=>arOpen(a)&&!todo.includes(a)&&(empById(a.emp).fm==id||+empById(a.emp).mgr===id||(state.role==='manager'&&scope().some(e=>e.id===a.emp))||(!canManage()&&apInScope('attendance',a.emp)))).sort((a,b)=>b.id-a.id);
   return `${todo.length?`<div class="sec-t">${L('Waiting for you','आपका इंतज़ार')}</div>${arList(todo,true)}`:''}<div class="sec-t">${L('Your team (functional managers can only view)','आपकी टीम (फ़ंक्शनल मैनेजर सिर्फ़ देख सकता है)')}</div>${arList(view,true)}`;
 }
 function arHr(){
@@ -6334,7 +6340,7 @@ function arHr(){
   <p class="rule" style="font-size:12px;margin-top:8px">${L('After HR approves, HR corrects the day in the other attendance software and presses "Mark corrected". Until then the old punch counts for late arrival and payroll. Approved on-duty days already show as Present (OD).','HR के मंज़ूर करने के बाद HR दूसरे हाज़िरी सॉफ़्टवेयर में वह दिन सुधारता है और "सुधार हुआ" दबाता है। तब तक पुराना पंच ही देर और पेरोल में गिना जाता है। मंज़ूर ऑन ड्यूटी के दिन पहले से उपस्थित (OD) दिखते हैं।')}</p>`;
 }
 function arModal(id){
-  const a=AR.find(x=>x.id===id), id_=me(), e=empById(a.emp), rmOk=a.status==='Pending RM'&&+e.mgr===id_, hrOk=canManage()&&(a.status==='Pending HR'), fixOk=canManage()&&a.status==='Approved - awaiting correction', canC=a.emp===id_&&['Pending RM','Pending HR'].includes(a.status);
+  const a=AR.find(x=>x.id===id), id_=me(), e=empById(a.emp), rmOk=a.status==='Pending RM'&&(+e.mgr===id_||arProfOk(a)), hrOk=canManage()&&(a.status==='Pending HR'), fixOk=canManage()&&a.status==='Approved - awaiting correction', canC=a.emp===id_&&['Pending RM','Pending HR'].includes(a.status);
   const btn=(k,l,c)=>`<button type="button" class="btn ${c} btn-s" data-ara="${k}">${l}</button>`;
   openModal(`<h3>${a.no} ${arPill(a.status)}</h3><p style="color:var(--muted);font-size:13px">${nmE(a.emp)} · ${a.kind==='REG'?L('Regularization','रेगुलराइज़ेशन'):L('On duty','ऑन ड्यूटी')} · ${L('raised by','किसने')} ${esc(a.by)}</p><p style="font-size:14px">${arFmt(a)}</p>
    ${a.kind==='REG'?`<p style="font-size:13px">${L('Remarks','टिप्पणी')}: ${esc(a.rem||'—')}${a.att?` · ${esc(a.att)}`:''}</p>`:`<p style="font-size:13px">${L('Purpose','उद्देश्य')}: ${esc(a.purpose)}${a.t1?` · ${a.t1}–${a.t2}`:''}${a.loc?` · ${esc(a.loc)}`:''}${a.att?` · ${esc(a.att)}`:''}</p>`}
@@ -6349,7 +6355,7 @@ function arModal(id){
 }
 /* the Inbox sees these too */
 INBOX_SRC.push((id,out)=>{
-  AR.filter(a=>a.status==='Pending RM'&&+empById(a.emp).mgr===id).forEach(a=>ibAdd(out,{kind:'att',title:`${L('Attendance request','हाज़िरी की माँग')} ${a.no}`,subject:a.emp,page:'attreq',tab:'team'}));
+  AR.filter(a=>a.status==='Pending RM'&&(+empById(a.emp).mgr===id||(id===me()&&arProfOk(a)))).forEach(a=>ibAdd(out,{kind:'att',title:`${L('Attendance request','हाज़िरी की माँग')} ${a.no}`,subject:a.emp,page:'attreq',tab:'team'}));
   if(canManage()){AR.filter(a=>a.status==='Pending HR').forEach(a=>ibAdd(out,{kind:'att',title:`${L('Approve attendance request','हाज़िरी माँग मंज़ूर करें')} ${a.no}`,subject:a.emp,page:'attreq',tab:'hr'}));
     AR.filter(a=>a.status==='Approved - awaiting correction').forEach(a=>ibAdd(out,{kind:'att',title:`${L('Correct attendance','हाज़िरी सुधारें')} ${a.no}`,subject:a.emp,page:'attreq',tab:'hr'}))}});
 KINDL.att=['Attendance','हाज़िरी'];
@@ -13245,10 +13251,11 @@ timeofficePage=function(){const full=can('timeoffice','E');
  const body=tab==='assign'?`<div class="tools"><span style="color:var(--muted);font-size:13px">${L('Your team only. A change is recorded with your name. It is not allowed for a month whose attendance is already processed.','सिर्फ़ आपकी टीम। हर बदलाव आपके नाम से दर्ज होता है। जिस महीने की हाज़िरी प्रोसेस हो चुकी है उसमें बदलाव नहीं हो सकता।')}</span></div>${assignTab()}`:tab==='wo'?woTab():atvBody();
  return `<div class="page-h"><div><h1>${t('timeoffice')}</h1><p>${t('timeoffice_sub')}</p></div>${addB}</div><div class="tabs">${tabs.map(k=>`<button data-totab="${k}" class="${k===tab?'on':''}">${t('to_'+k)}</button>`).join('')}</div>${body}`};
 /* ---- Reporting manager: shift assignment and weekly off of the own team; Change weekly off (for HR and Admin too) ---- */
-const asgMgr=()=>state.role==='manager'&&!canManage();
-const asgPeople=()=>asgMgr()?DATA.emps.filter(e=>e.active&&teamIds(me()).has(e.id)):DATA.emps.filter(e=>e.active);
+const asgMgr=()=>(state.role==='manager'||apSp('attendance','shift'))&&!canManage();
+const asgIds=()=>{const s=new Set();if(state.role==='manager')teamIds(me()).forEach(i=>s.add(i));const ex=apSp('attendance','shift')?apScopeIds('attendance'):null;if(ex)ex.forEach(i=>s.add(i));return s};
+const asgPeople=()=>asgMgr()?DATA.emps.filter(e=>e.active&&asgIds().has(e.id)):DATA.emps.filter(e=>e.active);
 function asgLocked(emp,from,to){try{for(let m=from.slice(0,7);m<=to.slice(0,7);m=mkNext(m)){if((PAYRUN[m]&&PAYRUN[m]!=='draft')||(ATTP[m]&&ATTP[m].rows&&ATTP[m].rows[emp]))return true}}catch(e){}return false}
-function woModal(id){const a=ASSIGN.find(x=>x.id===id);if(!a)return;const e=empById(a.emp);if(asgMgr()&&!teamIds(me()).has(a.emp))return toast(t('e_notteam'));
+function woModal(id){const a=ASSIGN.find(x=>x.id===id);if(!a)return;const e=empById(a.emp);if(asgMgr()&&!asgIds().has(a.emp))return toast(t('e_notteam'));
  const woTxt=x=>x.wo>=0?`${WDN(x.wo)} · ${t(x.wot==='F'?'wo_full':x.wot==='FH'?'wo_fh':'wo_sh')}`:t('wo_none');
  openModal(`<h3>${L('Change weekly off','साप्ताहिक अवकाश बदलें')} · ${esc(e.name)}</h3><p style="font-size:13px"><span style="color:var(--muted)">${L('Now','अभी')}:</span> ${woTxt(a)}, ${L('until','तक')} ${fmtS(a.to)}</p>
   <div class="fgrid"><div><label>${L('New weekly off','नया साप्ताहिक अवकाश')}</label><select class="inp" name="wo"><option value="-1" ${a.wo<0?'selected':''}>${t('wo_none')}</option>${[0,1,2,3,4,5,6].map(i=>`<option value="${i}" ${a.wo===i?'selected':''}>${WDN(i)}</option>`).join('')}</select></div><div><label>${t('wo_type')}</label><select class="inp" name="wot"><option value="F" ${a.wot==='F'?'selected':''}>${t('wo_full')}</option><option value="FH" ${a.wot==='FH'?'selected':''}>${t('wo_fh')}</option><option value="SH" ${a.wot==='SH'?'selected':''}>${t('wo_sh')}</option></select></div></div>
