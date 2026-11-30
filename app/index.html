@@ -15885,12 +15885,12 @@ function ibFormKey(r){if(!r||!r.virtual)return '';
 /* ---------- Training: the sections that belong together are one place, with numbered tabs in the order of the work ---------- */
 /*TNGRP-START*/
 const TNGRP=[
- ['tsetup','Setup (once)','सेटअप (एक बार)',['setup','rtpl']],
+ ['tmine','My trainings','मेरी ट्रेनिंग',['mine']],
  ['tclass','Classroom training','क्लासरूम ट्रेनिंग',['cal','viva']],
  ['tcourse','Course training','कोर्स ट्रेनिंग',['courses','assign','learn','progress']],
  ['tjoin','New joiner and coaching','नए कर्मचारी और कोचिंग',['ind','ojt']],
  ['trep','Training reports','ट्रेनिंग रिपोर्ट',['div','hist']],
- ['tmine','My trainings','मेरी ट्रेनिंग',['mine']]];
+ ['tsetup','Setup (once)','सेटअप (एक बार)',['setup','rtpl']]];
 Object.assign(state,{tngrp:null});let tnGrpSeen=null;
 const tnGroups=()=>{const all=trainingTabs();return TNGRP.map(g=>({id:g[0],label:L(g[1],g[2]),tabs:g[3].filter(k=>all.includes(k))})).filter(g=>g.tabs.length)};
 /* the menu chooses a group, a link or a button chooses a tab: keep the two together */
@@ -15919,6 +15919,26 @@ function tnFlow(id){const s=tnSess(id);if(!s.id||!['Planned','Completed'].includ
  return '<div data-tnflow style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin:6px 0 10px;font-size:12px">'+st.map((x,i)=>'<span style="padding:3px 9px;border-radius:20px;border:1px solid var(--teal);'+(x[1]?'background:var(--teal);color:#fff':i===now?'font-weight:700;border-width:2px':'color:var(--muted);border-color:var(--line)')+'"'+(i===now?' aria-current="step"':'')+'>'+(x[1]?'✓ ':'')+x[0]+'</span>').join('<span aria-hidden="true">›</span>')+'</div>'}
 {const _sm=tnSessModal;tnSessModal=function(id){const r=_sm.apply(this,arguments);const bg=[...document.querySelectorAll('.modal-bg')].at(-1), h=bg&&bg.querySelector('h3');if(h&&!bg.querySelector('[data-tnflow]'))h.insertAdjacentHTML('afterend',tnFlow(id));return r}}
 /*TNGRP-END*/
+/* ---------- One order for every menu: 1 my own work, 2 the daily work in the order it is done, 3 approvals and team, 4 reports and history, 5 setup last.
+   Only the order and the grouping change; screens, data and rights stay the same. A tab that is not listed keeps its place after the listed ones. ---------- */
+/*MENUORDER-START*/
+const MORD={
+ cockpit:'home act req ins imp', assets:'req iss inv msv ret mst', support:'mine raise track hr it admin grv kb fb',
+ decision:'todo asg chal refill alt stk elec smnt tinsp evid mon mtg dec tasks dscore hist',
+ recruit:'dash plan req vac cand int offer rep recr', workforce:'onb uniform join attr org',
+ timeoffice:'assign wo atv exc lunch ot process', leave:'mine short encash appr hol', expense:'trip adv rep appr acc all',
+ crm:'list cmp tgt dup form setup', marketing:'camp cal content reviews posts aud setup', stock:'tasks req map set',
+ payroll:'mine tax month inc earned pays slips bank shold adv fs stat minw sstr stasg struct taxd',
+ pms:'mine mycareer team overview dash perf desk eval audit chk survey close counsel career cframe pcase letters recog master assign formula dsr',
+ settings:'org loc tos xset auto rules tpl notif sup intg look acct'};
+const mordSort=(P,list,key)=>{const o=(MORD[P]||'').split(' ');if(!MORD[P])return list.slice();const at=x=>{const i=o.indexOf(key(x));return i<0?o.length:i};return list.map((x,i)=>[x,i]).sort((a,b)=>at(a[0])-at(b[0])||a[1]-b[1]).map(a=>a[0])};
+NAVSUB.payroll=[['My salary','मेरी सैलरी',['mine','tax']],['Monthly payroll','मासिक पेरोल',['month','inc','earned']],['Pay and payslips','भुगतान और पे-स्लिप',['pays','slips','bank','shold']],['Advance and exit','एडवांस और एक्ज़िट',['adv','fs']],['Statutory and structure (setup)','वैधानिक और स्ट्रक्चर (सेटअप)',['stat','minw','sstr','stasg','struct','taxd']]];
+NAVSUB.pms=[['My performance','मेरा परफॉर्मेंस',['mine','mycareer','team']],['Overview','ओवरव्यू',['overview','dash','perf']],['Scoring','स्कोरिंग',['desk','eval','audit','chk','survey','close']],['Growth and discipline','ग्रोथ और अनुशासन',['counsel','career','cframe','pcase','letters','recog']],['KPI setup','KPI सेटअप',['master','assign','formula','dsr']]];
+Object.keys(NAVSEC).forEach(k=>delete NAVSEC[k]);
+{const _nsM=navSections;navSections=function(P){return mordSort(P,_nsM(P)||[],s=>String(s.tv))}}
+/* the tabs on the page follow the same order as the menu */
+{const _rMo=render;render=function(){const r=_rMo.apply(this,arguments);try{const P=state.page;if(MORD[P]&&P!=='settings'){const bar=document.querySelector('#main .page-h + .tabs');if(bar){const btns=[...bar.children], val=b=>{const a=[...b.attributes].find(a=>/^data-[a-z]*tab$/.test(a.name));return a?a.value:''};if(btns.some(val))mordSort(P,btns,val).forEach(b=>bar.appendChild(b))}}}catch(e){console.warn('menu order',e)}return r}}
+/*MENUORDER-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
