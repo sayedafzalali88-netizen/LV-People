@@ -35,7 +35,7 @@ Deno.test("schema: every object lists all its fields as required and allows no o
   walk(RESULT_SCHEMA as Record<string, unknown>);
 });
 
-import { extractJson, normalise, shapeExample, systemPrompt } from "./analyse.ts";
+import { extractJson, normalise, PART_SCHEMA, shapeExample, systemPrompt } from "./analyse.ts";
 type S = Parameters<typeof normalise>[1];
 
 Deno.test("reply in ``` fences with text around it is read", () => {
@@ -66,10 +66,13 @@ Deno.test("an empty reply still gives the full shape", () => {
   assertEquals(r.focus_areas, []);
 });
 
-Deno.test("the prompt shows every key of the shape", () => {
-  const p = systemPrompt("hinglish");
-  assertEquals(p.includes(JSON.stringify(shapeExample(RESULT_SCHEMA as S))), true);
-  assertEquals(p.includes('"priority":"medium | high | low"'), true);
+Deno.test("each part's prompt shows the keys of its own shape", () => {
+  for (const k of ["summary", "strategy", "plan", "analysis"] as const) {
+    const p = systemPrompt(k, "hinglish", { from: 201, to: 372 });
+    assertEquals(p.includes(JSON.stringify(shapeExample(PART_SCHEMA[k] as S))), true, k);
+  }
+  assertEquals(systemPrompt("analysis", "en", { from: 201, to: 372 }).includes("from #201 to #372"), true);
+  assertEquals(systemPrompt("strategy", "en").includes('"priority":"medium | high | low"'), true);
 });
 
 import { computeStats, numberedTranscript, percents } from "./analyse.ts";
@@ -124,4 +127,18 @@ Deno.test("stats: overlapping, reversed and out-of-range blocks do not break the
 Deno.test("stats: nothing tagged gives zeros, not an error", () => {
   const s = computeStats([], [5, 5], "time");
   assertEquals([s.on_agenda_pct, s.positive_pct, s.covered_pct], [0, 0, 0]);
+});
+
+import { appendRecording } from "./analyse.ts";
+
+Deno.test("an added recording goes after the transcript, with its own voice names", () => {
+  const old = [{ speaker: "speaker_0", start: 0, end: 220.4, text: "pehla" }];
+  const r = appendRecording(old, [{ speaker: "speaker_0", start: 1, end: 5, text: "doosra" }, { speaker: "speaker_1", start: 6, end: 9.5, text: "teesra" }], 223, 2);
+  assertEquals(r.offset, 225);
+  assertEquals(r.segments.slice(1), [
+    { speaker: "speaker_0_p2", start: 226, end: 230, text: "doosra", part: 2 },
+    { speaker: "speaker_1_p2", start: 231, end: 234.5, text: "teesra", part: 2 },
+  ]);
+  assertEquals(r.duration, 235);
+  assertEquals(r.segments[0], old[0]);
 });

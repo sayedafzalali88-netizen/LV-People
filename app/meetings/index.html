@@ -62,7 +62,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .turn .t{font:12px ui-monospace,Menlo,monospace;color:var(--brand);cursor:pointer;padding-top:2px}
 .turn .who{font-weight:600;font-size:13px}
 .steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.steps span{font-size:13px;padding:4px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
-.steps span.on{background:var(--warn-soft);color:var(--warn);border-color:transparent}.steps span.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.steps span.on{background:var(--warn-soft);color:var(--warn);border-color:transparent}.steps span.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}.steps span.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
 .spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:r .8s linear infinite;vertical-align:-2px}@keyframes r{to{transform:rotate(1turn)}}
 pre.msg{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin:8px 0}
 .hide{display:none!important}
@@ -78,7 +78,14 @@ pre.msg{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid 
 <script>
 'use strict';
 const SB_URL='https://okhikmjugdytahgnddjm.supabase.co', SB_KEY='sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0';
-const FN=SB_URL+'/functions/v1/meeting-assistant', MAX_MB=50, STALE_MS=10*60000;
+const FN=SB_URL+'/functions/v1/meeting-assistant', MAX_MB=50, STALE_MS=10*60000, JOB_STALE_MS=3*60000;
+// the summary is made in parts that run side by side on the server (see meeting-assistant/parts.ts)
+const PART_LABEL=p=>({summary:'Summary',strategy:'Strategy',plan:'Plan'}[p]||p.replace('analysis_','Analysis '));
+function partsView(m){const j=m.jobs||{},now=Date.now();
+  const parts=(j._parts||[]).map(p=>{const x=j[p]||{};let st=x.status||'waiting';if((st==='queued'||st==='running')&&now-Date.parse(x.started_at||0)>JOB_STALE_MS)st='stuck';return {p,st,error:x.error}});
+  const strat=parts.find(x=>x.p==='strategy');
+  const anyRun=parts.some(x=>x.st==='queued'||x.st==='running')||(!!strat&&['queued','running'].includes(strat.st)&&parts.some(x=>x.p==='plan'&&x.st==='waiting'));
+  return {parts,anyRun}}
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -207,7 +214,7 @@ Diwali offer plan"></textarea>
     :mode==='file'?`
       <div class="row"><div><label>Meeting language</label><select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select></div>
       <div><label>People speaking</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div></div>
-      <label>Recording file (mp3, m4a, wav, webm, ogg, mp4; up to ${MAX_MB} MB)</label><input id="nFile" type="file" accept="audio/*,video/mp4,video/webm">
+      <label>Recording file: WhatsApp audio (.aac, .opus), call recording (.m4a, .amr, .3gp), mp3, wav, ogg, webm or mp4; up to ${MAX_MB} MB</label><input id="nFile" type="file" accept="${ACCEPT}">
       <div class="bar" style="margin-top:12px"><button class="primary" id="bUp">Upload & make transcript</button></div>`
     :`<label>Paste the transcript or your meeting notes</label><textarea id="nText" style="min-height:220px" placeholder="Paste here: a call transcript, WhatsApp chat or your own notes."></textarea>
       <div class="bar" style="margin-top:12px"><button class="primary" id="bText">Make summary & plan</button></div>`;
@@ -238,11 +245,18 @@ async function doText(e){
 async function doUpload(e){
   const row=readForm('audio');if(!row)return;
   const f=$('#nFile').files[0];if(!f){formErr('Please choose the recording file.');return}
+  if(!AUDIO_EXT[extName(f)]&&!/^(audio|video)\//.test(f.type)){formErr('This does not look like an audio file. Choose a recording such as .aac, .m4a, .mp3, .opus or .wav.');return}
   if(f.size>MAX_MB*1048576){formErr(`This file is ${(f.size/1048576).toFixed(0)} MB. The limit is ${MAX_MB} MB: export it as mp3 / m4a at a lower quality and try again.`);return}
   e.target.disabled=true;const o=sttOpts();
-  try{const id=await createMeeting(row);await uploadAndTranscribe(id,f,f.type||'audio/mpeg',null,o,f.name)}
+  try{const id=await createMeeting(row);await uploadAndTranscribe(id,f,mimeOf(f),null,o,f.name)}
   catch(err){formErr(err.message);e.target.disabled=false}
 }
+// file types the picker shows and their proper names. Windows and phones give some audio files odd or empty types
+// (a WhatsApp .aac can come as "audio/x-hx-aac-adts" or as nothing), so the type is worked out from the extension.
+const AUDIO_EXT={aac:'audio/aac',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',amr:'audio/amr','3gp':'audio/3gpp','3ga':'audio/3gpp',flac:'audio/flac',webm:'audio/webm',weba:'audio/webm',mp4:'video/mp4',mpeg:'audio/mpeg',wma:'audio/x-ms-wma'};
+const ACCEPT='audio/*,video/*,'+Object.keys(AUDIO_EXT).map(e=>'.'+e).join(',');
+const extName=f=>((f.name||'').match(/\.([a-z0-9]{2,4})$/i)||[])[1]?.toLowerCase()||'';
+const mimeOf=f=>AUDIO_EXT[extName(f)]||(/^(audio|video)\//.test(f.type)?f.type:'audio/mpeg');
 const extOf=(mime,name)=>{const n=(name||'').split('.').pop().toLowerCase();if(name&&/^[a-z0-9]{2,4}$/.test(n))return n;return /mp4|m4a|aac/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':/mpeg|mp3/.test(mime)?'mp3':/wav/.test(mime)?'wav':'webm'};
 
 async function uploadAndTranscribe(id,blob,mime,duration,opts={},name){
@@ -296,22 +310,24 @@ function wireRecorder(){
 }
 
 // ------------------------------------------------------------ one meeting
-let cur=null, tab='summary', audioUrl=null;
+let cur=null, tab='summary', audioUrls={};
 async function showMeeting(id,keepTab){
   clearTimeout(pollT);
-  if(!keepTab){tab='summary';audioUrl=null}
+  if(!keepTab){tab='summary';audioUrls={}}
   let m;
   try{m=must(await sb.from('meetings').select('*').eq('id',id).maybeSingle())}catch(e){app.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div></div>`;return}
   if(!m){app.innerHTML='<div class="card">Meeting not found. <a href="#">Back</a></div>';return}
   if(location.hash!=='#m/'+id)return;          // the user went elsewhere meanwhile
   cur=m;
-  const running=['transcribing','analysing'].includes(m.status), stale=running&&Date.now()-Date.parse(m.updated_at)>STALE_MS;
+  const pv=partsView(m);
+  const running=m.status==='transcribing'||m.status==='analysing';
+  const stale=m.status==='transcribing'?Date.now()-Date.parse(m.updated_at)>STALE_MS:m.status==='analysing'&&!pv.anyRun;
   const s=m.summary;
   app.innerHTML=`<div class="card">
     <div class="bar noprint" style="justify-content:space-between"><a href="#">← Meetings</a><span>${chip(m.status)}</span></div>
     <h2 style="margin-top:10px">${esc(m.client_name)}${m.title?' · '+esc(m.title):''}</h2>
     <p class="muted small" style="margin:0">${fmtDate(m.meeting_date)}${m.duration_sec?' · '+clock(m.duration_sec):''} · ${LANGS[m.out_lang]||''}${m.lang_detected?' · spoken: '+esc(m.lang_detected):''}</p>
-    ${progressBlock(m,running,stale)}
+    ${progressBlock(m,running&&!stale,stale)}
     ${m.status==='transcribed'||(m.status!=='new'&&m.transcript&&!running&&!s)?speakerBlock(m):''}
     ${s?`<div class="tabs noprint" id="tabs">${[['summary','Summary'],['analysis','Analysis'],['strategy','Strategy'],['plan','Plan'],['follow','Follow-up message'],['transcript','Transcript'],['notes','My notes']].map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div>
       <div class="tabpane" id="pane"></div>`:m.transcript||m.transcript_text?`<h3>Transcript</h3><div id="pane"></div>`:''}
@@ -321,7 +337,11 @@ async function showMeeting(id,keepTab){
     <div class="bar noprint" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px">
       ${s?'<button id="bPrint">🖨️ Print / PDF</button><button id="bCopy">Copy as text</button>':''}
       ${s&&!running?'<button id="bRedo">↻ Make summary again</button>':''}
-      <button class="danger" id="bDel" ${running&&!stale?'disabled':''}>Delete meeting</button></div></div>`;
+      ${m.source==='audio'&&m.transcript?.length&&(!running||stale)?'<button id="bAddRec">＋ Add another recording</button>':''}
+      <button class="danger" id="bDel" ${running&&!stale?'disabled':''}>Delete meeting</button></div>
+    <div id="addRec" class="fa noprint hide"><h3>Add another recording to this meeting</h3>
+      <p class="muted small" style="margin-top:0">For example the second half of the meeting, or a WhatsApp voice note about it. Its transcript is added after the current one as part ${(m.extra_audio||[]).length+2}. Then tap “Make summary & plan” so the summary covers all parts.</p>
+      <input id="arFile" type="file" accept="${ACCEPT}"><div class="bar" style="margin-top:10px"><button class="primary" id="arUp">Upload & add</button><span id="arMsg" class="muted small"></span></div></div></div>`;
   if(s){$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$('#tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawTab()};drawTab()}
   else if(m.transcript||m.transcript_text){tab='transcript';drawTab()}
   wireMeeting(m);
@@ -333,8 +353,12 @@ function progressBlock(m,running,stale){
     const at={new:audio?'upload':'analysing',transcribing:'transcribing',transcribed:'analysing',analysing:'analysing',done:'done',failed:''}[m.status];
     const i=order.indexOf(k),j=order.indexOf(at);return m.status==='done'||i<j?'ok':i===j&&running?'on':''};
   const steps=`<div class="steps">${audio?`<span class="${st('upload')}">1 Recording</span><span class="${st('transcribing')}">2 Transcript</span><span class="${st('analysing')}">3 Summary & plan</span>`:`<span class="${st('analysing')}">Summary & plan</span>`}</div>`;
+  const pv=partsView(m);
+  const partChips=pv.parts.length?`<div class="steps">${pv.parts.map(x=>`<span class="${x.st==='done'?'ok':['queued','running'].includes(x.st)?'on':['failed','stuck'].includes(x.st)?'bad':''}" title="${esc(x.error||'')}">${x.st==='done'?'✓ ':['failed','stuck'].includes(x.st)?'✕ ':''}${esc(PART_LABEL(x.p))}</span>`).join('')}</div>`:'';
   if(m.status==='done')return '';
-  if(m.status==='failed')return steps+`<div class="err">${esc(m.error||'Something went wrong.')}</div><div class="bar noprint">${audio&&!m.transcript?'<button class="primary" id="bRetryT">Try the transcript again</button>':'<button class="primary" id="bRetryA">Try again</button>'}</div>`;
+  if(m.status==='analysing'&&!stale)return steps+partChips+`<p id="progress"><span class="spin"></span> Writing the summary, strategy, plan and analysis side by side. A 1-hour meeting takes about 2–3 minutes. You can leave this page and come back.</p>`;
+  if(m.status==='analysing'&&stale)return steps+partChips+`<div class="note">${pv.parts.length?'A part stopped before it finished.':'This summary stopped before it finished.'} Start the unfinished parts again; the finished ones are kept.</div><div class="bar noprint"><button class="primary" id="bRetryA">Start again</button></div>`;
+  if(m.status==='failed')return steps+partChips+`<div class="err">${esc(m.error||'Something went wrong.')}</div><div class="bar noprint">${audio&&!m.transcript?'<button class="primary" id="bRetryT">Try the transcript again</button>':'<button class="primary" id="bRetryA">Try again</button>'}</div>`;
   if(stale)return steps+`<div class="note">This step has been running for more than 10 minutes and has probably stopped. Start it again.</div><div class="bar noprint"><button class="primary" id="${m.status==='transcribing'?'bRetryT':'bRetryA'}">Start again</button></div>`;
   if(running)return steps+`<p id="progress"><span class="spin"></span> ${m.status==='transcribing'?'Making the transcript. A 1-hour meeting takes about 1–3 minutes.':'Writing the summary, strategy and plan. This takes 1–4 minutes.'} You can leave this page and come back.</p>`;
   if(m.status==='new'&&audio)return steps+`<div class="note">The recording was not uploaded yet. If it was recorded on this device, open <a href="#">Meetings</a> to upload it.</div>`;
@@ -345,7 +369,7 @@ function speakerBlock(m){
   if(!ids.length)return `<div class="bar noprint" style="margin:12px 0"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div>`;
   return `<div class="fa noprint"><h3>Who is who?</h3><p class="muted small" style="margin-top:0">Name the voices so the summary knows what you said and what the client said. Optional.</p>
     ${ids.map(sp=>{const first=segs.find(x=>x.speaker===sp);const n=segs.filter(x=>x.speaker===sp).length;
-      return `<div style="margin:10px 0"><div class="small muted">${esc(sp.replace('speaker_','Voice '))} · ${n} turns · “${esc((first?.text||'').slice(0,110))}${(first?.text||'').length>110?'…':''}”</div>
+      return `<div style="margin:10px 0"><div class="small muted">${esc(voiceLabel(sp))} · ${n} turns · “${esc((first?.text||'').slice(0,110))}${(first?.text||'').length>110?'…':''}”</div>
       <div class="bar" style="margin-top:4px"><input class="spk" data-sp="${esc(sp)}" value="${esc(m.speakers[sp]||'')}" placeholder="Name" style="max-width:240px">
       <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="Client">Client</button></div></div>`}).join('')}
     <div class="bar" style="margin-top:12px"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div></div>`;
@@ -357,13 +381,23 @@ function wireMeeting(m){
     must(await sb.from('meetings').update({speakers:sp}).eq('id',m.id),'Could not save the names');m.speakers=sp};
   const a=$('#bAnalyse');if(a)a.onclick=async()=>{try{await saveSpk()}catch(e){alert(e.message);return}go(a,'analyse')};
   const rt=$('#bRetryT');if(rt)rt.onclick=()=>go(rt,'transcribe');
-  const ra=$('#bRetryA');if(ra)ra.onclick=()=>go(ra,m.transcript||m.transcript_text?'analyse':'transcribe');
+  const ra=$('#bRetryA');if(ra)ra.onclick=()=>m.transcript||m.transcript_text?go(ra,'analyse',{only_failed:true}):go(ra,'transcribe');
   const ag=$('#agSave');if(ag)ag.onclick=async()=>{const v=$('#agTxt').value.trim();const r=await sb.from('meetings').update({agenda:v}).eq('id',m.id);$('#agMsg').textContent=r.error?r.error.message:'Saved ✓'+(m.summary?' · tap “Make summary again” to use it':'');if(!r.error)m.agenda=v};
+  const ab=$('#bAddRec');if(ab)ab.onclick=()=>{const b=$('#addRec');b.classList.toggle('hide');b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+  const au=$('#arUp');if(au)au.onclick=async()=>{const f=$('#arFile').files[0],msg=$('#arMsg');
+    if(!f){msg.textContent='Choose the recording file.';return}
+    if(!AUDIO_EXT[extName(f)]&&!/^(audio|video)\//.test(f.type)){msg.textContent='This does not look like an audio file.';return}
+    if(f.size>MAX_MB*1048576){msg.textContent=`This file is ${(f.size/1048576).toFixed(0)} MB; the limit is ${MAX_MB} MB.`;return}
+    au.disabled=true;msg.innerHTML='<span class="spin"></span> Uploading…';
+    try{const part=(m.extra_audio||[]).length+2,mime=mimeOf(f),path=`${user.id}/${m.id}-p${part}.${extOf(mime,f.name)}`;
+      must(await sb.storage.from('meetings').upload(path,f,{contentType:mime,upsert:true}),'Upload failed');
+      await callFn('transcribe',m.id,{append_path:path});showMeeting(m.id,true)}
+    catch(e){msg.textContent=e.message;au.disabled=false}};
   const rd=$('#bRedo');if(rd)rd.onclick=()=>{if(confirm('Make the summary, strategy and plan again? The current one is replaced.'))go(rd,'analyse')};
   const p=$('#bPrint');if(p)p.onclick=()=>{const t=tab;app.querySelectorAll('.tabpane').forEach(x=>x.innerHTML=allText(m,true));window.print();tab=t;drawTab()};
   const c=$('#bCopy');if(c)c.onclick=async()=>{await navigator.clipboard.writeText(plain(m));c.textContent='Copied ✓';setTimeout(()=>c.textContent='Copy as text',1500)};
   $('#bDel').onclick=async()=>{if(!confirm(`Delete the meeting with ${m.client_name}? The recording, transcript and summary are removed for good.`))return;
-    if(m.audio_path)await sb.storage.from('meetings').remove([m.audio_path]);
+    const files=partsOf(m).map(x=>x.path);if(files.length)await sb.storage.from('meetings').remove(files);
     const r=await sb.from('meetings').delete().eq('id',m.id);if(r.error){alert(r.error.message);return}location.hash=''};
 }
 
@@ -408,10 +442,19 @@ function planHtml(s){const P=s.plan||{};return `<h3>Quick wins (first 7 days)</h
   <h3>Roadmap</h3>${(P.phases||[]).map((p,i)=>`<div class="fa"><h3>Phase ${i+1}: ${esc(p.name)} <span class="chip">${esc(p.timeline)}</span></h3><div class="row"><div><b class="small">Goals</b>${li(p.goals)}</div><div><b class="small">Deliverables</b>${li(p.deliverables)}</div></div></div>`).join('')||li([])}
   <h3>Agenda for the next meeting</h3>${li(P.next_meeting_agenda)}`}
 function followHtml(s,m){return `<pre class="msg" id="fmsg">${esc(s.follow_up_message)}</pre><div class="bar noprint"><button id="bFm">Copy message</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.follow_up_message||'')}">Send on WhatsApp</a></div><p class="muted small">Check the message before you send it.</p>`}
+// the meeting's recordings: the first one and any added later (part 2, 3 …), with where each starts in the transcript
+const partsOf=m=>[{part:1,path:m.audio_path,offset:0},...(m.extra_audio||[]).map(x=>({part:x.part,path:x.path,offset:x.offset}))].filter(x=>x.path);
+const voiceLabel=sp=>{const r=/^speaker_(\d+)(?:_p(\d+))?$/.exec(sp);return r?`Voice ${r[1]}${r[2]?' (part '+r[2]+')':''}`:sp};
 function transcriptHtml(m){
   const segs=m.transcript||[];
   if(!segs.length)return `<pre class="msg">${esc(m.transcript_text)}</pre>`;
-  return `${m.audio_path?'<audio id="aud" controls preload="none" style="width:100%;margin-bottom:8px"></audio>':''}`+segs.map(x=>`<div class="turn"><span class="t" data-s="${x.start}">${clock(x.start)}</span><div><div class="who">${esc(m.speakers?.[x.speaker]||x.speaker.replace('speaker_','Voice '))}</div>${esc(x.text)}</div></div>`).join('');
+  const parts=partsOf(m),multi=parts.length>1;let html='',at=0;
+  for(const x of segs){
+    const p=x.part||1;
+    if(p!==at){at=p;html+=`${multi?`<h3>Part ${p}</h3>`:''}${parts.some(q=>q.part===p)?`<audio class="aud" data-part="${p}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`:''}`}
+    html+=`<div class="turn"><span class="t" data-s="${x.start}" data-part="${p}">${clock(x.start)}</span><div><div class="who">${esc(m.speakers?.[x.speaker]||voiceLabel(x.speaker))}</div>${esc(x.text)}</div></div>`;
+  }
+  return html;
 }
 function notesHtml(m){return `<textarea id="notes" style="min-height:200px" placeholder="Your own notes about this meeting">${esc(m.notes)}</textarea><div class="bar" style="margin-top:8px"><button class="primary" id="bNotes">Save notes</button><span id="nsv" class="muted small"></span></div>`}
 async function drawTab(){
@@ -419,13 +462,16 @@ async function drawTab(){
   pane.innerHTML=tab==='summary'?summaryHtml(s):tab==='analysis'?analysisHtml(s,m):tab==='strategy'?strategyHtml(s):tab==='plan'?planHtml(s):tab==='follow'?followHtml(s,m):tab==='notes'?notesHtml(m):transcriptHtml(m);
   if(tab==='follow')$('#bFm').onclick=async e=>{await navigator.clipboard.writeText(s.follow_up_message||'');e.target.textContent='Copied ✓'};
   if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value;const r=await sb.from('meetings').update({notes:v}).eq('id',m.id);$('#nsv').textContent=r.error?r.error.message:'Saved ✓';if(!r.error)m.notes=v};
-  if(tab==='transcript'&&$('#aud')){
-    const aud=$('#aud');
-    const load=async()=>{if(!audioUrl){const r=await sb.storage.from('meetings').createSignedUrl(m.audio_path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return false}audioUrl=r.data.signedUrl}if(!aud.src)aud.src=audioUrl;return true};
-    aud.onplay=()=>{if(!aud.src)load().then(ok=>ok&&aud.play())};
-    if(audioUrl)aud.src=audioUrl;else load();
-    pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{if(await load()){aud.currentTime=Number(t.dataset.s);aud.play()}});
+  if(tab==='transcript'){
+    const parts=partsOf(m);
+    const urlOf=async p=>{if(audioUrls[p])return audioUrls[p];const pa=parts.find(q=>q.part===p);if(!pa)return null;
+      const r=await sb.storage.from('meetings').createSignedUrl(pa.path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return null}return audioUrls[p]=r.data.signedUrl};
+    pane.querySelectorAll('audio.aud').forEach(a=>{const p=+a.dataset.part;if(audioUrls[p])a.src=audioUrls[p];else urlOf(p).then(u=>{if(u&&!a.src)a.src=u})});
+    // a time plays its own recording from that point (times of later parts count from the start of the meeting)
+    pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{const p=+t.dataset.part||1,a=pane.querySelector(`audio.aud[data-part="${p}"]`),pa=parts.find(q=>q.part===p);if(!a||!pa)return;
+      const u=await urlOf(p);if(!u)return;if(!a.src)a.src=u;pane.querySelectorAll('audio.aud').forEach(o=>{if(o!==a)o.pause()});a.currentTime=Math.max(0,Number(t.dataset.s)-pa.offset);a.play()});
   }
+
 }
 function allText(m){const s=m.summary;return `<h2>Summary</h2>${summaryHtml(s)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}<h2 style="margin-top:24px">Strategy</h2>${strategyHtml(s)}<h2 style="margin-top:24px">Plan</h2>${planHtml(s)}<h2 style="margin-top:24px">Follow-up message</h2><pre class="msg">${esc(s.follow_up_message)}</pre>`}
 function plain(m){const s=m.summary,S=s.summary||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None',P=s.plan||{};
