@@ -15657,7 +15657,7 @@ nav .nav-h.sbm .chip svg{width:13px;height:13px;color:#fff}
 const SB_G={home:{n:['Home','होम'],c:'#7FD1C4'},people:{n:['People','लोग'],c:'#35B6A3'},time:{n:['Time & Pay','समय और पैसा'],c:'#F0A14A'},perf:{n:['Performance & Growth','परफ़ॉर्मेंस और ग्रोथ'],c:'#9B7BE0'},biz:{n:['Business','बिज़नेस'],c:'#E08B7B'},admin:{n:['Admin','एडमिन'],c:'#6FA3D9'},me:{n:['My Space','मेरी जगह'],c:'#9EC6BE'},more:{n:['More','और'],c:'#9EC6BE'}};
 /* which group of the left menu a page belongs to: by the kind of work, not by the module that built it */
 const SB_PG={dashboard:'home',inbox:'home',cockpit:'home',analytics:'home',reports:'home',employees:'people',recruit:'people',workforce:'people',exits:'people',engage:'people',rewards:'people',team:'people',timeoffice:'time',attendance:'time',attreq:'time',locreq:'time',leave:'time',payroll:'time',expense:'time',pms:'perf',import:'perf',training:'perf',decision:'perf',crm:'biz',marketing:'biz',stock:'biz',library:'biz',assets:'biz',support:'biz',bizdata:'biz',settings:'admin',licensing:'admin',profile:'me',myreq:'me',myasset:'me'};
-const SB_ORDER=['home','people','time','perf','biz','admin','me'], SB_ORDER_EMP=['home','me','time','perf','more'];
+const SB_ORDER=['home','me','people','time','perf','biz','admin'], SB_ORDER_EMP=['home','me','time','perf','more'];
 const sbPins=()=>{try{return JSON.parse(localStorage.getItem('hrs_pins_'+state.role)||'[]')}catch(e){return[]}};
 const sbSetPins=a=>{try{localStorage.setItem('hrs_pins_'+state.role,JSON.stringify(a))}catch(e){}};
 const sbGo=(p,tk,tv)=>{state.page=p;resetViews();if(tk)state[tk]=tv;closeSb();render()};
