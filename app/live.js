@@ -147,6 +147,8 @@ async function loadStores(){
   /* every stored id counts (a task or request made after a reload used to get the id of an older one); only the audit trail has its own numbers */
   let mx=0;rows.forEach(r=>{if(r.store==='AUDIT')return;const id=r.data&&+r.data.id;if(id&&id<1e15&&id>mx)mx=id});
   try{if(mx>=seq)seq=mx+1}catch(e){}
+  /* a person may not be able to read every record: the server tells the highest id and task number of the whole company */
+  try{const r=await sb.rpc('next_floor');if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0}}catch(e){console.warn('numbers',e)}
 }
 const mgr0=()=>!!(LIVE.profile&&LIVE.profile.role==='manager');
 /* a person who is not HR cannot write the letter stores: only the acknowledgement of the own letter goes up, through the server function */

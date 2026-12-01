@@ -5952,7 +5952,9 @@ NAV.splice(1,0,{id:'inbox',ic:'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1L2 12v6a2 2 0 002
 Object.assign(state,{ibtab:null,ibf:'pend'});
 const WFI=[], TASKS=[], SCHED=[], WF_ACTIONS={};
 const hrId=()=>MYEMP.hr;
-const tskNo=()=>'TSK-'+pad4(TASKS.length+1);
+/* the next task number comes after the highest one, not after the count: the screen may not hold every task. TSK_FLOOR is the highest number on the server */
+var TSK_FLOOR=0;
+const tskNo=()=>'TSK-'+pad4(TASKS.reduce((m,x)=>Math.max(m,+((/(\d+)$/.exec(x.no||'')||[])[1]||0)),+TSK_FLOOR||0)+1);
 function notify(to,title,opener,key){
   [...new Set((to||[]).map(Number).filter(Boolean))].forEach(id=>{const k=key?key+'|'+id:'';if(k&&TASKS.some(x=>x.key===k))return;
     TASKS.push({id:++seq,no:tskNo(),kind:'notice',title,subject:0,to:[id],status:'Pending',at:TODAY_S,by:'System',opener:opener||null,read:{},log:[{at:TODAY_S,by:'System',act:'Created'}],key:k,inst:0,step:0,comment:''})})}

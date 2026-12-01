@@ -5,7 +5,7 @@
 --  Salary hold (SHOLD): own, the one who held it, the Accounts role, HR / Admin, or a Payroll profile.
 --  HOLD (list of held people per month): Accounts role, HR / Admin, Payroll profile. HOLDREL: also own.
 -- Needs the app that makes salary holds only on Admin / HR.
--- NOT APPLIED YET. Safe to run again. No data is changed.
+-- Applied to the live database on 2026-12-01. Safe to run again. No data is changed.
 create or replace function app_private.my_below_nums() returns text[]
 language sql stable security definer set search_path = '' as $$
   with recursive t as (
