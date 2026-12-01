@@ -6,7 +6,7 @@
 // Every request checks the Supabase login, the meeting_members list and that the meeting belongs to the caller.
 // Deploy: supabase functions deploy meeting-assistant
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
-import { CFG, kindOf, type MeetingInfo, numberedTranscript, runAiPart, StepError, systemPrompt, transcribe, transcriptForAi, type Segment, userMessage } from "./analyse.ts";
+import { appendRecording, CFG, kindOf, type MeetingInfo, numberedTranscript, runAiPart, StepError, systemPrompt, transcribe, transcriptForAi, type Segment, userMessage } from "./analyse.ts";
 import { analysisRanges, anyRunning, assemble, failureText, jobOf, type Jobs, overall, partList, partsToRun } from "./parts.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -42,6 +42,7 @@ type Meeting = {
   id: string; owner: string; client_name: string; title: string; meeting_date: string; out_lang: string; context: string; agenda: string;
   source: string; audio_path: string | null; status: string; updated_at: string; transcript: Segment[] | null;
   transcript_text: string | null; speakers: Record<string, string>; jobs: Jobs;
+  duration_sec: number | null; stt_seconds: number | null; extra_audio: { path: string; offset: number; duration_sec: number; part: number }[];
 };
 
 async function load(id: string, owner: string): Promise<Meeting> {
@@ -59,12 +60,25 @@ async function setRow(id: string, patch: Record<string, unknown>) {
 
 const transcribing = (m: Meeting) => m.status === "transcribing" && Date.now() - Date.parse(m.updated_at) < STALE_MS;
 
-async function runTranscribe(m: Meeting, opts: { language?: string; speakers?: number }) {
+/** Makes the transcript of the meeting's recording, or (append) of a recording added later, which is put after it. */
+async function runTranscribe(m: Meeting, opts: { language?: string; speakers?: number }, append?: { path: string; part: number }) {
   try {
-    const signed = await db.storage.from("meetings").createSignedUrl(m.audio_path!, 3600);
+    const signed = await db.storage.from("meetings").createSignedUrl(append?.path ?? m.audio_path!, 3600);
     if (signed.error || !signed.data) throw new StepError("The recording file was not found in storage.");
     const t = await transcribe(signed.data.signedUrl, opts);
     if (!t.segments.length) throw new StepError("No speech was found in the recording.");
+    if (append) {
+      const all = appendRecording(m.transcript || [], t.segments, m.duration_sec || 0, append.part);
+      const ids = [...new Set(all.segments.map((s) => s.speaker))];
+      await setRow(m.id, {
+        status: "transcribed", error: null, transcript: all.segments, duration_sec: all.duration,
+        stt_seconds: (m.stt_seconds || 0) + t.seconds,
+        extra_audio: [...(m.extra_audio || []), { path: append.path, offset: all.offset, duration_sec: t.seconds, part: append.part }],
+        speakers: { ...Object.fromEntries(ids.map((s) => [s, ""])), ...(m.speakers || {}) },
+        transcript_text: transcriptForAi(all.segments, null, {}),
+      });
+      return;
+    }
     const ids = [...new Set(t.segments.map((s) => s.speaker))];
     const speakers = { ...Object.fromEntries(ids.map((s) => [s, ""])), ...(m.speakers || {}) };
     await setRow(m.id, {
@@ -73,7 +87,8 @@ async function runTranscribe(m: Meeting, opts: { language?: string; speakers?: n
     });
   } catch (e) {
     console.error("transcribe", m.id, e);
-    await setRow(m.id, { status: "failed", error: e instanceof StepError ? e.message : "Transcription failed: " + (e instanceof Error ? e.message : String(e)) });
+    const msg = e instanceof StepError ? e.message : "Transcription failed: " + (e instanceof Error ? e.message : String(e));
+    await setRow(m.id, { status: "failed", error: append ? `The added recording (part ${append.part}): ${msg}` : msg });
   }
 }
 
@@ -168,17 +183,25 @@ Deno.serve(async (req) => {
   try {
     const me = await whoAmI(req);
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const body = await req.json().catch(() => ({})) as { action?: string; meeting_id?: string; language?: string; speakers?: number; part?: string; only_failed?: boolean };
+    const body = await req.json().catch(() => ({})) as { action?: string; meeting_id?: string; language?: string; speakers?: number; part?: string; only_failed?: boolean; append_path?: string };
     const m = await load(String(body.meeting_id || ""), me.id);
 
     if (body.action === "transcribe") {
       if (transcribing(m) || anyRunning(m.jobs)) throw new HttpError(409, "This meeting is already being processed.");
       if (m.source !== "audio" || !m.audio_path) throw new HttpError(400, "This meeting has no recording.");
       if (!m.audio_path.startsWith(me.id + "/")) throw new HttpError(403, "Wrong file.");
+      // a recording added to a meeting that already has a transcript: <user>/<meeting>-p<part>.<ext>
+      let append: { path: string; part: number } | undefined;
+      if (body.append_path) {
+        const part = (m.extra_audio || []).length + 2;
+        if (!m.transcript?.length) throw new HttpError(400, "Make the transcript of the first recording first.");
+        if (!new RegExp(`^${me.id}/${m.id}-p${part}\\.[a-z0-9]{2,4}$`).test(body.append_path)) throw new HttpError(403, "Wrong file.");
+        append = { path: body.append_path, part };
+      }
       const language = /^[a-z]{2,3}$/i.test(body.language || "") ? body.language!.toLowerCase() : undefined;
       const speakers = Number.isInteger(body.speakers) ? Number(body.speakers) : undefined;
       await setRow(m.id, { status: "transcribing", error: null });
-      background(runTranscribe(m, { language, speakers }));
+      background(runTranscribe(m, { language, speakers }, append));
       return json(req, { ok: true, status: "transcribing", stt_model: CFG.sttModel() });
     }
 

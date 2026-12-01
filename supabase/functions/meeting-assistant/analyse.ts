@@ -11,7 +11,7 @@ export const CFG = {
 export class StepError extends Error {}
 
 // ---------------------------------------------------------------- transcript
-export type Segment = { speaker: string; start: number; end: number; text: string };
+export type Segment = { speaker: string; start: number; end: number; text: string; part?: number };   // part: 2, 3 … for recordings added later
 type Word = { text: string; start?: number; end?: number; type?: string; speaker_id?: string };
 
 /** Sends the recording (a signed link to the private file) to ElevenLabs and returns speaker turns. */
@@ -65,6 +65,15 @@ const clock = (sec: number) => { const s = Math.floor(sec), h = Math.floor(s / 3
 export function transcriptForAi(segments: Segment[] | null, text: string | null, names: Record<string, string>): string {
   if (segments?.length) return segments.map((s) => `[${clock(s.start)}] ${names[s.speaker] || s.speaker}: ${s.text}`).join("\n");
   return (text || "").trim();
+}
+
+/** Puts a recording added later after the meeting's transcript: its times start 2 seconds after the end of
+    what is there, and its voices get their own names (speaker_0_p2), since voice numbers of two files do not match. */
+export function appendRecording(old: Segment[], added: Segment[], oldDuration: number, part: number) {
+  const lastEnd = Math.max(oldDuration || 0, 0, ...old.map((s) => s.end));
+  const offset = Math.ceil(lastEnd) + 2;
+  const segs = added.map((s) => ({ ...s, speaker: `${s.speaker}_p${part}`, start: s.start + offset, end: s.end + offset, part }));
+  return { segments: [...old, ...segs], offset, duration: offset + Math.ceil(Math.max(0, ...added.map((s) => s.end))) };
 }
 
 /** The transcript with a number on every line (#1, #2 …), and how much each line weighs: its speaking time

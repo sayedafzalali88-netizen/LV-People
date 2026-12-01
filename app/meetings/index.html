@@ -310,10 +310,10 @@ function wireRecorder(){
 }
 
 // ------------------------------------------------------------ one meeting
-let cur=null, tab='summary', audioUrl=null;
+let cur=null, tab='summary', audioUrls={};
 async function showMeeting(id,keepTab){
   clearTimeout(pollT);
-  if(!keepTab){tab='summary';audioUrl=null}
+  if(!keepTab){tab='summary';audioUrls={}}
   let m;
   try{m=must(await sb.from('meetings').select('*').eq('id',id).maybeSingle())}catch(e){app.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div></div>`;return}
   if(!m){app.innerHTML='<div class="card">Meeting not found. <a href="#">Back</a></div>';return}
@@ -337,7 +337,11 @@ async function showMeeting(id,keepTab){
     <div class="bar noprint" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px">
       ${s?'<button id="bPrint">🖨️ Print / PDF</button><button id="bCopy">Copy as text</button>':''}
       ${s&&!running?'<button id="bRedo">↻ Make summary again</button>':''}
-      <button class="danger" id="bDel" ${running&&!stale?'disabled':''}>Delete meeting</button></div></div>`;
+      ${m.source==='audio'&&m.transcript?.length&&(!running||stale)?'<button id="bAddRec">＋ Add another recording</button>':''}
+      <button class="danger" id="bDel" ${running&&!stale?'disabled':''}>Delete meeting</button></div>
+    <div id="addRec" class="fa noprint hide"><h3>Add another recording to this meeting</h3>
+      <p class="muted small" style="margin-top:0">For example the second half of the meeting, or a WhatsApp voice note about it. Its transcript is added after the current one as part ${(m.extra_audio||[]).length+2}. Then tap “Make summary & plan” so the summary covers all parts.</p>
+      <input id="arFile" type="file" accept="${ACCEPT}"><div class="bar" style="margin-top:10px"><button class="primary" id="arUp">Upload & add</button><span id="arMsg" class="muted small"></span></div></div></div>`;
   if(s){$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;tab=b.dataset.t;$('#tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawTab()};drawTab()}
   else if(m.transcript||m.transcript_text){tab='transcript';drawTab()}
   wireMeeting(m);
@@ -365,7 +369,7 @@ function speakerBlock(m){
   if(!ids.length)return `<div class="bar noprint" style="margin:12px 0"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div>`;
   return `<div class="fa noprint"><h3>Who is who?</h3><p class="muted small" style="margin-top:0">Name the voices so the summary knows what you said and what the client said. Optional.</p>
     ${ids.map(sp=>{const first=segs.find(x=>x.speaker===sp);const n=segs.filter(x=>x.speaker===sp).length;
-      return `<div style="margin:10px 0"><div class="small muted">${esc(sp.replace('speaker_','Voice '))} · ${n} turns · “${esc((first?.text||'').slice(0,110))}${(first?.text||'').length>110?'…':''}”</div>
+      return `<div style="margin:10px 0"><div class="small muted">${esc(voiceLabel(sp))} · ${n} turns · “${esc((first?.text||'').slice(0,110))}${(first?.text||'').length>110?'…':''}”</div>
       <div class="bar" style="margin-top:4px"><input class="spk" data-sp="${esc(sp)}" value="${esc(m.speakers[sp]||'')}" placeholder="Name" style="max-width:240px">
       <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="Client">Client</button></div></div>`}).join('')}
     <div class="bar" style="margin-top:12px"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div></div>`;
@@ -379,11 +383,21 @@ function wireMeeting(m){
   const rt=$('#bRetryT');if(rt)rt.onclick=()=>go(rt,'transcribe');
   const ra=$('#bRetryA');if(ra)ra.onclick=()=>m.transcript||m.transcript_text?go(ra,'analyse',{only_failed:true}):go(ra,'transcribe');
   const ag=$('#agSave');if(ag)ag.onclick=async()=>{const v=$('#agTxt').value.trim();const r=await sb.from('meetings').update({agenda:v}).eq('id',m.id);$('#agMsg').textContent=r.error?r.error.message:'Saved ✓'+(m.summary?' · tap “Make summary again” to use it':'');if(!r.error)m.agenda=v};
+  const ab=$('#bAddRec');if(ab)ab.onclick=()=>{const b=$('#addRec');b.classList.toggle('hide');b.scrollIntoView({behavior:'smooth',block:'nearest'})};
+  const au=$('#arUp');if(au)au.onclick=async()=>{const f=$('#arFile').files[0],msg=$('#arMsg');
+    if(!f){msg.textContent='Choose the recording file.';return}
+    if(!AUDIO_EXT[extName(f)]&&!/^(audio|video)\//.test(f.type)){msg.textContent='This does not look like an audio file.';return}
+    if(f.size>MAX_MB*1048576){msg.textContent=`This file is ${(f.size/1048576).toFixed(0)} MB; the limit is ${MAX_MB} MB.`;return}
+    au.disabled=true;msg.innerHTML='<span class="spin"></span> Uploading…';
+    try{const part=(m.extra_audio||[]).length+2,mime=mimeOf(f),path=`${user.id}/${m.id}-p${part}.${extOf(mime,f.name)}`;
+      must(await sb.storage.from('meetings').upload(path,f,{contentType:mime,upsert:true}),'Upload failed');
+      await callFn('transcribe',m.id,{append_path:path});showMeeting(m.id,true)}
+    catch(e){msg.textContent=e.message;au.disabled=false}};
   const rd=$('#bRedo');if(rd)rd.onclick=()=>{if(confirm('Make the summary, strategy and plan again? The current one is replaced.'))go(rd,'analyse')};
   const p=$('#bPrint');if(p)p.onclick=()=>{const t=tab;app.querySelectorAll('.tabpane').forEach(x=>x.innerHTML=allText(m,true));window.print();tab=t;drawTab()};
   const c=$('#bCopy');if(c)c.onclick=async()=>{await navigator.clipboard.writeText(plain(m));c.textContent='Copied ✓';setTimeout(()=>c.textContent='Copy as text',1500)};
   $('#bDel').onclick=async()=>{if(!confirm(`Delete the meeting with ${m.client_name}? The recording, transcript and summary are removed for good.`))return;
-    if(m.audio_path)await sb.storage.from('meetings').remove([m.audio_path]);
+    const files=partsOf(m).map(x=>x.path);if(files.length)await sb.storage.from('meetings').remove(files);
     const r=await sb.from('meetings').delete().eq('id',m.id);if(r.error){alert(r.error.message);return}location.hash=''};
 }
 
@@ -428,10 +442,19 @@ function planHtml(s){const P=s.plan||{};return `<h3>Quick wins (first 7 days)</h
   <h3>Roadmap</h3>${(P.phases||[]).map((p,i)=>`<div class="fa"><h3>Phase ${i+1}: ${esc(p.name)} <span class="chip">${esc(p.timeline)}</span></h3><div class="row"><div><b class="small">Goals</b>${li(p.goals)}</div><div><b class="small">Deliverables</b>${li(p.deliverables)}</div></div></div>`).join('')||li([])}
   <h3>Agenda for the next meeting</h3>${li(P.next_meeting_agenda)}`}
 function followHtml(s,m){return `<pre class="msg" id="fmsg">${esc(s.follow_up_message)}</pre><div class="bar noprint"><button id="bFm">Copy message</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.follow_up_message||'')}">Send on WhatsApp</a></div><p class="muted small">Check the message before you send it.</p>`}
+// the meeting's recordings: the first one and any added later (part 2, 3 …), with where each starts in the transcript
+const partsOf=m=>[{part:1,path:m.audio_path,offset:0},...(m.extra_audio||[]).map(x=>({part:x.part,path:x.path,offset:x.offset}))].filter(x=>x.path);
+const voiceLabel=sp=>{const r=/^speaker_(\d+)(?:_p(\d+))?$/.exec(sp);return r?`Voice ${r[1]}${r[2]?' (part '+r[2]+')':''}`:sp};
 function transcriptHtml(m){
   const segs=m.transcript||[];
   if(!segs.length)return `<pre class="msg">${esc(m.transcript_text)}</pre>`;
-  return `${m.audio_path?'<audio id="aud" controls preload="none" style="width:100%;margin-bottom:8px"></audio>':''}`+segs.map(x=>`<div class="turn"><span class="t" data-s="${x.start}">${clock(x.start)}</span><div><div class="who">${esc(m.speakers?.[x.speaker]||x.speaker.replace('speaker_','Voice '))}</div>${esc(x.text)}</div></div>`).join('');
+  const parts=partsOf(m),multi=parts.length>1;let html='',at=0;
+  for(const x of segs){
+    const p=x.part||1;
+    if(p!==at){at=p;html+=`${multi?`<h3>Part ${p}</h3>`:''}${parts.some(q=>q.part===p)?`<audio class="aud" data-part="${p}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`:''}`}
+    html+=`<div class="turn"><span class="t" data-s="${x.start}" data-part="${p}">${clock(x.start)}</span><div><div class="who">${esc(m.speakers?.[x.speaker]||voiceLabel(x.speaker))}</div>${esc(x.text)}</div></div>`;
+  }
+  return html;
 }
 function notesHtml(m){return `<textarea id="notes" style="min-height:200px" placeholder="Your own notes about this meeting">${esc(m.notes)}</textarea><div class="bar" style="margin-top:8px"><button class="primary" id="bNotes">Save notes</button><span id="nsv" class="muted small"></span></div>`}
 async function drawTab(){
@@ -439,13 +462,16 @@ async function drawTab(){
   pane.innerHTML=tab==='summary'?summaryHtml(s):tab==='analysis'?analysisHtml(s,m):tab==='strategy'?strategyHtml(s):tab==='plan'?planHtml(s):tab==='follow'?followHtml(s,m):tab==='notes'?notesHtml(m):transcriptHtml(m);
   if(tab==='follow')$('#bFm').onclick=async e=>{await navigator.clipboard.writeText(s.follow_up_message||'');e.target.textContent='Copied ✓'};
   if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value;const r=await sb.from('meetings').update({notes:v}).eq('id',m.id);$('#nsv').textContent=r.error?r.error.message:'Saved ✓';if(!r.error)m.notes=v};
-  if(tab==='transcript'&&$('#aud')){
-    const aud=$('#aud');
-    const load=async()=>{if(!audioUrl){const r=await sb.storage.from('meetings').createSignedUrl(m.audio_path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return false}audioUrl=r.data.signedUrl}if(!aud.src)aud.src=audioUrl;return true};
-    aud.onplay=()=>{if(!aud.src)load().then(ok=>ok&&aud.play())};
-    if(audioUrl)aud.src=audioUrl;else load();
-    pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{if(await load()){aud.currentTime=Number(t.dataset.s);aud.play()}});
+  if(tab==='transcript'){
+    const parts=partsOf(m);
+    const urlOf=async p=>{if(audioUrls[p])return audioUrls[p];const pa=parts.find(q=>q.part===p);if(!pa)return null;
+      const r=await sb.storage.from('meetings').createSignedUrl(pa.path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return null}return audioUrls[p]=r.data.signedUrl};
+    pane.querySelectorAll('audio.aud').forEach(a=>{const p=+a.dataset.part;if(audioUrls[p])a.src=audioUrls[p];else urlOf(p).then(u=>{if(u&&!a.src)a.src=u})});
+    // a time plays its own recording from that point (times of later parts count from the start of the meeting)
+    pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{const p=+t.dataset.part||1,a=pane.querySelector(`audio.aud[data-part="${p}"]`),pa=parts.find(q=>q.part===p);if(!a||!pa)return;
+      const u=await urlOf(p);if(!u)return;if(!a.src)a.src=u;pane.querySelectorAll('audio.aud').forEach(o=>{if(o!==a)o.pause()});a.currentTime=Math.max(0,Number(t.dataset.s)-pa.offset);a.play()});
   }
+
 }
 function allText(m){const s=m.summary;return `<h2>Summary</h2>${summaryHtml(s)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}<h2 style="margin-top:24px">Strategy</h2>${strategyHtml(s)}<h2 style="margin-top:24px">Plan</h2>${planHtml(s)}<h2 style="margin-top:24px">Follow-up message</h2><pre class="msg">${esc(s.follow_up_message)}</pre>`}
 function plain(m){const s=m.summary,S=s.summary||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None',P=s.plan||{};

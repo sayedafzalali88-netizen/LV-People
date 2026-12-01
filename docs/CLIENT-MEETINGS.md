@@ -18,6 +18,8 @@ Address after deploy: **https://lv-people.pages.dev/meetings/** (sign in with an
    The output language is your choice for each meeting: Hinglish, English or Hindi.
 4. Print / save as PDF, copy as text, your own notes, play the recording from any line of the transcript, make the summary again (for example after naming the voices).
 
+**More than one recording in a meeting.** On a meeting that has a transcript, "＋ Add another recording" uploads one more file (for example the second half, or a WhatsApp voice note about the meeting). Its transcript is added after the current one as part 2, 3 …, with its own voices ("Voice 0 (part 2)"); then "Make summary & plan" makes one summary of all parts. The transcript shows each part with its own player. The files are `<user>/<meeting>-p2.<ext>` and are listed in `meetings.extra_audio`.
+
 If the page closes during a recording, the recording is kept on that device and offered again on the Meetings page.
 
 ## Parts

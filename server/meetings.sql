@@ -71,6 +71,9 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists meetings_touch on public.meetings;
 create trigger meetings_touch before update on public.meetings for each row execute function public.meetings_touch();
 
+-- more recordings added to the same meeting later: [{path, offset, duration_sec, part}] (written only by the server)
+alter table public.meetings add column if not exists extra_audio jsonb not null default '[]'::jsonb;
+
 -- summary in parts: each part (summary, strategy, plan, analysis_1…) runs in its own server call, so no call
 -- passes the free-plan time limit. jobs = {"_parts": [...], "summary": {status, started_at, error, result…}, …}
 alter table public.meetings add column if not exists jobs jsonb not null default '{}'::jsonb;

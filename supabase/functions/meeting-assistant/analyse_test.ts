@@ -128,3 +128,17 @@ Deno.test("stats: nothing tagged gives zeros, not an error", () => {
   const s = computeStats([], [5, 5], "time");
   assertEquals([s.on_agenda_pct, s.positive_pct, s.covered_pct], [0, 0, 0]);
 });
+
+import { appendRecording } from "./analyse.ts";
+
+Deno.test("an added recording goes after the transcript, with its own voice names", () => {
+  const old = [{ speaker: "speaker_0", start: 0, end: 220.4, text: "pehla" }];
+  const r = appendRecording(old, [{ speaker: "speaker_0", start: 1, end: 5, text: "doosra" }, { speaker: "speaker_1", start: 6, end: 9.5, text: "teesra" }], 223, 2);
+  assertEquals(r.offset, 225);
+  assertEquals(r.segments.slice(1), [
+    { speaker: "speaker_0_p2", start: 226, end: 230, text: "doosra", part: 2 },
+    { speaker: "speaker_1_p2", start: 231, end: 234.5, text: "teesra", part: 2 },
+  ]);
+  assertEquals(r.duration, 235);
+  assertEquals(r.segments[0], old[0]);
+});
