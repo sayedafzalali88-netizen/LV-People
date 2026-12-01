@@ -155,3 +155,11 @@ Deno.test("voices without a name are left for Claude to work out", () => {
   assertEquals(userMessage({ ...base, speakers: { speaker_0: "Me", speaker_1: "" } }, "t").includes("speaker_0 = Me; not named: speaker_1: work out from the talk"), true);
   assertEquals(userMessage({ ...base, speakers: { speaker_0: "" } }, "t").includes("Speakers: not named (speaker_0, speaker_1, ...)"), true);
 });
+
+Deno.test("the user's own notes go in only when given, marked as not said in the meeting", () => {
+  const base = { client: "C", title: "", date: "2026-12-01", context: "", agenda: "", speakers: {} };
+  assertEquals(userMessage({ ...base, notes: "Budget 2 lakh" }, "t").includes("NOTES OF THE USER (their own notes, not said in the meeting):\nBudget 2 lakh"), true);
+  assertEquals(userMessage({ ...base, notes: "  " }, "t").includes("NOTES OF THE USER"), false);
+  assertEquals(userMessage(base, "t").includes("NOTES OF THE USER"), false);
+  assertEquals(systemPrompt("strategy", "en").includes("never mark something that is only in the notes as \"discussed\""), true);
+});

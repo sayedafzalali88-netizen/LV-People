@@ -71,6 +71,10 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists meetings_touch on public.meetings;
 create trigger meetings_touch before update on public.meetings for each row execute function public.meetings_touch();
 
+-- the user's own notes ("My notes") go into the summary only when this is on
+alter table public.meetings add column if not exists notes_in_summary boolean not null default false;
+grant update (notes_in_summary) on public.meetings to authenticated;
+
 -- a name for one transcript line, when the voice of that line was mixed up: {"<line index>": "Client"} (set by the user)
 alter table public.meetings add column if not exists line_speakers jsonb not null default '{}'::jsonb;
 grant update (line_speakers) on public.meetings to authenticated;

@@ -243,7 +243,8 @@ const LANG: Record<string, string> = {
 };
 
 const INTRO = `You are a senior business consultant and strategist who works with Indian small and medium businesses (retail, textile, services, manufacturing and others).
-You receive the transcript of a meeting between the user (a consultant / service provider) and their client. The transcript can be in Hindi, English or Hinglish and comes from automatic speech-to-text, so expect some wrong words, missing punctuation and speaker labels that may be swapped. Every line starts with a line number (#1, #2, …).`;
+You receive the transcript of a meeting between the user (a consultant / service provider) and their client. The transcript can be in Hindi, English or Hinglish and comes from automatic speech-to-text, so expect some wrong words, missing punctuation and speaker labels that may be swapped. Every line starts with a line number (#1, #2, …).
+The user may add NOTES OF THE USER: their own notes, written by them, not said in the meeting. Use them for background, facts and decisions the user added, but never mark something that is only in the notes as "discussed", and never write it as something said in the meeting.`;
 
 const TASK = {
   summary: `Your task: the SUMMARY of the meeting. Only facts from the transcript: no assumptions.
@@ -285,7 +286,7 @@ OUTPUT: reply with only one JSON object, no markdown fences and no text before o
 ${JSON.stringify(shapeExample(PART_SCHEMA[kind] as Schema))}`;
 }
 
-export type MeetingInfo = { client: string; title: string; date: string; context: string; agenda: string; speakers: Record<string, string> };
+export type MeetingInfo = { client: string; title: string; date: string; context: string; agenda: string; speakers: Record<string, string>; notes?: string };
 
 export function userMessage(m: MeetingInfo, transcript: string, extra = ""): string {
   const named = Object.entries(m.speakers).filter(([, v]) => v).map(([k, v]) => `${k} = ${v}`).join(", ");
@@ -304,7 +305,7 @@ ${m.context || "-"}
 
 AGENDA (written by the user, one point per line; may be empty):
 ${m.agenda.trim() || "- (no agenda given)"}
-${extra}
+${m.notes?.trim() ? `\nNOTES OF THE USER (their own notes, not said in the meeting):\n${m.notes.trim()}\n` : ""}${extra}
 TRANSCRIPT:
 ${transcript}`;
 }
