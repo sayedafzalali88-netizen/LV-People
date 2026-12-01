@@ -169,7 +169,7 @@ async function syncMyLetters(){
     if(r.data){x.id=+r.data.id;x.no=r.data.no}snap['id:'+x.id]=JSON.stringify(x)}
 }
 /* course rights: what a person who is not HR sends for assignments and for the answers he checked (the server checks each again) */
-function lrSend(n,key,x,me){let R={};try{R=LRNR}catch(e){}const has=k=>(R[k]||[]).includes(me);if(!x||typeof x!=='object')return false;
+function lrSend(n,key,x,me){let R={};try{R=LRNR}catch(e){}const has=k=>(R[k]||[]).includes(me)||(()=>{try{return apSp('training',k==='assign'?'cassign':'ccheck')}catch(e){return false}})();if(!x||typeof x!=='object')return false;
   if(n==='SLASG')return has('assign')&&+x.by===me;
   if(!has('check'))return false;const did=(emp,course)=>SLT.some(a=>+a.checkedBy===me&&+a.emp===+emp&&(course==null||+a.course===+course));
   if(n==='SLT')return +x.checkedBy===me;

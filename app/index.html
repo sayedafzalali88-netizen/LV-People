@@ -3940,8 +3940,8 @@ const stepTxt=s=>s.k==='emp'?L('Employee','कर्मचारी')+': '+(s.em
 /* ---------- Access profiles: a named set of rights (what a person can do, and on whose data), added on top of Admin / HR / Manager / Employee. Given by designation, and as an extra to a person. ---------- */
 SRC.aprof=[];SRC.adesg=[];SRC.aper=[];SRC.apmeta=[];
 const AP_ACTS=[['V','View','देखना'],['A','Add','जोड़ना'],['E','Edit','बदलना'],['P','Approve','मंज़ूर करना'],['X','Export','एक्सपोर्ट']];
-const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']],leave:[['approve','Approve or reject leave and restricted holiday requests','छुट्टी और रिस्ट्रिक्टेड होलीडे की माँग मंज़ूर या नामंज़ूर करना']],attendance:[['approve','Approve or reject attendance requests (regularization, on duty) at the reporting manager step','हाज़िरी की माँग (रेगुलराइज़ेशन, ऑन ड्यूटी) रिपोर्टिंग मैनेजर वाले स्टेप पर मंज़ूर या नामंज़ूर करना'],['shift','Assign and change shifts and weekly off','शिफ़्ट और साप्ताहिक अवकाश तय करना और बदलना']],expense:[['register','See the register of expense advances, claims and trips of the chosen people, and download it','चुने हुए लोगों के एक्सपेंस एडवांस, क्लेम और यात्रा का रजिस्टर देखना और डाउनलोड करना']],recruit:[['manage','Run recruitment: requisitions, vacancies, candidates, interviews and offers','भर्ती चलाना: माँग, वैकेंसी, उम्मीदवार, इंटरव्यू और ऑफ़र'],['approve','Approve or reject requisitions','माँग मंज़ूर या नामंज़ूर करना']],workforce:[['manage','Run the workforce registers: manpower plan, uniform and ID card, onboarding and KYC (HR-like on these screens, for the whole company)','वर्कफ़ोर्स रजिस्टर चलाना: मैनपावर प्लान, यूनिफ़ॉर्म और ID कार्ड, ऑनबोर्डिंग और KYC (इन स्क्रीन पर HR जैसा, पूरी कंपनी के लिए)']],decision:[['manage','Run the decision register, meetings and stock audit (HR-like on these screens)','डिसीज़न रजिस्टर, मीटिंग और स्टॉक ऑडिट चलाना (इन स्क्रीन पर HR जैसा)']],crm:[['manage','Run CRM and ER: complaints, feedback and targets (HR-like on these screens)','CRM और ER चलाना: शिकायत, फ़ीडबैक और टारगेट (इन स्क्रीन पर HR जैसा)']],stock:[['manage','Run the stock ageing review: owners, reviewers and penalty (HR-like on these screens)','स्टॉक एजिंग रिव्यू चलाना: ओनर, रिव्यूअर और पेनल्टी (इन स्क्रीन पर HR जैसा)']],marketing:[['manage','Run marketing: campaigns, content review, posts and setup (HR-like on these screens)','मार्केटिंग चलाना: कैंपेन, कंटेंट रिव्यू, पोस्ट और सेटअप (इन स्क्रीन पर HR जैसा)']],library:[['manage','Manage documents and versions, and see who acknowledged them','दस्तावेज़ और वर्ज़न संभालना, और किसने पढ़कर स्वीकार किया यह देखना']],requests:[['manage','Run resignations and exit interviews (HR-like on these screens)','इस्तीफ़ा और एग्ज़िट इंटरव्यू चलाना (इन स्क्रीन पर HR जैसा)']],assets:[['manage','Run the asset inventory: add, issue, return and requests (HR-like on these screens)','एसेट इन्वेंटरी चलाना: जोड़ना, देना, वापस लेना और माँगें (इन स्क्रीन पर HR जैसा)']],engage:[['manage','Run notices, polls and letters (HR-like on these screens)','नोटिस, पोल और लेटर चलाना (इन स्क्रीन पर HR जैसा)']]};
-const AP_SPEXTRA={attendance:{shift:[['timeoffice','V']]}}, AP_PAGEALIAS={timeoffice:'attendance',attreq:'attendance'};
+const AP_SPECIAL={training:[['create','Create and run sessions','सेशन बनाना और चलाना'],['assign','Assign OJT','OJT असाइन करना'],['review','Review and review templates','रिव्यू और रिव्यू टेम्पलेट'],['check','Check test answers','टेस्ट के जवाब जाँचना'],['cview','See courses and their progress','कोर्स और उनकी प्रगति देखना'],['cmake','Make and change courses','कोर्स बनाना और बदलना'],['cassign','Assign courses','कोर्स असाइन करना'],['ccheck','Check course test answers','कोर्स टेस्ट के जवाब जाँचना']],payroll:[['process','Process payroll: inputs, salary sheet, payslips, statutory','पेरोल प्रोसेस: इनपुट, सैलरी शीट, पे-स्लिप, वैधानिक'],['approve','Approve the changes of others, prepare final settlement','दूसरों के बदलाव मंज़ूर करना, फ़ाइनल सेटलमेंट तैयार करना'],['settle','Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करना']],leave:[['approve','Approve or reject leave and restricted holiday requests','छुट्टी और रिस्ट्रिक्टेड होलीडे की माँग मंज़ूर या नामंज़ूर करना']],attendance:[['approve','Approve or reject attendance requests (regularization, on duty) at the reporting manager step','हाज़िरी की माँग (रेगुलराइज़ेशन, ऑन ड्यूटी) रिपोर्टिंग मैनेजर वाले स्टेप पर मंज़ूर या नामंज़ूर करना'],['shift','Assign and change shifts and weekly off','शिफ़्ट और साप्ताहिक अवकाश तय करना और बदलना']],expense:[['register','See the register of expense advances, claims and trips of the chosen people, and download it','चुने हुए लोगों के एक्सपेंस एडवांस, क्लेम और यात्रा का रजिस्टर देखना और डाउनलोड करना']],recruit:[['manage','Run recruitment: requisitions, vacancies, candidates, interviews and offers','भर्ती चलाना: माँग, वैकेंसी, उम्मीदवार, इंटरव्यू और ऑफ़र'],['approve','Approve or reject requisitions','माँग मंज़ूर या नामंज़ूर करना']],workforce:[['manage','Run the workforce registers: manpower plan, uniform and ID card, onboarding and KYC (HR-like on these screens, for the whole company)','वर्कफ़ोर्स रजिस्टर चलाना: मैनपावर प्लान, यूनिफ़ॉर्म और ID कार्ड, ऑनबोर्डिंग और KYC (इन स्क्रीन पर HR जैसा, पूरी कंपनी के लिए)']],decision:[['manage','Run the decision register, meetings and stock audit (HR-like on these screens)','डिसीज़न रजिस्टर, मीटिंग और स्टॉक ऑडिट चलाना (इन स्क्रीन पर HR जैसा)']],crm:[['manage','Run CRM and ER: complaints, feedback and targets (HR-like on these screens)','CRM और ER चलाना: शिकायत, फ़ीडबैक और टारगेट (इन स्क्रीन पर HR जैसा)']],stock:[['manage','Run the stock ageing review: owners, reviewers and penalty (HR-like on these screens)','स्टॉक एजिंग रिव्यू चलाना: ओनर, रिव्यूअर और पेनल्टी (इन स्क्रीन पर HR जैसा)']],marketing:[['manage','Run marketing: campaigns, content review, posts and setup (HR-like on these screens)','मार्केटिंग चलाना: कैंपेन, कंटेंट रिव्यू, पोस्ट और सेटअप (इन स्क्रीन पर HR जैसा)']],library:[['manage','Manage documents and versions, and see who acknowledged them','दस्तावेज़ और वर्ज़न संभालना, और किसने पढ़कर स्वीकार किया यह देखना']],requests:[['manage','Run resignations and exit interviews (HR-like on these screens)','इस्तीफ़ा और एग्ज़िट इंटरव्यू चलाना (इन स्क्रीन पर HR जैसा)']],assets:[['manage','Run the asset inventory: add, issue, return and requests (HR-like on these screens)','एसेट इन्वेंटरी चलाना: जोड़ना, देना, वापस लेना और माँगें (इन स्क्रीन पर HR जैसा)']],engage:[['manage','Run notices, polls and letters (HR-like on these screens)','नोटिस, पोल और लेटर चलाना (इन स्क्रीन पर HR जैसा)']]};
+const AP_SPEXTRA={training:{cview:[['learnmgr','V']],cmake:[['learnmgr','V'],['learnmgr','A'],['learnmgr','E']]},attendance:{shift:[['timeoffice','V']]}}, AP_PAGEALIAS={timeoffice:'attendance',attreq:'attendance'};
 /* the modules connected in the last batch. A profile names the module; the rights also apply to the other pages of that module (PAGEMOD). "manage" makes the person HR-like on that module's own pages only: apModMgr(), used by canManage() */
 const AP_MGRMODS=['workforce','decision','crm','stock','marketing','library','requests','assets','engage'];
 const AP_NEWMODS=['pms','support','cockpit','analytics',...AP_MGRMODS];
@@ -3956,9 +3956,10 @@ function apAliasPages(m){return AP_ALIASONLY[m]||Object.keys(PAGEMOD).filter(p=>
 const AP_PAYSTORES=['PHEADS','STAT','STATV','PAYRUN','ADJHEADS','ADVPOL','SALM','ADJ','ADV','FS','INCASG','INCS','INCREG','ENC','STATA','BANK','VARS','ATTP','PAY','PAYB','OTL','HOLD','HOLDREL','SSTR','SALREV','ECTC','MINW','MINWSK','MINWZ','OFFPAY','ALWR','ATTWV','ATTARR','PVER','TDSD'];
 const AP_TRSP={'SRC.tsess':'create','SRC.tatt':'create','QB':'create','SRC.ojt':'assign','SRC.trtpl':'review','SRC.trev':'review','SRC.ttest':'check'};
 const apAny=()=>{try{return SRC.aprof.length>0&&Object.keys(apIdx().pages).length>0}catch(e){return false}};
-function apSyncGate(n){return !!AP_TRSP[n]||AP_PAYSTORES.includes(n)||!!AP_STMOD[n]||['ASSIGN','WOD','WOH','LEAVES','RH','AR','RC'].includes(n)}
+function apSyncGate(n){return n==='SLC'||!!AP_TRSP[n]||AP_PAYSTORES.includes(n)||!!AP_STMOD[n]||['ASSIGN','WOD','WOH','LEAVES','RH','AR','RC'].includes(n)}
 function apSyncOk(n,d){try{if(!apAny()||!d)return false;
   if(AP_TRSP[n])return apSp('training',AP_TRSP[n]);
+  if(n==='SLC')return apSp('training','cmake');
   if(AP_PAYSTORES.includes(n))return ['process','approve','settle'].some(k=>apSp('payroll',k));
   if(n==='ASSIGN'||n==='WOD'||n==='WOH')return apSp('attendance','shift')&&apInScope('attendance',+d.emp);
   if(n==='LEAVES'||n==='RH')return apSp('leave','approve')&&apInScope('leave',+d.emp);
@@ -3992,6 +3993,7 @@ function apProfsOf(empId){const e=empById(empId);if(!e)return [];const out=[], t
   SRC.aper.filter(x=>+x.emp===+empId&&(!x.till||x.till>=today)&&(!x.from||x.from<=today)).forEach(x=>push(x.prof,'per',x));
   return out}
 function apIdx(){
+  if(AP.off)return {pages:{},sens:new Set(),sc:{}};
   const key=state.role+'|'+me()+'|'+TODAY_S+'|'+AP.ver+'|'+SRC.aprof.length+'|'+SRC.adesg.length+'|'+SRC.aper.length;
   if(AP.cache&&AP.cache.key===key)return AP.cache.v;
   const v={pages:{},sens:new Set(),sc:{}};
@@ -4014,7 +4016,7 @@ const apInScope=(page,empId)=>{const s=apScopeIds(page);return !!s&&s.has(empId)
 const tnProf=()=>!canBase()&&apHas('training','V');
 function tnApTabs(a){if(canBase()||!SRC.aprof.length)return a;const need=[];if(apHas('training','V'))need.push('cal','div','ojt','hist');if(apSp('training','review'))need.push('rtpl');return [...need.filter(k=>!a.includes(k)),...a]}
 const apScopeName=(k,pick)=>{const d=AP_SCOPES.find(x=>x[0]===k), base=d?L(d[1],d[2]):k;if(k==='pick'&&pick){const n=[...(pick.branches||[]).map(i=>nm('branches',i)),...(pick.divisions||[]).map(i=>nm('divisions',i))];return n.length?n.join(', '):base}return base};
-const apItemTxt=it=>String(it.acts||'').split('').map(a=>(AP_ACTS.find(x=>x[0]===a)||[0,a])[1]).join(', ')+((it.sp||[]).length?' · '+(it.sp||[]).map(k=>{const d=(AP_SPECIAL[it.page]||[]).find(x=>x[0]===k);return d?L(d[1],d[2]):k}).join(', '):'');
+const apItemTxt=it=>(it.secs?'['+it.secs.map(k=>apSecName(it.page,k)).join(', ')+'] ':'')+String(it.acts||'').split('').map(a=>(AP_ACTS.find(x=>x[0]===a)||[0,a])[1]).join(', ')+((it.sp||[]).length?' · '+(it.sp||[]).map(k=>{const d=(AP_SPECIAL[it.page]||[]).find(x=>x[0]===k);return d?L(d[1],d[2]):k}).join(', '):'');
 function apSeed(){
   const T=(name,desc,items,sens)=>({id:++seq,type:'template',name,desc,on:true,items,sens:sens||{}});
   const TPL=[
@@ -4088,10 +4090,11 @@ function apProfModal(id,copyOf){
   (f,close,bg2)=>{const err=m=>bg2.querySelector('#me').textContent=m, v=Object.fromEntries(new FormData(f));
     if(!(v.nm||'').trim())return err(t('e_req'));
     if(SRC.aprof.some(x=>x.id!==id&&x.name.toLowerCase()===v.nm.trim().toLowerCase()))return err(t('e_dup'));
-    const items=[];bg2.querySelectorAll('[data-aprow]').forEach(r=>{const p=r.dataset.aprow, acts=AP_ACTS.map(a=>a[0]).filter(k=>r.querySelector(`[data-aa="${k}"]`)&&r.querySelector(`[data-aa="${k}"]`).checked).join(''), sp=[...r.querySelectorAll('[data-as]:checked')].map(c=>c.dataset.as), scope=r.querySelector('[data-asc]').value;
-      if(!acts&&!sp.length)return;const it={page:p,acts:acts||'',sp,scope};if(scope==='pick')it.pick={branches:[...r.querySelectorAll('[data-pb]:checked')].map(c=>+c.dataset.pb),divisions:[...r.querySelectorAll('[data-pd]:checked')].map(c=>+c.dataset.pd)};items.push(it)});
+    const items=[], noSec=[];bg2.querySelectorAll('[data-aprow]').forEach(r=>{const p=r.dataset.aprow, acts=AP_ACTS.map(a=>a[0]).filter(k=>r.querySelector(`[data-aa="${k}"]`)&&r.querySelector(`[data-aa="${k}"]`).checked).join(''), sp=[...r.querySelectorAll('[data-as]:checked')].map(c=>c.dataset.as), scope=r.querySelector('[data-asc]').value;
+      const sx=apReadSecs(r,p);if(!acts&&!sp.length&&!(sx&&sx.picked.length))return;const it={page:p,acts:acts||'',sp,scope};if(sx){if(!sx.picked.length)noSec.push(p);else{if(sx.picked.length<sx.all)it.secs=sx.picked;it.sp=sp.filter(k=>{const g=apSpSec(p,k);return !g||sx.picked.includes(g)})}}if(scope==='pick')it.pick={branches:[...r.querySelectorAll('[data-pb]:checked')].map(c=>+c.dataset.pb),divisions:[...r.querySelectorAll('[data-pd]:checked')].map(c=>+c.dataset.pd)};items.push(it)});
     const sens={};bg2.querySelectorAll('[data-sens]').forEach(c=>{if(c.checked)sens[c.dataset.sens]=true});
     if(!items.length&&!Object.keys(sens).length)return err(L('Give at least one right, or switch on a sensitive data item','कम से कम एक अधिकार दें, या संवेदनशील डेटा का कोई स्विच चालू करें'));
+    if(noSec.length)return err(L('Tick at least one section for: ','कम से कम एक section टिक करें: ')+noSec.map(p=>t(p)).join(', '));
     const bad=items.find(i=>i.scope==='pick'&&!(i.pick.branches.length||i.pick.divisions.length));if(bad)return err(L('Choose the branches or divisions for "Chosen branches or divisions"','"चुनी हुई शाखाएँ या डिवीज़न" के लिए शाखाएँ या डिवीज़न चुनें'));
     const cf=apConflicts(items), risk=(pr.risk||[]).filter(r=>cf.includes(r.page));
     if(cf.length&&!(v.rs||'').trim()){const w=bg2.querySelector('#apw');w.style.display='block';w.innerHTML=`<b>${L('The same person can edit and approve','एक ही व्यक्ति बदल भी सकता है और मंज़ूर भी कर सकता है')}</b><br>${cf.map(p=>t(p)).join(', ')}: ${L('this profile has both Edit and Approve. Remove one, or write a reason to allow it.','इस प्रोफ़ाइल में Edit और Approve दोनों हैं। एक हटाएँ, या अनुमति का कारण लिखें।')}`;bg2.querySelector('#aprs').style.display='block';return}
@@ -4101,6 +4104,7 @@ function apProfModal(id,copyOf){
     else{SRC.aprof.push({id:++seq,type:'custom',on:true,...data});audit('Access profile','Created',data.name,items.map(i=>t(i.page)+' '+i.acts).join('; '))}
     if(nr.length)audit('Access profile','Edit and Approve allowed',data.name,nr.map(r=>t(r.page)+': '+r.reason).join('; '));
     apTouch();close();toast(t('saved'));render()});
+  apSecUI(bg,pr);
   const m=bg.querySelector('.modal');if(m){m.style.maxWidth='720px';m.style.maxHeight='88vh';m.style.overflow='auto'}
   bg.querySelectorAll('[data-asc]').forEach(s=>s.onchange=()=>{s.closest('[data-aprow]').querySelector('[data-apick]').style.display=s.value==='pick'?'block':'none'});
 }
@@ -9285,14 +9289,16 @@ function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','
  a.splice(a.indexOf('ind')+1,0,'learn');if(can('learnmgr','V')){a.splice(a.indexOf('learn')+1,0,'courses','assign','progress');a.push('ccat')}
  else{if(lrHas('assign'))a.push('assign');if(lrHas('assign')||lrHas('check'))a.push('progress')}
  if(state.role==='admin')a.push('lrights');
+ /* a profile holder: the Assign tab only with the assign tick; course categories stay in Setup of Admin and HR */
+ if(!canBase())for(const k of ['assign','ccat']){const i=a.indexOf(k);if(i>=0&&!(k==='assign'&&lrHas('assign')))a.splice(i,1)}
  if(!canManage()&&state.role!=='manager'){const own=a.filter(k=>k!=='hist'&&(k!=='ind'||slHasInd()));return tnApTabs(own)}return tnApTabs(a)}
 const slHasInd=()=>{try{return indVisible().length>0}catch(e){return true}};
 /* ---------- data ---------- */
 const SLCAT=[],SLC=[],SLASG=[],SLP={},SLT=[],SLCERT=[],SLLOG=[],CREQ=[];
 /* course rights the Admin gives to chosen people (employee numbers). Admin and HR always have both; the server checks the same list */
 const LRNR={assign:[],check:[]};
-const lrHas=k=>(LRNR[k]||[]).includes(me());
-const slCanAssign=()=>can('learnmgr','E')||can('learnmgr','A')||lrHas('assign');
+const lrHas=k=>(LRNR[k]||[]).includes(me())||(!canBase()&&apSp('training',k==='assign'?'cassign':'ccheck'));
+const slCanAssign=()=>(canBase()&&(can('learnmgr','E')||can('learnmgr','A')))||lrHas('assign');
 state.slc=0;state.sll=0;state.slq=null;state.slprev=false;state.slpp={};state.slcf=0;state.slcm=0;state.slpf=0;
 SERIES.push({key:'Course Certificate',prefix:'CRT',format:'{PREFIX}/{FY}/{SEQ}',digits:4,start:1,next:1,reset:'Yearly',status:'Active'});
 const SLLV=[['Basic','बेसिक'],['Intermediate','इंटरमीडिएट'],['Advanced','एडवांस्ड']];
@@ -9508,7 +9514,7 @@ function slTestBind(bg,l){const box=bg.querySelector('#slTestBox');if(!box)retur
 const SLSC={all:['All employees','सभी कर्मचारी'],emp:['Employee','कर्मचारी'],desig:['Designation','पद'],level:['Career level','करियर लेवल'],branch:['Branch','शाखा'],division:['Division','डिवीज़न'],joiner:['New joiners (from a date)','नए जॉइनर (किसी तारीख़ से)']};
 const slScopeOpts=sc=>sc==='emp'?DATA.emps.filter(e=>e.active&&e.status==='Working').map(e=>[e.id,`${e.name} (${e.code})`]):sc==='desig'?DATA.desigs.filter(x=>!x.off).map(x=>[x.id,x.name]):sc==='level'?DATA.levels.map(x=>[x.id,x.name]):sc==='branch'?DATA.branches.filter(x=>!x.off).map(x=>[x.id,x.name]):sc==='division'?DATA.divisions.filter(x=>!x.off).map(x=>[x.id,x.name]):[];
 function slAsgWho(a){if(a.scope==='all')return L(...SLSC.all);if(a.scope==='joiner')return `${L(...SLSC.joiner)} ${fmtS(a.from)}`;const o=slScopeOpts(a.scope).find(x=>+x[0]===+a.value);return `${L(...SLSC[a.scope])}: ${o?o[1]:'?'}`}
-function slAssign(){if(!can('learnmgr','V')&&!lrHas('assign'))return '';const E=slCanAssign(), HRL=can('learnmgr','E')||can('learnmgr','A'), mineA=a=>HRL||a.by===me();
+function slAssign(){if(!can('learnmgr','V')&&!lrHas('assign'))return '';const E=slCanAssign(), HRL=canBase()&&(can('learnmgr','E')||can('learnmgr','A')), mineA=a=>HRL||a.by===me();
  return `<p style="color:var(--muted);font-size:13px;margin:6px 0">${L('Employees cannot join a course on their own. HR assigns it to a person, a designation, a career level, a branch, a division or to every new joiner. A mandatory course has a last date; after it passes the person is reminded, then the manager and HR are told (Reminders and escalation in Core Setting).','कर्मचारी ख़ुद कोर्स नहीं ले सकते। HR उसे किसी व्यक्ति, पद, करियर लेवल, शाखा, डिवीज़न या हर नए जॉइनर को असाइन करता है। ज़रूरी कोर्स की आख़िरी तारीख़ होती है; निकलने पर व्यक्ति को याद दिलाई जाती है, फिर मैनेजर और HR को बताया जाता है (Core Setting का Reminders and escalation)।')}</p>
  <div class="tools"><b>${L('Assignments','असाइनमेंट')}</b><div style="flex:1"></div>${E?`<button class="btn btn-p btn-s" data-slanew>+ ${L('Assign a course','कोर्स असाइन')}</button>`:''}</div>
  <div class="card tw" style="margin-bottom:16px"><table class="tbl"><thead><tr><th>${L('Course','कोर्स')}</th><th>${L('To','किसे')}</th><th>${L('Type','प्रकार')}</th><th>${L('Last date','आख़िरी तारीख़')}</th><th>${L('People','लोग')}</th><th>${L('Completed','पूरे')}</th><th></th></tr></thead><tbody>${SLASG.map(a=>{const c=SLC.find(x=>x.id===a.course)||{title:'?',lessons:[]}, ppl=DATA.emps.filter(e=>e.active&&e.status==='Working'&&slAsgMatch(a,e));return `<tr style="${a.active===false?'opacity:.5':''}"><td><b>${esc(slTitle(c))}</b></td><td style="font-size:12px">${esc(slAsgWho(a))}</td><td><span class="pill ${a.mandatory?'p-bad':'p-teal'}">${a.mandatory?L('Mandatory','ज़रूरी'):L('Optional','वैकल्पिक')}</span></td><td>${a.due?fmtS(a.due):`${a.days} ${L('days after start','दिन बाद')}`}</td><td>${ppl.length}</td><td>${ppl.filter(e=>slComplete(e.id,c)).length}</td><td style="text-align:right">${E&&mineA(a)?`<button class="btn btn-o btn-s ${a.active===false?'':'btn-d'}" data-slatog="${a.id}">${a.active===false?t('activate'):L('Stop','बंद')}</button>`:''}</td></tr>`}).join('')||`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:24px">${t('none_yet')}</td></tr>`}</tbody></table></div>
@@ -16286,6 +16292,54 @@ function dSteps(){const m=document.getElementById('main');if(!m||m.querySelector
 Object.keys(NAVSEC).forEach(k=>delete NAVSEC[k]);
 {const _rD=render;render=function(){if(state.page==='decision')try{dSync()}catch(e){console.warn('assignment groups',e)}const r=_rD.apply(this,arguments);if(state.page==='decision')try{dSteps()}catch(e){console.warn('assignment groups',e)}return r}}
 /*DGRP-END*/
+/*APSEC-START*/
+/* ---------- Access profiles, section wise: a profile can be limited to some sections of a module (the same sections as in the menu). A profile saved without a choice keeps all sections. What the base level (Admin, HR, Manager, Employee) already has is never taken away. This limits the screens; the server rules work by module. ---------- */
+const AP_TRSEC={tclass:['create','check'],tcourse:['cview','cmake','cassign','ccheck'],tjoin:['assign','review'],trep:[]};
+/* sections that stay with Admin and HR (or with the desk and workflow roles): no profile opens them */
+const AP_LOCKSEC={training:['tsetup'],recruit:['plan','rep','recr'],cockpit:['act','req','ins','imp'],expense:['acc'],support:['hr','it','admin','grv'],analytics:['pay']};
+const apSpSec=(p,k)=>p==='training'?Object.keys(AP_TRSEC).find(g=>AP_TRSEC[g].includes(k))||null:null;
+function apOff(fn){const was=AP.off;AP.off=true;AP.cache=null;try{return fn()}finally{AP.off=was;AP.cache=null}}
+/* run something as another base level, without profiles, and put everything back */
+function apAs(role,page,fn){const r=state.role,p=state.page;return apOff(()=>{state.role=role;state.page=page;try{return fn()}finally{state.role=r;state.page=p}})}
+let apRawNav=null;
+function apSecsOf(role,p){try{return apAs(role,p,()=>{let a=(apRawNav(p)||[]).map(s=>[String(s.tv),s.label]);if(!a.length&&p==='analytics')a=anTabs().map(m=>[String(m[0]),Array.isArray(m[1])?L(m[1][0],m[1][1]):t(m[2])]);return a})}catch(e){return []}}
+const apBaseSecs=(role,p)=>((RIGHTS[role]||{})[p]||[]).includes('V')?apSecsOf(role,p):[];
+function apSecList(p){if(p==='training')return TNGRP.map(g=>[g[0],L(g[1],g[2])]);return apSecsOf('admin',p)}
+const apSecName=(p,k)=>(apSecList(p).find(x=>x[0]===k)||[0,k])[1];
+const apSecEvery=p=>p==='training'?['tmine']:apBaseSecs('employee',p).map(x=>x[0]);
+function apSecUI(bg,pr){bg.querySelectorAll('[data-aprow]').forEach(row=>{const p=row.dataset.aprow, list=apSecList(p);if(list.length<2)return;
+  const it=(pr.items||[]).find(i=>i.page===p), every=apSecEvery(p), lock=AP_LOCKSEC[p]||[];
+  const box=document.createElement('div');box.setAttribute('data-apsecs','');box.style.cssText='margin-top:10px;border-top:1px solid var(--line);padding-top:8px';
+  box.innerHTML='<div style="font-size:12px;color:var(--muted)">'+L('Sections: only a ticked section is shown in the menu','Sections: जिस section पर टिक होगा, वही menu में दिखेगा')+'</div>'+list.map(([k,n])=>{const ev=every.includes(k), lk=lock.includes(k), on=ev||(!lk&&!!it&&(!it.secs||it.secs.includes(k)));
+    return '<div data-apsg="'+k+'" style="padding:5px 0"><label style="margin:0;display:flex;gap:7px;align-items:center;font-weight:600;font-size:13px'+(ev||lk?';color:var(--muted)':'')+'"><input type="checkbox" '+(ev||lk?'disabled':'data-asec="'+k+'"')+' '+(on?'checked':'')+'> '+esc(n)+(ev?' <small style="font-weight:400">'+L('open to everyone already','सबको पहले से')+'</small>':lk?' <small style="font-weight:400">'+L('not given by a profile','profile से नहीं मिलता')+'</small>':'')+'</label><div data-apssp style="display:flex;gap:6px 14px;flex-wrap:wrap;margin:5px 0 0 24px"></div></div>'}).join('');
+  const sc=row.querySelector('[data-asc]'), before=sc&&sc.type!=='hidden'?sc.previousElementSibling:null;
+  row.appendChild(box);
+  if(p==='training'){const sps=[...row.querySelectorAll('[data-as]')];const old=sps[0]&&sps[0].closest('label').parentElement;
+    sps.forEach(c=>{const g=apSpSec(p,c.dataset.as), to=g&&box.querySelector('[data-apsg="'+g+'"] [data-apssp]');if(to)to.appendChild(c.closest('label'))});
+    if(old&&!old.children.length){if(old.previousElementSibling)old.previousElementSibling.style.display='none';old.style.display='none'}
+    box.querySelectorAll('[data-as]').forEach(c=>c.addEventListener('change',()=>{if(c.checked){const s=c.closest('[data-apsg]').querySelector('[data-asec]');if(s)s.checked=true}}))}
+})}
+function apReadSecs(row,p){const box=row.querySelector('[data-apsecs]');if(!box)return null;const all=[...box.querySelectorAll('[data-asec]')];if(!all.length)return null;
+  const picked=all.filter(c=>c.checked).map(c=>c.dataset.asec);
+  /* a module with nothing chosen at all stays without rights */
+  if(!picked.length&&!row.querySelector('[data-aa]:checked')&&!row.querySelector('[data-as]:checked'))return null;
+  return {picked,all:all.length}}
+/* the sections a person may see on a module: null means no limit */
+function apAllowed(p){try{if(AP.off||canBase()||!SRC.aprof.length||!me())return null;
+  const its=apProfsOf(me()).flatMap(x=>(x.pr.items||[]).filter(i=>i.page===p));if(!its.length||its.some(i=>!i.secs))return null;
+  const base=apBaseSecs(state.role,p).map(x=>x[0]);return new Set([...base,...its.flatMap(i=>i.secs)])}catch(e){return null}}
+{const _tt=trainingTabs;trainingTabs=function(){const all=_tt();if(AP.off)return all;const A=apAllowed('training');if(!A)return all;
+  const base=apOff(()=>_tt()), ok=new Set([...base,...TNGRP.filter(g=>A.has(g[0])).flatMap(g=>g[3])]);
+  if(A.has('tjoin')&&apSp('training','review'))ok.add('rtpl');
+  const out=all.filter(k=>ok.has(k));return out.length?out:base}}
+{const _ns=navSections;apRawNav=_ns;navSections=function(P){const a=_ns(P);if(P==='training'||AP.off)return a;const A=apAllowed(P);return A?(a||[]).filter(s=>A.has(String(s.tv))):a}}
+/* the tabs on the page follow the same limit */
+{const _r=render;render=function(){const r=_r.apply(this,arguments);try{const P=state.page, A=P!=='training'&&apAllowed(P);if(A){
+  let bad=apSecList(P).map(x=>x[0]).filter(k=>!A.has(k));if(P==='decision')bad=bad.flatMap(k=>(DGRP.find(g=>g[0]===k)||[0,0,0,[]])[3]);
+  const set=new Set(bad), val=b=>{const x=[...b.attributes].find(x=>/^data-[a-z0-9]*tab$/.test(x.name));return x?x.value:''};
+  const btns=[...document.querySelectorAll('#main .tabs button')];let move=false;btns.forEach(b=>{if(set.has(val(b))){if(b.classList.contains('on'))move=true;b.style.display='none'}});
+  if(move){const next=btns.find(b=>val(b)&&!set.has(val(b))&&b.style.display!=='none');if(next)next.click();else{const m=document.getElementById('main'), bar=btns[0]&&btns[0].closest('.tabs');if(bar){while(bar.nextSibling)bar.nextSibling.remove()}}}}}catch(e){console.warn('profile sections',e)}return r}}
+/*APSEC-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();
