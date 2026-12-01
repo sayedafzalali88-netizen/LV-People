@@ -15654,28 +15654,51 @@ nav .nav-h.sbm .chip svg{width:13px;height:13px;color:#fff}
 .hero-sb .g{flex:1;min-width:0}
 .hero-sb button{background:var(--gold,#E8B931);color:#0a3d3a;border:0;border-radius:9px;padding:9px 14px;font-weight:700;cursor:pointer;white-space:nowrap}
 @media (max-width:760px){.hero-sb{flex-direction:column;align-items:flex-start}}`;document.head.appendChild(st)}
-const SB_G={quick:{n:['Quick links','जल्दी के लिंक'],c:'#7FD1C4'},people:{n:['People','लोग'],c:'#35B6A3'},work:{n:['Work','काम'],c:'#9B7BE0'},money:{n:['Money','पैसा'],c:'#F0A14A'},admin:{n:['Administration','प्रशासन'],c:'#6FA3D9'}};
-const SB_OF={recruit:'people',Workforce:'people','Time Office':'people',training:'people',Engagement:'people',Rewards:'people',decision:'work',PMS:'work',crm:'work',marketing:'work','Stock Management':'work',library:'work',bizdata:'work',payroll:'money',expense:'money',Administration:'admin'};
+const SB_G={home:{n:['Home','होम'],c:'#7FD1C4'},people:{n:['People','लोग'],c:'#35B6A3'},time:{n:['Time & Pay','समय और पैसा'],c:'#F0A14A'},perf:{n:['Performance & Growth','परफ़ॉर्मेंस और ग्रोथ'],c:'#9B7BE0'},biz:{n:['Business','बिज़नेस'],c:'#E08B7B'},admin:{n:['Admin','एडमिन'],c:'#6FA3D9'},me:{n:['My Space','मेरी जगह'],c:'#9EC6BE'},more:{n:['More','और'],c:'#9EC6BE'}};
+/* which group of the left menu a page belongs to: by the kind of work, not by the module that built it */
+const SB_PG={dashboard:'home',inbox:'home',cockpit:'home',analytics:'home',reports:'home',employees:'people',recruit:'people',workforce:'people',exits:'people',engage:'people',rewards:'people',team:'people',timeoffice:'time',attendance:'time',attreq:'time',locreq:'time',leave:'time',payroll:'time',expense:'time',pms:'perf',import:'perf',training:'perf',decision:'perf',crm:'biz',marketing:'biz',stock:'biz',library:'biz',assets:'biz',support:'biz',bizdata:'biz',settings:'admin',licensing:'admin',profile:'me',myreq:'me',myasset:'me'};
+const SB_ORDER=['home','people','time','perf','biz','admin','me'], SB_ORDER_EMP=['home','me','time','perf','more'];
+const sbPins=()=>{try{return JSON.parse(localStorage.getItem('hrs_pins_'+state.role)||'[]')}catch(e){return[]}};
+const sbSetPins=a=>{try{localStorage.setItem('hrs_pins_'+state.role,JSON.stringify(a))}catch(e){}};
+const sbGo=(p,tk,tv)=>{state.page=p;resetViews();if(tk)state[tk]=tv;closeSb();render()};
+/* the page and the section a shortcut should open, found by the name of the section in the module's own tab strip */
+function sbFind(p,label){try{if(!can(p,'V'))return null;const sec=navSections(p).find(x=>x.label.toLowerCase()===label.toLowerCase());return sec?{p,tk:sec.tk,tv:sec.tv}:(label?null:{p,tk:'',tv:''})}catch(e){return null}}
+const SB_ACTS=[['Apply for leave','छुट्टी के लिए आवेदन','leave','My leaves'],['Approve leave requests','छुट्टी मंज़ूर करें','leave','Approvals'],['My payslip','मेरी पे-स्लिप','payroll','My payslip'],['My attendance','मेरी हाज़िरी','attendance','My attendance'],['Raise a support ticket','सपोर्ट टिकट बनाएँ','support','Raise Ticket'],['Open my Inbox','मेरा Inbox खोलें','inbox','']];
 const sbOpenMap=()=>{try{return JSON.parse(localStorage.getItem('hrs_navgrp')||'{}')}catch(e){return{}}};
 function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if(!nav||!asd)return;
   /* the search box (made once, outside the menu, so it is not lost when the menu is drawn again) */
   if(!$('#sbSearch')){const d=document.createElement('div');d.id='sbSearch';d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg><input type="search" autocomplete="off" aria-label="${L('Search a page','पेज खोजें')}">`;const r=document.createElement('div');r.id='navRes';nav.parentNode.insertBefore(d,nav);nav.parentNode.insertBefore(r,nav);
     d.querySelector('input').oninput=e=>sbSearch(e.target.value);d.querySelector('input').onkeydown=e=>{if(e.key==='Enter'){const b=document.querySelector('#navRes button');if(b)b.click()}else if(e.key==='Escape'){e.target.value='';sbSearch('')}}}
-  const inp=$('#sbSearch input');inp.placeholder=L('Search a page','पेज खोजें');
+  const inp=$('#sbSearch input');inp.placeholder=L('Search… (Ctrl K)','खोजें… (Ctrl K)');
   /* groups and coloured icons */
   nav.querySelectorAll('.nav-grp').forEach(x=>x.remove());
-  const open=sbOpenMap(), ORDER=['quick','people','work','money','admin'];let cur='';
-  /* every module heading with the rows under it is one block; the blocks are put in the order of the groups */
-  const blocks=[];[...nav.children].forEach(el=>{const top=el.matches('.nav-h')||(el.tagName==='BUTTON'&&!el.classList.contains('sub'));
-    if(top){const g=el.matches('.nav-h')?(SB_OF[el.dataset.ng]||cur||'work'):(cur||'quick');cur=g;blocks.push({g,els:[el]})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
-  blocks.forEach((x,i)=>x.i=i);blocks.sort((p,q)=>ORDER.indexOf(p.g)-ORDER.indexOf(q.g)||p.i-q.i);
+  const EMP=state.role==='employee', ORD=EMP?SB_ORDER_EMP:SB_ORDER;
+  const pgOf=el=>el.dataset.p||(el.dataset.first||'').split('|')[0];
+  /* every module heading with the rows under it is one block; each block goes to the group of the kind of work */
+  const blocks=[];[...nav.children].forEach(el=>{if(el.classList.contains('nav-pins'))return;const top=el.matches('.nav-h')||(el.tagName==='BUTTON'&&!el.classList.contains('sub'));
+    if(top){let g=SB_PG[pgOf(el)]||'biz';if(EMP&&['people','biz','admin'].includes(g))g='more';blocks.push({g,els:[el]})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
+  blocks.forEach((x,i)=>x.i=i);blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
   const keep={};blocks.forEach(x=>{if(x.els.some(el=>el.classList.contains('own')||el.classList.contains('on')||el.classList.contains('hov')))keep[x.g]=1});
-  let last='';blocks.forEach(x=>{const shut=open[x.g]===0&&!keep[x.g];
-    if(x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(SB_G[x.g].n[0],SB_G[x.g].n[1])}</span><span class="car">${shut?'▸':'▾'}</span>`;
-      lab.onclick=()=>{const m=sbOpenMap();m[x.g]=shut?1:0;try{localStorage.setItem('hrs_navgrp',JSON.stringify(m))}catch(e){}render()};nav.appendChild(lab)}
+  if(state._navPg!==state.page){state._navPg=state.page;state.navG=null}
+  const act=state.navG!=null?state.navG:(Object.keys(keep)[0]||'');
+  /* My Space also gets the quick doors to my own attendance, leave and payslip, for people whose menu is built around other work */
+  if(!EMP){[['attendance','My attendance','मेरी हाज़िरी'],['leave','My leaves','मेरी छुट्टियाँ'],['payroll','My payslip','मेरी पे-स्लिप']].forEach(([p,lab,hi])=>{const f=sbFind(p,lab);if(!f)return;const b=document.createElement('button');b.dataset.p=p;if(f.tk){b.dataset.tk=f.tk;b.dataset.tv=f.tv}b.className='nav-me';b.innerHTML=`<span>${L(lab,hi)}</span>`;b.onclick=()=>sbGo(p,f.tk,f.tv);blocks.push({g:'me',els:[b],i:99})});blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
+  /* pinned pages, at the top */
+  const pins=sbPins().filter(x=>{try{return can(x.p,'V')}catch(e){return false}});
+  const pd=document.createElement('div');pd.className='nav-pins';nav.appendChild(pd);
+  if(pins.length){pd.innerHTML=`<div class="nav-grp" style="cursor:default"><span><i style="background:#E9C54A"></i>${L('Pinned','पिन किए')}</span></div>`+pins.map((x,i)=>`<button data-pi="${i}" class="nav-pin"><span><span style="color:#E9C54A;margin-right:6px">★</span>${esc(x.label)}</span></button>`).join('');
+    pd.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const x=pins[+b.dataset.pi];sbGo(x.p,x.tk,x.tv)})}
+  let last='';blocks.forEach(x=>{const hd=!EMP||x.g==='more', shut=hd&&x.g!==act;
+    if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=x.g==='people'&&state.role==='manager'?['My Team','मेरी टीम']:SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}</span><span class="car">${shut?'▸':'▾'}</span>`;
+      lab.onclick=()=>{state.navG=shut?x.g:'-';render()};nav.appendChild(lab)}
     x.els.forEach(el=>{nav.appendChild(el);if(shut)el.style.display='none';
       if(el.matches('.nav-h')&&!el.classList.contains('sbm')){el.classList.add('sbm');const pg=(el.dataset.first||'').split('|')[0], n=NAV.find(y=>y.id===pg), l=el.querySelector('span');
         if(l){const lbl=document.createElement('span');lbl.className='lbl';lbl.innerHTML=`<span class="chip" style="background:${SB_G[x.g].c}">${n?svg(n.ic):''}</span><span>${l.innerHTML}</span>`;l.replaceWith(lbl)}}})});
+  nav.insertBefore(pd,nav.firstChild);
+  /* the pin star on the page title */
+  const ph=$('#main .page-h');if(ph&&!ph.querySelector('.pin-btn')&&state.page!=='dashboard'){let tk='',tv='',lab=t(state.page);try{const sc=navSections(state.page);if(sc.length){tk=sc[0].tk;tv=navCur(state.page,sc);const cs=sc.find(x=>x.tv===tv);if(cs)lab+=' › '+cs.label}}catch(e){}
+    const on=sbPins().some(x=>x.p===state.page&&(x.tk||'')===tk&&(x.tv||'')===tv), b=document.createElement('button');b.type='button';b.className='pin-btn';b.title=on?L('Unpin','पिन हटाएँ'):L('Pin to the top of the menu','मेन्यू में सबसे ऊपर पिन करें');b.style.cssText='margin-left:10px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 9px;cursor:pointer;font-size:13px;color:'+(on?'#C9A227':'var(--muted)');b.innerHTML=(on?'★ ':'☆ ')+L(on?'Pinned':'Pin','पिन');
+    b.onclick=()=>{let a=sbPins();if(on)a=a.filter(x=>!(x.p===state.page&&(x.tk||'')===tk&&(x.tv||'')===tv));else{a.push({p:state.page,tk,tv,label:lab});a=a.slice(-8)}sbSetPins(a);render()};ph.appendChild(b)}
   /* the greeting on the Dashboard */
   const m=$('#main');if(state.page==='dashboard'&&m&&!m.querySelector('.hero-sb')){
     const h=new Date().getHours(), gr=h<12?L('Good morning','सुप्रभात'):h<17?L('Good afternoon','नमस्कार'):L('Good evening','शुभ संध्या'), nm=((USERS[state.role]||{}).name||'').split(' ')[0];
@@ -15691,6 +15714,23 @@ function sbSearch(q){const nav=$('#nav'), res=$('#navRes');q=(q||'').trim().toLo
   const hl=t=>{const i=t.toLowerCase().indexOf(q);return i<0?esc(t):esc(t.slice(0,i))+'<mark>'+esc(t.slice(i,i+q.length))+'</mark>'+esc(t.slice(i+q.length))};
   res.innerHTML=rows.length?rows.slice(0,14).map((r,i)=>`<button data-i="${i}" class="${i?'':'sel'}"><span>${hl(r.label)}</span>${r.mod?`<span class="m">${hl(r.mod)}</span>`:''}</button>`).join(''):`<div class="none">${L('No page found','कोई पेज नहीं मिला')}</div>`;
   res.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=rows[+b.dataset.i];state.page=r.p;resetViews();if(r.tk)state[r.tk]=r.tv;$('#sbSearch input').value='';res.style.display='none';nav.style.display='';closeSb();render()})}
+/* ---------- Ctrl K: one box to find a page, a section or a common task ---------- */
+function sbRows(q){q=(q||'').trim().toLowerCase();const rows=[], seen=new Set(), nav=$('#nav');
+  const add=(kind,p,tk,tv,label,mod)=>{const k=p+'|'+(tk||'')+'|'+(tv||'');if(seen.has(k))return;if(q&&!(label+' '+(mod||'')).toLowerCase().includes(q))return;seen.add(k);rows.push({kind,p,tk:tk||'',tv:tv||'',label,mod:mod||''})};
+  SB_ACTS.forEach(([en,hi,p,sec])=>{const f=sbFind(p,sec);if(f)add('act',f.p,f.tk,f.tv,L(en,hi),'')});
+  if(nav){nav.querySelectorAll('button[data-p]').forEach(b=>{if(b.classList.contains('nav-pin'))return;add('page',b.dataset.p,b.dataset.tk,b.dataset.tv,b.textContent.replace(/\s*\d+\s*$/,'').trim(),'')});
+    Object.keys(window.NAVFLY||{}).forEach(k=>{const d=document.createElement('div');d.innerHTML=NAVFLY[k];const h=nav.querySelector(`[data-fly="${CSS.escape(k)}"]`), mod=h?h.textContent.replace(/[›▸▾]/g,'').trim():k;d.querySelectorAll('button').forEach(b=>add('page',b.dataset.p,b.dataset.tk,b.dataset.tv,b.textContent.trim(),mod))});
+    nav.querySelectorAll('.nav-h').forEach(h=>{const [p,tk,tv]=(h.dataset.first||'').split('|');if(p)add('page',p,tk,tv,h.textContent.replace(/[›▸▾]/g,'').trim(),'')})}
+  return rows}
+function sbPalette(){if(document.getElementById('sbPal'))return;const bg=document.createElement('div');bg.id='sbPal';bg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:80;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh';
+  bg.innerHTML=`<div style="background:var(--card,#fff);color:var(--text,#173);width:min(560px,94vw);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden"><input id="sbPalIn" type="search" autocomplete="off" placeholder="${L('Search a page or a task…','पेज या काम खोजें…')}" style="width:100%;border:0;border-bottom:1px solid var(--line);padding:16px 18px;font-size:16px;outline:0;background:transparent;color:inherit"><div id="sbPalL" style="max-height:52vh;overflow:auto;padding:6px 0"></div><div style="padding:8px 16px;font-size:11px;color:var(--muted);border-top:1px solid var(--line)">↑ ↓ ${L('to move','चलने के लिए')} · Enter ${L('to open','खोलने के लिए')} · Esc ${L('to close','बंद करने के लिए')}</div></div>`;
+  document.body.appendChild(bg);const inp=bg.querySelector('#sbPalIn'), list=bg.querySelector('#sbPalL');let rows=[], sel=0;
+  const close=()=>bg.remove(), draw=()=>{rows=sbRows(inp.value).slice(0,16);sel=Math.min(sel,Math.max(0,rows.length-1));
+    list.innerHTML=rows.length?rows.map((r,i)=>`<div data-i="${i}" style="padding:9px 18px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;${i===sel?'background:var(--teal-l,#e6f3f0)':''}"><span>${r.kind==='act'?'⚡ ':''}${esc(r.label)}</span><span style="color:var(--muted);font-size:12px">${r.kind==='act'?L('Task','काम'):esc(r.mod)}</span></div>`).join(''):`<div style="padding:16px 18px;color:var(--muted)">${L('Nothing found','कुछ नहीं मिला')}</div>`;
+    list.querySelectorAll('[data-i]').forEach(d=>d.onclick=()=>go(+d.dataset.i))}, go=i=>{const r=rows[i];if(!r)return;close();sbGo(r.p,r.tk,r.tv)};
+  inp.oninput=()=>{sel=0;draw()};inp.onkeydown=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowDown'){sel=Math.min(rows.length-1,sel+1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}else if(e.key==='Enter')go(sel)};
+  bg.onclick=e=>{if(e.target===bg)close()};draw();inp.focus()}
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&document.getElementById('nav')&&document.querySelector('aside')&&getComputedStyle(document.querySelector('aside')).display!=='none'){e.preventDefault();sbPalette()}});
 /* number tiles on every page: a small card that sits in a row with other small cards gets a soft colour (4 colours in turn) */
 {const st=document.createElement('style');st.id='tilecss';st.textContent=`
 .card.tl{border-top:4px solid var(--ks);background:var(--kb);border-color:var(--kl);border-top-color:var(--ks);color:var(--kt)}
