@@ -195,7 +195,7 @@ async function syncStores(){
   const mgr=LIVE.profile.role==='manager';
   /* a session goes up before its attendance and review: the server looks at the session */
   const order=[...CONFIG,...DATASTORES];if(!hr){const first=n=>n==='SRC.tsess'?2:n==='SLT'?1:0;order.sort((a,b)=>first(b)-first(a))}
-  for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
+  for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n))&&!(apSyncGate(n)&&apAny()))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
     let up=[];for(const k of Object.keys(items)){const raw=JSON.stringify(items[k]);if(raw===undefined||snap[k]===raw)continue;let d=items[k];
       if(raw.includes('"data:')||raw.includes('token=')){const bk=n+'|'+k, mark=raw.length;LIVE.badFile=LIVE.badFile||{};if(LIVE.badFile[bk]===mark)continue;
         try{d=await toStored(items[k],n)}catch(e){LIVE.badFile[bk]=mark;console.warn('file upload',n,k,e);try{toast(L('A file could not be uploaded, so that record is NOT saved: ','एक फ़ाइल अपलोड नहीं हुई, इसलिए वह रिकॉर्ड सेव नहीं हुआ: ')+((e&&e.message)||e))}catch(x){}continue}
@@ -205,7 +205,7 @@ async function syncStores(){
     if(hr){for(let i=0;i<up.length;i+=200){const r=await sb.from('app_store').upsert(up.slice(i,i+200));if(r.error)throw r.error}}
     else{/* not HR: only own requests and the team's approvals go to the server, one by one; the server checks each */
       const me=LIVE.rev.emps[LIVE.profile.employee_id], team=new Set(DATA.emps.filter(e=>+e.mgr===me).map(e=>e.id));
-      const mine=up.filter(x=>n==='SLASG'?lrSend(n,x.key,x.data,me):['SLT','SLP','SLCERT'].includes(n)&&lrSend(n,x.key,x.data,me)?true:mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
+      const mine=up.filter(x=>apSyncOk(n,x.data)||(n==='SLASG'?lrSend(n,x.key,x.data,me):['SLT','SLP','SLCERT'].includes(n)&&lrSend(n,x.key,x.data,me)?true:mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key)));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
       for(const x of mine){const r=await sb.from('app_store').upsert(x);if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}}
       up=mine}
     if(gone.length){const r=await sb.from('app_store').delete().eq('store',n).in('key',gone);if(r.error)throw r.error}
