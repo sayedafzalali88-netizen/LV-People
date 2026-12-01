@@ -15688,9 +15688,9 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
   const pd=document.createElement('div');pd.className='nav-pins';nav.appendChild(pd);
   if(pins.length){pd.innerHTML=`<div class="nav-grp" style="cursor:default"><span><i style="background:#E9C54A"></i>${L('Pinned','पिन किए')}</span></div>`+pins.map((x,i)=>`<button data-pi="${i}" class="nav-pin"><span><span style="color:#E9C54A;margin-right:6px">★</span>${esc(x.label)}</span></button>`).join('');
     pd.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const x=pins[+b.dataset.pi];sbGo(x.p,x.tk,x.tv)})}
-  let last='';blocks.forEach(x=>{const hd=!EMP||x.g==='more', shut=hd&&x.g!==act;
+  let last='';blocks.forEach(x=>{const hd=!EMP||x.g==='more', shut=hd&&x.g!==act&&x.g!=='me';
     if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=x.g==='people'&&state.role==='manager'?['My Team','मेरी टीम']:SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}</span><span class="car">${shut?'▸':'▾'}</span>`;
-      lab.onclick=()=>{state.navG=shut?x.g:'-';render()};nav.appendChild(lab)}
+      if(x.g==='me')lab.style.cursor='default';else lab.onclick=()=>{state.navG=shut?x.g:'-';render()};nav.appendChild(lab)}
     x.els.forEach(el=>{nav.appendChild(el);if(shut)el.style.display='none';
       if(el.matches('.nav-h')&&!el.classList.contains('sbm')){el.classList.add('sbm');const pg=(el.dataset.first||'').split('|')[0], n=NAV.find(y=>y.id===pg), l=el.querySelector('span');
         if(l){const lbl=document.createElement('span');lbl.className='lbl';lbl.innerHTML=`<span class="chip" style="background:${SB_G[x.g].c}">${n?svg(n.ic):''}</span><span>${l.innerHTML}</span>`;l.replaceWith(lbl)}}})});
