@@ -142,3 +142,16 @@ Deno.test("an added recording goes after the transcript, with its own voice name
   assertEquals(r.duration, 235);
   assertEquals(r.segments[0], old[0]);
 });
+
+import { userMessage } from "./analyse.ts";
+
+Deno.test("a name set for one line comes before the name of its voice", () => {
+  const segs = [{ speaker: "speaker_0", start: 0, end: 2, text: "a" }, { speaker: "speaker_0", start: 3, end: 5, text: "b" }];
+  assertEquals(numberedTranscript(segs, null, { speaker_0: "Me" }, { "1": "Client" }).text, "#1 [00:00] Me: a\n#2 [00:03] Client: b");
+});
+
+Deno.test("voices without a name are left for Claude to work out", () => {
+  const base = { client: "C", title: "", date: "2026-12-01", context: "", agenda: "" };
+  assertEquals(userMessage({ ...base, speakers: { speaker_0: "Me", speaker_1: "" } }, "t").includes("speaker_0 = Me; not named: speaker_1: work out from the talk"), true);
+  assertEquals(userMessage({ ...base, speakers: { speaker_0: "" } }, "t").includes("Speakers: not named (speaker_0, speaker_1, ...)"), true);
+});

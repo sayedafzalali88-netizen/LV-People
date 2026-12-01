@@ -79,13 +79,14 @@ export function appendRecording(old: Segment[], added: Segment[], oldDuration: n
 /** The transcript with a number on every line (#1, #2 …), and how much each line weighs: its speaking time
     in seconds for a recording, its length in characters for pasted text. The AI tags line ranges; the
     percentages are worked out here from the weights, not guessed by the AI. */
-export function numberedTranscript(segments: Segment[] | null, text: string | null, names: Record<string, string>) {
+export function numberedTranscript(segments: Segment[] | null, text: string | null, names: Record<string, string>, lineNames: Record<string, string> = {}) {
   let lines: { text: string; weight: number }[];
   let basis: "time" | "text";
   if (segments?.length) {
     const timed = segments.every((s) => s.end > s.start);
     basis = timed ? "time" : "text";
-    lines = segments.map((s) => ({ text: `[${clock(s.start)}] ${names[s.speaker] || s.speaker}: ${s.text}`, weight: timed ? s.end - s.start : s.text.length }));
+    // a name set for one line (the voice was mixed up there) comes before the name of the voice
+    lines = segments.map((s, i) => ({ text: `[${clock(s.start)}] ${lineNames[String(i)] || names[s.speaker] || s.speaker}: ${s.text}`, weight: timed ? s.end - s.start : s.text.length }));
   } else {
     basis = "text";
     // long pasted paragraphs are cut at sentence ends so that one line is not half the meeting
@@ -287,12 +288,16 @@ ${JSON.stringify(shapeExample(PART_SCHEMA[kind] as Schema))}`;
 export type MeetingInfo = { client: string; title: string; date: string; context: string; agenda: string; speakers: Record<string, string> };
 
 export function userMessage(m: MeetingInfo, transcript: string, extra = ""): string {
-  const who = Object.entries(m.speakers).filter(([, v]) => v).map(([k, v]) => `${k} = ${v}`).join(", ");
+  const named = Object.entries(m.speakers).filter(([, v]) => v).map(([k, v]) => `${k} = ${v}`).join(", ");
+  const unnamed = Object.entries(m.speakers).filter(([, v]) => !v).map(([k]) => k);
+  const who = !named
+    ? "not named (speaker_0, speaker_1, ...); work out from the talk who is the user and who is the client"
+    : named + (unnamed.length ? `; not named: ${unnamed.join(", ")}: work out from the talk who they are (one voice label can also hold more than one person)` : "");
   return `MEETING
 Client: ${m.client}
 Title: ${m.title || "-"}
 Date: ${m.date}
-Speakers: ${who || "not named (speaker_0, speaker_1, ...); work out from the talk who is the user and who is the client"}
+Speakers: ${who}
 
 BACKGROUND ABOUT THE CLIENT (written by the user, may be empty):
 ${m.context || "-"}
