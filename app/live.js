@@ -148,6 +148,8 @@ async function loadStores(){
   let mx=0;rows.forEach(r=>{if(r.store==='AUDIT')return;const id=r.data&&+r.data.id;if(id&&id<1e15&&id>mx)mx=id});
   try{if(mx>=seq)seq=mx+1}catch(e){}
   /* a person may not be able to read every record: the server tells the highest id and task number of the whole company */
+  /* who is Admin and HR here, by their real logins; the sample company keeps its sample people */
+  try{const r=await sb.rpc('org_people');if(!r.error&&r.data&&(r.data.admins||[]).length&&!(LIVE.client&&LIVE.client.code==='demo')){ORG_PEOPLE={admins:r.data.admins.map(Number),hrs:(r.data.hrs||[]).map(Number)};applyPeople()}else ORG_PEOPLE=null}catch(e){console.warn('people',e)}
   try{const r=await sb.rpc('next_floor');if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0}}catch(e){console.warn('numbers',e)}
 }
 const mgr0=()=>!!(LIVE.profile&&LIVE.profile.role==='manager');

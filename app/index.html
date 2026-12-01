@@ -6134,7 +6134,11 @@ const PERSONA={admin:{id:1,name:'Rahul Sharma',av:'R'},hr:{id:2,name:'Priya Verm
 const stampNow=()=>{const d=new Date();return TODAY_S+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 function resetPersonas(){Object.keys(PERSONA).forEach(r=>{MYEMP[r]=PERSONA[r].id;USERS[r]={name:PERSONA[r].name,role:r,av:PERSONA[r].av}})}
 function genTemp(){const A='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz',D='23456789';let p='';for(let i=0;i<8;i++)p+=A[Math.floor(Math.random()*A.length)];return p+D[Math.floor(Math.random()*8)]+D[Math.floor(Math.random()*8)]}
-const roleOf=e=>e.id===1||e.desig===1?'admin':[2,8].includes(e.desig)?'hr':teamIds(e.id).size?'manager':'employee';
+/* on the real system the server tells who is Admin and who is HR, by their logins (ORG_PEOPLE). "HR" is the HR login, and when there is none, the Admin. The sample numbers are used only by the sample company */
+var ORG_PEOPLE=null;
+function applyPeople(){const P=ORG_PEOPLE;if(!P||!state.sess||state.sess.demo)return;const admin=P.admins[0], hr=P.hrs[0]||admin, own=state.role;
+  if(admin&&own!=='admin')MYEMP.admin=admin;if(hr&&own!=='hr')MYEMP.hr=hr}
+const roleOf=e=>ORG_PEOPLE?(ORG_PEOPLE.admins.includes(e.id)?'admin':ORG_PEOPLE.hrs.includes(e.id)?'hr':teamIds(e.id).size?'manager':'employee'):e.id===1||e.desig===1?'admin':[2,8].includes(e.desig)?'hr':teamIds(e.id).size?'manager':'employee';
 const accRole=e=>(ACC[e.id]&&ACC[e.id].roleOver)||roleOf(e);
 DATA.emps.forEach(e=>{ACC[e.id]={uid:e.code,hash:pwHash(e.code,'Welcome@123'),hist:[],must:false,tempUntil:'',status:'Active',fails:0,lockUntil:0,last:e.id<=7?'2026-10-27 09:10':'',created:e.doj,roleOver:'',by:'System'}});
 function send(kind,to,subject,body,extra){OUTBOX.unshift({id:++seq,at:stampNow(),kind,to,subject,body,...(extra||{})})}
@@ -6167,7 +6171,7 @@ function tryLogin(uidRaw,pw){
 }
 function enterApp(e,role,demo){
   resetPersonas();if(e&&!demo){MYEMP[role]=e.id;USERS[role]={name:e.name,role,av:e.name[0]}}
-  state.role=role;state.sess={emp:e?e.id:null,role,demo};state.page=role==='platform'?'licensing':'dashboard';resetViews();
+  state.role=role;state.sess={emp:e?e.id:null,role,demo};applyPeople();state.page=role==='platform'?'licensing':'dashboard';resetViews();
   document.querySelector('.role-sw').style.display=demo?'':'none';$('#roleSel').value=role;
   $('#login').classList.add('hidden');$('#app').classList.remove('hidden');render();
 }
