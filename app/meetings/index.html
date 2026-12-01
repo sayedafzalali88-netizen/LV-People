@@ -214,7 +214,7 @@ Diwali offer plan"></textarea>
     :mode==='file'?`
       <div class="row"><div><label>Meeting language</label><select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select></div>
       <div><label>People speaking</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div></div>
-      <label>Recording file (mp3, m4a, wav, webm, ogg, mp4; up to ${MAX_MB} MB)</label><input id="nFile" type="file" accept="audio/*,video/mp4,video/webm">
+      <label>Recording file: WhatsApp audio (.aac, .opus), call recording (.m4a, .amr, .3gp), mp3, wav, ogg, webm or mp4; up to ${MAX_MB} MB</label><input id="nFile" type="file" accept="${ACCEPT}">
       <div class="bar" style="margin-top:12px"><button class="primary" id="bUp">Upload & make transcript</button></div>`
     :`<label>Paste the transcript or your meeting notes</label><textarea id="nText" style="min-height:220px" placeholder="Paste here: a call transcript, WhatsApp chat or your own notes."></textarea>
       <div class="bar" style="margin-top:12px"><button class="primary" id="bText">Make summary & plan</button></div>`;
@@ -245,11 +245,18 @@ async function doText(e){
 async function doUpload(e){
   const row=readForm('audio');if(!row)return;
   const f=$('#nFile').files[0];if(!f){formErr('Please choose the recording file.');return}
+  if(!AUDIO_EXT[extName(f)]&&!/^(audio|video)\//.test(f.type)){formErr('This does not look like an audio file. Choose a recording such as .aac, .m4a, .mp3, .opus or .wav.');return}
   if(f.size>MAX_MB*1048576){formErr(`This file is ${(f.size/1048576).toFixed(0)} MB. The limit is ${MAX_MB} MB: export it as mp3 / m4a at a lower quality and try again.`);return}
   e.target.disabled=true;const o=sttOpts();
-  try{const id=await createMeeting(row);await uploadAndTranscribe(id,f,f.type||'audio/mpeg',null,o,f.name)}
+  try{const id=await createMeeting(row);await uploadAndTranscribe(id,f,mimeOf(f),null,o,f.name)}
   catch(err){formErr(err.message);e.target.disabled=false}
 }
+// file types the picker shows and their proper names. Windows and phones give some audio files odd or empty types
+// (a WhatsApp .aac can come as "audio/x-hx-aac-adts" or as nothing), so the type is worked out from the extension.
+const AUDIO_EXT={aac:'audio/aac',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',amr:'audio/amr','3gp':'audio/3gpp','3ga':'audio/3gpp',flac:'audio/flac',webm:'audio/webm',weba:'audio/webm',mp4:'video/mp4',mpeg:'audio/mpeg',wma:'audio/x-ms-wma'};
+const ACCEPT='audio/*,video/*,'+Object.keys(AUDIO_EXT).map(e=>'.'+e).join(',');
+const extName=f=>((f.name||'').match(/\.([a-z0-9]{2,4})$/i)||[])[1]?.toLowerCase()||'';
+const mimeOf=f=>AUDIO_EXT[extName(f)]||(/^(audio|video)\//.test(f.type)?f.type:'audio/mpeg');
 const extOf=(mime,name)=>{const n=(name||'').split('.').pop().toLowerCase();if(name&&/^[a-z0-9]{2,4}$/.test(n))return n;return /mp4|m4a|aac/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':/mpeg|mp3/.test(mime)?'mp3':/wav/.test(mime)?'wav':'webm'};
 
 async function uploadAndTranscribe(id,blob,mime,duration,opts={},name){
