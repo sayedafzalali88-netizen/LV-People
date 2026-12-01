@@ -41,7 +41,7 @@ async function whoAmI(req: Request): Promise<{ id: string; email: string }> {
 type Meeting = {
   id: string; owner: string; client_name: string; title: string; meeting_date: string; out_lang: string; context: string; agenda: string;
   source: string; audio_path: string | null; status: string; updated_at: string; transcript: Segment[] | null;
-  transcript_text: string | null; speakers: Record<string, string>; jobs: Jobs;
+  transcript_text: string | null; speakers: Record<string, string>; line_speakers: Record<string, string>; jobs: Jobs;
   duration_sec: number | null; stt_seconds: number | null; extra_audio: { path: string; offset: number; duration_sec: number; part: number }[];
 };
 
@@ -108,7 +108,7 @@ const info = (m: Meeting): MeetingInfo => ({
   client: m.client_name, title: m.title, date: m.meeting_date, context: m.context || "", agenda: m.agenda || "", speakers: m.speakers || {},
 });
 // for an audio meeting the speaker turns are used (with the names you gave); for a text meeting the pasted text
-const linesOf = (m: Meeting) => numberedTranscript(m.source === "audio" ? m.transcript : null, m.transcript_text, m.speakers || {});
+const linesOf = (m: Meeting) => numberedTranscript(m.source === "audio" ? m.transcript : null, m.transcript_text, m.speakers || {}, m.line_speakers || {});
 
 /** Queues a part and calls this function for it. The call answers at once; the part runs in its own call. */
 async function startPart(jwt: string, id: string, part: string): Promise<Jobs> {

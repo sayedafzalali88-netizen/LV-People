@@ -71,6 +71,10 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists meetings_touch on public.meetings;
 create trigger meetings_touch before update on public.meetings for each row execute function public.meetings_touch();
 
+-- a name for one transcript line, when the voice of that line was mixed up: {"<line index>": "Client"} (set by the user)
+alter table public.meetings add column if not exists line_speakers jsonb not null default '{}'::jsonb;
+grant update (line_speakers) on public.meetings to authenticated;
+
 -- more recordings added to the same meeting later: [{path, offset, duration_sec, part}] (written only by the server)
 alter table public.meetings add column if not exists extra_audio jsonb not null default '[]'::jsonb;
 

@@ -55,6 +55,8 @@ ul.clean{margin:4px 0;padding-left:20px}ul.clean li{margin:3px 0}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted)}.lg b{color:var(--ink)}.lg span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;background:var(--c);vertical-align:-1px}
 .mini{height:6px;border-radius:3px;background:var(--brand);min-width:2px}
 .chip.on{background:var(--soft);color:var(--brand)}.chip.off{background:var(--warn-soft);color:var(--warn)}.chip.covered{background:var(--ok-soft);color:var(--ok)}.chip.partly{background:var(--warn-soft);color:var(--warn)}.chip.not_covered{background:var(--bad-soft);color:var(--bad)}
+.vbox{border-top:1px solid var(--line);padding:10px 0}.smp{display:flex;gap:8px;align-items:baseline;margin:5px 0;font-size:14px}.play{padding:2px 9px;font-size:12px;flex:none}
+.wbtn{border:0;background:none;padding:0;font:inherit;font-weight:600;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.wsel{font-size:13px;padding:4px 6px;width:auto;max-width:100%}
 details.ag{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:10px 14px}details.ag summary{cursor:pointer;font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 8px;border-top:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px}
 .tbl{overflow-x:auto}
@@ -328,7 +330,7 @@ async function showMeeting(id,keepTab){
     <h2 style="margin-top:10px">${esc(m.client_name)}${m.title?' · '+esc(m.title):''}</h2>
     <p class="muted small" style="margin:0">${fmtDate(m.meeting_date)}${m.duration_sec?' · '+clock(m.duration_sec):''} · ${LANGS[m.out_lang]||''}${m.lang_detected?' · spoken: '+esc(m.lang_detected):''}</p>
     ${progressBlock(m,running&&!stale,stale)}
-    ${m.status==='transcribed'||(m.status!=='new'&&m.transcript&&!running&&!s)?speakerBlock(m):''}
+    ${m.status==='transcribed'||(m.status!=='new'&&m.transcript&&!running&&!s)?speakerBlock(m):s&&m.transcript?.length&&(!running||stale)?speakerBlock(m,true):''}
     ${s?`<div class="tabs noprint" id="tabs">${[['summary','Summary'],['analysis','Analysis'],['strategy','Strategy'],['plan','Plan'],['follow','Follow-up message'],['transcript','Transcript'],['notes','My notes']].map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div>
       <div class="tabpane" id="pane"></div>`:m.transcript||m.transcript_text?`<h3>Transcript</h3><div id="pane"></div>`:''}
     ${!running||stale?`<details class="ag noprint"><summary>Agenda${m.agenda?' · '+m.agenda.split('\n').filter(Boolean).length+' points':' · not given'}</summary>
@@ -364,22 +366,43 @@ function progressBlock(m,running,stale){
   if(m.status==='new'&&audio)return steps+`<div class="note">The recording was not uploaded yet. If it was recorded on this device, open <a href="#">Meetings</a> to upload it.</div>`;
   return steps;
 }
-function speakerBlock(m){
-  const ids=Object.keys(m.speakers||{}).sort(), segs=m.transcript||[];
-  if(!ids.length)return `<div class="bar noprint" style="margin:12px 0"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div>`;
-  return `<div class="fa noprint"><h3>Who is who?</h3><p class="muted small" style="margin-top:0">Name the voices so the summary knows what you said and what the client said. Optional.</p>
-    ${ids.map(sp=>{const first=segs.find(x=>x.speaker===sp);const n=segs.filter(x=>x.speaker===sp).length;
-      return `<div style="margin:10px 0"><div class="small muted">${esc(voiceLabel(sp))} · ${n} turns · “${esc((first?.text||'').slice(0,110))}${(first?.text||'').length>110?'…':''}”</div>
-      <div class="bar" style="margin-top:4px"><input class="spk" data-sp="${esc(sp)}" value="${esc(m.speakers[sp]||'')}" placeholder="Name" style="max-width:240px">
-      <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="Client">Client</button></div></div>`}).join('')}
-    <div class="bar" style="margin-top:12px"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div></div>`;
+// a few lines of a voice, spread over the meeting (start, middle, end), to listen to and recognise it
+function voiceSamples(segs,sp){const idx=segs.map((x,i)=>x.speaker===sp?i:-1).filter(i=>i>=0);return [...new Set([idx[0],idx[Math.floor(idx.length/2)],idx[idx.length-1]])].filter(i=>i!==undefined)}
+function speakerBlock(m,closed){
+  const ids=Object.keys(m.speakers||{}).sort(), segs=m.transcript||[], playable=new Set(partsOf(m).map(x=>x.part));
+  if(!ids.length)return closed?'':`<div class="bar noprint" style="margin:12px 0"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div>`;
+  const body=`<p class="muted small" style="margin-top:0">Listen to each voice (▶) and name it. If one voice has more than one person in it, or you are not sure, tap <b>Not sure</b>: the summary then works out from the talk who said what. A single line can be changed later in the Transcript (tap its name).</p>
+    ${ids.map(sp=>{const n=segs.filter(x=>x.speaker===sp).length;
+      return `<div class="vbox"><div class="small"><b>${esc(voiceLabel(sp))}</b> <span class="muted">· ${n} lines</span></div>
+      ${voiceSamples(segs,sp).map(i=>`<div class="smp">${playable.has(segs[i].part||1)?`<button type="button" class="play" data-i="${i}" title="Listen to this line">▶</button>`:''}<span class="muted small">${clock(segs[i].start)}</span><span>“${esc(segs[i].text.slice(0,120))}${segs[i].text.length>120?'…':''}”</span></div>`).join('')}
+      <div class="bar" style="margin-top:6px"><input class="spk" data-sp="${esc(sp)}" value="${esc(m.speakers[sp]||'')}" placeholder="${m.speakers[sp]===''&&m.status==='done'?'Not sure':'Name'}" style="max-width:220px">
+      <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="Client">Client</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="">Not sure</button></div></div>`}).join('')}
+    <div class="bar" style="margin-top:12px"><button class="primary" id="bAnalyse">${closed?'Save names & make summary again':'✨ Make summary & plan'}</button></div>`;
+  return closed?`<details class="ag noprint"><summary>Who is who · ${ids.length} voice${ids.length>1?'s':''}</summary>${body}</details>`:`<div class="fa noprint"><h3>Who is who?</h3>${body}</div>`;
+}
+// one player for the voice samples: plays a single line and stops at its end
+let clip=null;
+async function audioUrlFor(m,p){if(audioUrls[p])return audioUrls[p];const pa=partsOf(m).find(q=>q.part===p);if(!pa)return null;
+  const r=await sb.storage.from('meetings').createSignedUrl(pa.path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return null}return audioUrls[p]=r.data.signedUrl}
+async function playLine(m,seg,btn){
+  const p=seg.part||1,pa=partsOf(m).find(q=>q.part===p);if(!pa)return;
+  if(clip){clip.pause();if(clip._btn)clip._btn.textContent='▶';if(clip._btn===btn){clip=null;return}}
+  const u=await audioUrlFor(m,p);if(!u)return;
+  const a=new Audio(u),from=Math.max(0,seg.start-pa.offset),to=seg.end-pa.offset+0.3;clip=a;a._btn=btn;btn.textContent='■';
+  a.addEventListener('loadedmetadata',()=>{a.currentTime=from;a.play().catch(()=>{})},{once:true});
+  a.ontimeupdate=()=>{if(a.currentTime>=to){a.pause();btn.textContent='▶'}};a.onended=()=>{btn.textContent='▶'};
 }
 function wireMeeting(m){
   const go=async(btn,action,extra)=>{btn.disabled=true;try{await callFn(action,m.id,extra);showMeeting(m.id,true)}catch(e){alert(e.message);btn.disabled=false}};
-  app.querySelectorAll('.qn').forEach(b=>b.onclick=()=>{app.querySelector(`.spk[data-sp="${b.dataset.sp}"]`).value=b.dataset.v});
+  app.querySelectorAll('.qn').forEach(b=>b.onclick=()=>{const i=app.querySelector(`.spk[data-sp="${b.dataset.sp}"]`);i.value=b.dataset.v;if(!b.dataset.v)i.placeholder='Not sure'});
+  app.querySelectorAll('.play').forEach(b=>b.onclick=()=>playLine(m,(m.transcript||[])[+b.dataset.i],b));
   const saveSpk=async()=>{const sp={...(m.speakers||{})};app.querySelectorAll('.spk').forEach(i=>sp[i.dataset.sp]=i.value.trim().slice(0,60));
     must(await sb.from('meetings').update({speakers:sp}).eq('id',m.id),'Could not save the names');m.speakers=sp};
-  const a=$('#bAnalyse');if(a)a.onclick=async()=>{try{await saveSpk()}catch(e){alert(e.message);return}go(a,'analyse')};
+  const a=$('#bAnalyse');if(a)a.onclick=async()=>{
+    // every voice with the same name usually means the voices were not listened to: ask once
+    const vals=[...app.querySelectorAll('.spk')].map(i=>i.value.trim());
+    if(vals.length>1&&vals[0]&&vals.every(v=>v===vals[0])&&!confirm(`All ${vals.length} voices are named “${vals[0]}”. Was ${vals[0]} the only person speaking?\n\nOK: make the summary like this.\nCancel: change the names first (listen with ▶, or tap Not sure).`))return;
+    try{await saveSpk()}catch(e){alert(e.message);return}if(clip)clip.pause();go(a,'analyse')};
   const rt=$('#bRetryT');if(rt)rt.onclick=()=>go(rt,'transcribe');
   const ra=$('#bRetryA');if(ra)ra.onclick=()=>m.transcript||m.transcript_text?go(ra,'analyse',{only_failed:true}):go(ra,'transcribe');
   const ag=$('#agSave');if(ag)ag.onclick=async()=>{const v=$('#agTxt').value.trim();const r=await sb.from('meetings').update({agenda:v}).eq('id',m.id);$('#agMsg').textContent=r.error?r.error.message:'Saved ✓'+(m.summary?' · tap “Make summary again” to use it':'');if(!r.error)m.agenda=v};
@@ -449,10 +472,12 @@ function transcriptHtml(m){
   const segs=m.transcript||[];
   if(!segs.length)return `<pre class="msg">${esc(m.transcript_text)}</pre>`;
   const parts=partsOf(m),multi=parts.length>1;let html='',at=0;
-  for(const x of segs){
+  const ls=m.line_speakers||{},changed=Object.keys(ls).length;
+  if(changed)html+=`<div class="note">${changed} line${changed>1?'s have':' has'} its own name. After changes, tap “Make summary again” so the summary uses them.</div>`;
+  for(const [i,x] of segs.entries()){
     const p=x.part||1;
     if(p!==at){at=p;html+=`${multi?`<h3>Part ${p}</h3>`:''}${parts.some(q=>q.part===p)?`<audio class="aud" data-part="${p}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`:''}`}
-    html+=`<div class="turn"><span class="t" data-s="${x.start}" data-part="${p}">${clock(x.start)}</span><div><div class="who">${esc(m.speakers?.[x.speaker]||voiceLabel(x.speaker))}</div>${esc(x.text)}</div></div>`;
+    html+=`<div class="turn"><span class="t" data-s="${x.start}" data-part="${p}">${clock(x.start)}</span><div><div class="who"><button type="button" class="wbtn" data-i="${i}" title="Change who said this line">${esc(ls[i]||m.speakers?.[x.speaker]||voiceLabel(x.speaker))}</button>${ls[i]?' <span class="muted small">(changed)</span>':''}</div>${esc(x.text)}</div></div>`;
   }
   return html;
 }
@@ -464,8 +489,20 @@ async function drawTab(){
   if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value;const r=await sb.from('meetings').update({notes:v}).eq('id',m.id);$('#nsv').textContent=r.error?r.error.message:'Saved ✓';if(!r.error)m.notes=v};
   if(tab==='transcript'){
     const parts=partsOf(m);
-    const urlOf=async p=>{if(audioUrls[p])return audioUrls[p];const pa=parts.find(q=>q.part===p);if(!pa)return null;
-      const r=await sb.storage.from('meetings').createSignedUrl(pa.path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return null}return audioUrls[p]=r.data.signedUrl};
+    const urlOf=p=>audioUrlFor(m,p);
+    // tap a name to say who really said that one line (when the voice was mixed up)
+    pane.querySelectorAll('.wbtn').forEach(b=>b.onclick=()=>{
+      const i=b.dataset.i,seg=m.transcript[+i],ls={...(m.line_speakers||{})},voice=m.speakers?.[seg.speaker]||voiceLabel(seg.speaker);
+      const names=[...new Set(['Me','Client',...Object.values(m.speakers||{}),...Object.values(ls)].filter(Boolean))];
+      const sel=document.createElement('select');sel.className='wsel';
+      sel.innerHTML=`<option value="" disabled selected>Who said this?</option>${names.map(n=>`<option>${esc(n)}</option>`).join('')}<option value="__other">Other name…</option>${ls[i]?`<option value="__voice">Back to the voice (${esc(voice)})</option>`:''}`;
+      b.replaceWith(sel);sel.focus();
+      sel.onblur=()=>{if(sel.isConnected&&!sel.value)drawTab()};
+      sel.onchange=async()=>{let v=sel.value;if(v==='__other'){v=(prompt('Name of the person who said this line:')||'').trim().slice(0,60);if(!v){drawTab();return}}
+        if(v==='__voice')delete ls[i];else ls[i]=v;
+        const r=await sb.from('meetings').update({line_speakers:ls}).eq('id',m.id);if(r.error){alert(r.error.message);drawTab();return}
+        m.line_speakers=ls;drawTab()};
+    });
     pane.querySelectorAll('audio.aud').forEach(a=>{const p=+a.dataset.part;if(audioUrls[p])a.src=audioUrls[p];else urlOf(p).then(u=>{if(u&&!a.src)a.src=u})});
     // a time plays its own recording from that point (times of later parts count from the start of the meeting)
     pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{const p=+t.dataset.part||1,a=pane.querySelector(`audio.aud[data-part="${p}"]`),pa=parts.find(q=>q.part===p);if(!a||!pa)return;
