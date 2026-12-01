@@ -1,7 +1,7 @@
 -- Access profiles, Course training: the profile ticks "Assign courses", "Check course test answers" and
 -- "Make and change courses" are accepted by the server too. The old list (LRNR) keeps working.
 -- Needs course_rights.sql and access_profiles_rls.sql (app_private.ap_can) first.
--- NOT APPLIED YET. Safe to run again. No data is changed.
+-- Applied to the live database on 2026-12-01. Safe to run again. No data is changed.
 create or replace function app_private.course_right(p_kind text) returns boolean
 language sql stable security definer set search_path = '' as $$
   select app_private.my_num() is not null and (
