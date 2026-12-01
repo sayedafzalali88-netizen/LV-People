@@ -106,7 +106,7 @@ async function syncAttendance(){
 /* ---------- the other prototype stores (leave, attendance requests, time office, payroll) ---------- */
 /* the career framework (level names, pass marks) has defaults; a new client must never start with it empty, or the dashboard fails */
 let CF0=null;try{CF0=JSON.parse(JSON.stringify(CF))}catch(e){}
-const CONFIG=['DAYK','DAYW','CF','ORGCODE','SHIFTS','HBANK','HCAL','ATPOL','AUTOT','SALM','LT','LRULE','PHEADS','STAT','PAYRUN','ADJHEADS','ADVPOL','LTYPES','LTC','LTI','LTM','LTR','LTSW','LPRE','LVR','CHK','WFD','TAR','CCT','RFR','SLA','CHKLINK','FBQ','ALTJT','ALTP','QB','STG','XTYPE','SLCAT','BIOSRC','BIODEV','XQT','ALTSET','BIOSET','CRULE','EMPCODE','ORGS','SERIES','SYSSERX','STKSET','TRULE','WAUTO','MINW','MINWSK','MINWZ','OFFPAY','ALWR','ATTWV','PVER','ROLES','SRQSET'];
+const CONFIG=['DAYK','DAYW','CF','ORGCODE','SHIFTS','HBANK','HCAL','ATPOL','AUTOT','SALM','LT','LRULE','PHEADS','STAT','PAYRUN','ADJHEADS','ADVPOL','LTYPES','LTC','LTI','LTM','LTR','LTSW','LPRE','LVR','CHK','WFD','TAR','CCT','RFR','SLA','CHKLINK','FBQ','ALTJT','ALTP','QB','STG','XTYPE','SLCAT','BIOSRC','BIODEV','XQT','ALTSET','BIOSET','CRULE','EMPCODE','ORGS','SERIES','SYSSERX','STKSET','TRULE','WAUTO','MINW','MINWSK','MINWZ','OFFPAY','ALWR','ATTWV','PVER','ROLES','SRQSET','LRNR'];
 /* SYSSER has functions inside, so only its plain values (prefix, digits, next number...) are kept */
 window.SYSSERX={};const sysToX=()=>{try{SYSSER.forEach(s=>{const o={};Object.keys(s).forEach(k=>{if(typeof s[k]!=='function')o[k]=s[k]});SYSSERX[s.key]=o})}catch(e){}};const sysFromX=()=>{try{SYSSER.forEach(s=>{const o=SYSSERX[s.key];if(o)Object.keys(o).forEach(k=>{if(typeof s[k]!=='function')s[k]=o[k]})})}catch(e){}};sysToX();
 const DATASTORES=['CSACK','SHOLD','DSCORE','AR','REGS','IMPORTS','BIOCOV','ECTC','ASSIGN','RH','LEAVES','ADJ','ADV','FS','INCASG','ENC','ACORR','STATA','BANK','VARS','ATTP','ADVL','INCS','LADJ','STATV','MRATE','KFS','AUD','CT','SURV','POLLS','TASKS','WFI','DEC','MTG','CHAL','RFL','BIL','CLF','EL','SVL','EVP','CCO','STKA','SUPT','AIS','AREQ','KYC','FBT','FBF','CFB','CMP','PAY','PAYB','INCREG','OTL','SHORT','LOCR','INDP','ASG','TODO','DAILYT','WARNLOG','HOLD','HOLDREL','KBA','BIOP','BIOIMP','SLC','SLASG','SLP','SLT','SLCERT','SLLOG','CREQ','XADV','XREP','XPAY','XRES','XIT','CHE','AND','NTC','POLL','DOCS','LETTERS','LTR','RECOG','UREQ','WISH','XTRIP','RC','KRULES','SSTR','TGR','AST','AUDIT','TDSD','ATTARR','SALREV','IBL','GVP','BDG','JD','JDACK','SALEHM','SETUPCK','SRQ','WOD','WOH'];
@@ -147,6 +147,8 @@ async function loadStores(){
   /* every stored id counts (a task or request made after a reload used to get the id of an older one); only the audit trail has its own numbers */
   let mx=0;rows.forEach(r=>{if(r.store==='AUDIT')return;const id=r.data&&+r.data.id;if(id&&id<1e15&&id>mx)mx=id});
   try{if(mx>=seq)seq=mx+1}catch(e){}
+  /* a person may not be able to read every record: the server tells the highest id and task number of the whole company */
+  try{const r=await sb.rpc('next_floor');if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0}}catch(e){console.warn('numbers',e)}
 }
 const mgr0=()=>!!(LIVE.profile&&LIVE.profile.role==='manager');
 /* a person who is not HR cannot write the letter stores: only the acknowledgement of the own letter goes up, through the server function */
@@ -168,6 +170,13 @@ async function syncMyLetters(){
     /* the server keeps the number free of repeats: take its id and number */
     if(r.data){x.id=+r.data.id;x.no=r.data.no}snap['id:'+x.id]=JSON.stringify(x)}
 }
+/* course rights: what a person who is not HR sends for assignments and for the answers he checked (the server checks each again) */
+function lrSend(n,key,x,me){let R={};try{R=LRNR}catch(e){}const has=k=>(R[k]||[]).includes(me)||(()=>{try{return apSp('training',k==='assign'?'cassign':'ccheck')}catch(e){return false}})();if(!x||typeof x!=='object')return false;
+  if(n==='SLASG')return has('assign')&&+x.by===me;
+  if(!has('check'))return false;const did=(emp,course)=>SLT.some(a=>+a.checkedBy===me&&+a.emp===+emp&&(course==null||+a.course===+course));
+  if(n==='SLT')return +x.checkedBy===me;
+  if(n==='SLP'){const p=String(key).slice(2).split('|');return did(p[0],p[1])}
+  if(n==='SLCERT')return did(x.emp,x.course);return false}
 /* training: a trainer who is not HR saves the work of the own training; the server checks every record again */
 const TR_STORES=['SRC.tsess','SRC.tatt','SRC.trev','SRC.ttest','SRC.ojt','SRC.trtpl','QB'];
 function trMine(n,x,me){if(!x||typeof x!=='object')return false;const own=s=>!!s&&(+s.tid===me||+s.cby===me);
@@ -187,8 +196,8 @@ async function syncStores(){
   /* a reporting manager also saves the shift and weekly off of the own team */
   const mgr=LIVE.profile.role==='manager';
   /* a session goes up before its attendance and review: the server looks at the session */
-  const order=[...CONFIG,...DATASTORES];if(!hr)order.sort((a,b)=>(b==='SRC.tsess')-(a==='SRC.tsess'));
-  for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n)))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
+  const order=[...CONFIG,...DATASTORES];if(!hr){const first=n=>n==='SRC.tsess'?2:n==='SLT'?1:0;order.sort((a,b)=>first(b)-first(a))}
+  for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH'].includes(n))&&!(apSyncGate(n)&&apAny()))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
     let up=[];for(const k of Object.keys(items)){const raw=JSON.stringify(items[k]);if(raw===undefined||snap[k]===raw)continue;let d=items[k];
       if(raw.includes('"data:')||raw.includes('token=')){const bk=n+'|'+k, mark=raw.length;LIVE.badFile=LIVE.badFile||{};if(LIVE.badFile[bk]===mark)continue;
         try{d=await toStored(items[k],n)}catch(e){LIVE.badFile[bk]=mark;console.warn('file upload',n,k,e);try{toast(L('A file could not be uploaded, so that record is NOT saved: ','एक फ़ाइल अपलोड नहीं हुई, इसलिए वह रिकॉर्ड सेव नहीं हुआ: ')+((e&&e.message)||e))}catch(x){}continue}
@@ -198,7 +207,7 @@ async function syncStores(){
     if(hr){for(let i=0;i<up.length;i+=200){const r=await sb.from('app_store').upsert(up.slice(i,i+200));if(r.error)throw r.error}}
     else{/* not HR: only own requests and the team's approvals go to the server, one by one; the server checks each */
       const me=LIVE.rev.emps[LIVE.profile.employee_id], team=new Set(DATA.emps.filter(e=>+e.mgr===me).map(e=>e.id));
-      const mine=up.filter(x=>mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
+      const mine=up.filter(x=>apSyncOk(n,x.data)||(n==='SLASG'?lrSend(n,x.key,x.data,me):['SLT','SLP','SLCERT'].includes(n)&&lrSend(n,x.key,x.data,me)?true:mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key)));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
       for(const x of mine){const r=await sb.from('app_store').upsert(x);if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}}
       up=mine}
     if(gone.length){const r=await sb.from('app_store').delete().eq('store',n).in('key',gone);if(r.error)throw r.error}
