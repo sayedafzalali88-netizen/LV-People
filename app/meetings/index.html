@@ -333,6 +333,9 @@ async function showMeeting(id,keepTab){
     ${m.status==='transcribed'||(m.status!=='new'&&m.transcript&&!running&&!s)?speakerBlock(m):s&&m.transcript?.length&&(!running||stale)?speakerBlock(m,true):''}
     ${s?`<div class="tabs noprint" id="tabs">${[['summary','Summary'],['analysis','Analysis'],['strategy','Strategy'],['plan','Plan'],['follow','Follow-up message'],['transcript','Transcript'],['notes','My notes']].map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div>
       <div class="tabpane" id="pane"></div>`:m.transcript||m.transcript_text?`<h3>Transcript</h3><div id="pane"></div>`:''}
+    ${!running||stale?`<details class="ag noprint"><summary>Background about the client${m.context?'':' · not given'}</summary>
+      <p class="muted small" style="margin:6px 0">Business type, size, what the client wants. It helps the strategy. After a change, tap “Make summary again”.</p>
+      <textarea id="bgTxt" maxlength="5000">${esc(m.context)}</textarea><div class="bar" style="margin-top:8px"><button id="bgSave">Save background</button><span id="bgMsg" class="muted small"></span></div></details>`:''}
     ${!running||stale?`<details class="ag noprint"><summary>Agenda${m.agenda?' · '+m.agenda.split('\n').filter(Boolean).length+' points':' · not given'}</summary>
       <p class="muted small" style="margin:6px 0">One point per line. After a change, tap “Make summary again” to measure the talk against it.</p>
       <textarea id="agTxt" maxlength="3000">${esc(m.agenda)}</textarea><div class="bar" style="margin-top:8px"><button id="agSave">Save agenda</button><span id="agMsg" class="muted small"></span></div></details>`:''}
@@ -405,6 +408,7 @@ function wireMeeting(m){
     try{await saveSpk()}catch(e){alert(e.message);return}if(clip)clip.pause();go(a,'analyse')};
   const rt=$('#bRetryT');if(rt)rt.onclick=()=>go(rt,'transcribe');
   const ra=$('#bRetryA');if(ra)ra.onclick=()=>m.transcript||m.transcript_text?go(ra,'analyse',{only_failed:true}):go(ra,'transcribe');
+  const bg=$('#bgSave');if(bg)bg.onclick=async()=>{const v=$('#bgTxt').value.trim();const r=await sb.from('meetings').update({context:v}).eq('id',m.id);$('#bgMsg').textContent=r.error?r.error.message:'Saved ✓'+(m.summary?' · tap “Make summary again” to use it':'');if(!r.error)m.context=v};
   const ag=$('#agSave');if(ag)ag.onclick=async()=>{const v=$('#agTxt').value.trim();const r=await sb.from('meetings').update({agenda:v}).eq('id',m.id);$('#agMsg').textContent=r.error?r.error.message:'Saved ✓'+(m.summary?' · tap “Make summary again” to use it':'');if(!r.error)m.agenda=v};
   const ab=$('#bAddRec');if(ab)ab.onclick=()=>{const b=$('#addRec');b.classList.toggle('hide');b.scrollIntoView({behavior:'smooth',block:'nearest'})};
   const au=$('#arUp');if(au)au.onclick=async()=>{const f=$('#arFile').files[0],msg=$('#arMsg');
@@ -481,12 +485,17 @@ function transcriptHtml(m){
   }
   return html;
 }
-function notesHtml(m){return `<textarea id="notes" style="min-height:200px" placeholder="Your own notes about this meeting">${esc(m.notes)}</textarea><div class="bar" style="margin-top:8px"><button class="primary" id="bNotes">Save notes</button><span id="nsv" class="muted small"></span></div>`}
+function notesHtml(m){return `<textarea id="notes" style="min-height:200px" placeholder="Your own notes about this meeting">${esc(m.notes)}</textarea>
+  <label style="display:flex;gap:8px;align-items:flex-start;color:var(--ink);margin-top:10px"><input type="checkbox" id="notesUse" style="width:auto;margin-top:3px" ${m.notes_in_summary?'checked':''}><span>Use these notes in the summary<br><span class="muted small">They are given to the summary as your own notes, not as something said in the meeting.</span></span></label>
+  <div class="bar" style="margin-top:8px"><button class="primary" id="bNotes">Save notes</button><span id="nsv" class="muted small"></span></div>`}
 async function drawTab(){
   const m=cur,s=m.summary,pane=$('#pane');if(!pane)return;
   pane.innerHTML=tab==='summary'?summaryHtml(s):tab==='analysis'?analysisHtml(s,m):tab==='strategy'?strategyHtml(s):tab==='plan'?planHtml(s):tab==='follow'?followHtml(s,m):tab==='notes'?notesHtml(m):transcriptHtml(m);
   if(tab==='follow')$('#bFm').onclick=async e=>{await navigator.clipboard.writeText(s.follow_up_message||'');e.target.textContent='Copied ✓'};
-  if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value;const r=await sb.from('meetings').update({notes:v}).eq('id',m.id);$('#nsv').textContent=r.error?r.error.message:'Saved ✓';if(!r.error)m.notes=v};
+  if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value,use=$('#notesUse').checked,changed=v!==m.notes||use!==!!m.notes_in_summary;
+    const r=await sb.from('meetings').update({notes:v,notes_in_summary:use}).eq('id',m.id);
+    $('#nsv').textContent=r.error?r.error.message:'Saved ✓'+(changed&&m.summary&&(use||m.notes_in_summary)?' · tap “Make summary again” to use them':'');
+    if(!r.error){m.notes=v;m.notes_in_summary=use}};
   if(tab==='transcript'){
     const parts=partsOf(m);
     const urlOf=p=>audioUrlFor(m,p);

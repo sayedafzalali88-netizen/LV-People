@@ -42,6 +42,7 @@ type Meeting = {
   id: string; owner: string; client_name: string; title: string; meeting_date: string; out_lang: string; context: string; agenda: string;
   source: string; audio_path: string | null; status: string; updated_at: string; transcript: Segment[] | null;
   transcript_text: string | null; speakers: Record<string, string>; line_speakers: Record<string, string>; jobs: Jobs;
+  notes: string; notes_in_summary: boolean;
   duration_sec: number | null; stt_seconds: number | null; extra_audio: { path: string; offset: number; duration_sec: number; part: number }[];
 };
 
@@ -106,6 +107,7 @@ async function jobUpdate(id: string, part: string, job: Record<string, unknown>,
 
 const info = (m: Meeting): MeetingInfo => ({
   client: m.client_name, title: m.title, date: m.meeting_date, context: m.context || "", agenda: m.agenda || "", speakers: m.speakers || {},
+  notes: m.notes_in_summary ? m.notes || "" : "",          // "My notes" only when the user ticked "Use these notes in the summary"
 });
 // for an audio meeting the speaker turns are used (with the names you gave); for a text meeting the pasted text
 const linesOf = (m: Meeting) => numberedTranscript(m.source === "audio" ? m.transcript : null, m.transcript_text, m.speakers || {}, m.line_speakers || {});
@@ -135,7 +137,7 @@ async function runPart(m: Meeting, part: string, jwt: string) {
     if (kind === "analysis") {
       const { from = 1, to = t.weights.length } = jobOf(jobs, part);
       system = systemPrompt("analysis", lang, { from, to });
-      user = userMessage(info(m), t.text.split("\n").slice(from - 1, to).join("\n"));
+      user = userMessage({ ...info(m), notes: "" }, t.text.split("\n").slice(from - 1, to).join("\n"));   // the analysis tags lines only
     } else if (kind === "plan") {
       const areas = ((jobOf(jobs, "strategy").result?.focus_areas || []) as Record<string, unknown>[]).map((a) => ({
         name: a.name, priority: a.priority, objective: a.objective,
