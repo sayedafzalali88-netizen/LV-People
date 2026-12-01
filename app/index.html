@@ -3450,10 +3450,14 @@ const SYSSER_LOCKED=[['WFI','Workflow run','वर्कफ़्लो रन']
 const sysFY=()=>{try{return FYS}catch(e){return ''}};
 const sysFmt=(s,n)=>s.format.replace('{PREFIX}',s.prefix).replace('{FY}',sysFY()).replace('{SEQ}',String(n).padStart(s.digits,'0'));
 function sysPeek(s){let fb=1;try{fb=s.cnt()}catch(e){}return s.next!=null?s.next:Math.max(s.start,fb)}
+/* NO_FLOOR: the highest number already used for each prefix. The server tells it, because the counter of the series is not saved from the screen of an employee */
+var NO_FLOOR={};
 function sysNo(key,fb){const s=SYSSER.find(x=>x.key===key);if(!s)return key+'-'+pad4(fb||1);
  if(s.next==null)s.next=Math.max(s.start,fb||1);
  const fy=sysFY();if(s.reset==='Yearly'&&s.fy&&fy&&s.fy!==fy)s.next=s.start;s.fy=fy;
- return sysFmt(s,s.next++)}
+ let out=sysFmt(s,s.next++), m=/^(.*?)(\d+)$/.exec(String(out));
+ if(m){if(+m[2]<=(+NO_FLOOR[m[1]]||0)){s.next=+NO_FLOOR[m[1]]+1;out=sysFmt(s,s.next++);m=/^(.*?)(\d+)$/.exec(String(out))}NO_FLOOR[m[1]]=Math.max(+NO_FLOOR[m[1]]||0,+m[2])}
+ return out}
 
 const candById=id=>RC.cand.find(c=>c.id===id)||{}, vacById=id=>RC.vac.find(v=>v.id===id)||{};
 const vacName=v=>v&&v.no?`${v.no} · ${nm('desigs',v.desig)} · ${nm('branches',v.branch)}`:'—';
@@ -5966,7 +5970,7 @@ function wfResolve(s,subj,inst){
   return roleHolders(s.role,subj).slice(0,s.multi==='all'?9:1)}
 function wfStart(o){
   const w=WFD.find(x=>x.id===o.wf&&x.st==='Active')||(o.steps?{id:o.wf||'ADHOC',name:o.wfName||'Chosen approvers',steps:o.steps}:null);if(!w)return null;
-  const inst={id:++seq,no:'WFI-'+pad4(WFI.length+1),wf:w.id,wfName:w.name,type:o.type,subject:o.subject,title:o.title,payload:o.payload,action:o.action,by:o.by,at:TODAY_S,step:-1,status:'Running',opener:o.opener||null,
+  const inst={id:++seq,no:'WFI-'+pad4(WFI.reduce((m,x)=>Math.max(m,+((/(\d+)$/.exec(x.no||'')||[])[1]||0)),+NO_FLOOR['WFI-']||0)+1),wf:w.id,wfName:w.name,type:o.type,subject:o.subject,title:o.title,payload:o.payload,action:o.action,by:o.by,at:TODAY_S,step:-1,status:'Running',opener:o.opener||null,
    steps:(o.steps||w.steps).map(s=>({kind:s.k,role:s.role,multi:s.multi,emps:s.emps||null,emp:s.emp||0,holders:[],decision:'',by:0,at:'',comment:'',task:0,fallback:false})),log:[{at:TODAY_S,by:nm_(o.by),act:'Started'}]};
   WFI.push(inst);audit('Workflow','Started',inst.no,`${w.id} ${o.title}`);wfNext(inst);return inst}
 function wfNext(inst){
@@ -16348,6 +16352,22 @@ function apAllowed(p){try{if(AP.off||canBase()||!SRC.aprof.length||!me())return 
   const btns=[...document.querySelectorAll('#main .tabs button')];let move=false;btns.forEach(b=>{if(set.has(val(b))){if(b.classList.contains('on'))move=true;b.style.display='none'}});
   if(move){const next=btns.find(b=>val(b)&&!set.has(val(b))&&b.style.display!=='none');if(next)next.click();else{const m=document.getElementById('main'), bar=btns[0]&&btns[0].closest('.tabs');if(bar){while(bar.nextSibling)bar.nextSibling.remove()}}}}}catch(e){console.warn('profile sections',e)}return r}}
 /*APSEC-END*/
+/*CATCHUP-START*/
+/* ---------- what an approver who is not HR cannot save is finished on the screen of Admin or HR. It starts only from a finished approval (the server lets only the real approvers finish one) or a saved request ---------- */
+function hrCatchUp(){if(!ltAll())return;try{
+  ENC.filter(r=>r.status==='Pending Approval'&&r.wfi).forEach(r=>{const i=WFI.find(x=>x.id===r.wfi);
+    if(!i||i.action!=='enc'||!i.payload||i.payload.enc!==r.id||+i.subject!==+r.emp)return;
+    if(i.status==='Rejected')return WF_ACTIONS.enc.rejected(i);
+    if(i.status!=='Approved'||r.check)return;
+    /* the amount came from the screen of the employee: it is worked out again before any money moves */
+    const room=encRoom(r.emp,r.type), want=room?r0(r.days*room.perDay):null;
+    if(want===null||Math.abs(want-r.amount)>1){r.check=want===null?'room':want;r.hist.push({at:TODAY_S,by:'System',act:'Not applied: please check the amount'});audit('Leave encashment','Amount to be checked',r.no,`${r.amount} / ${want===null?'-':want}`);notify([hrId()],`${L('Check the leave encashment amount before it is paid','भुगतान से पहले छुट्टी नक़दीकरण की रकम जाँचें')}: ${r.no}`,{page:'leave',tab:'encash'},'ENC|chk'+r.id);return}
+    WF_ACTIONS.enc.approved(i)});
+  XRES.filter(r=>r.status==='Approved'&&r.lwd).forEach(r=>{const e=empById(r.emp);if(e&&e.status==='Working'&&!e.lwd){e.lwd=r.lwd;audit('Resignation','Last working day set on the employee record',`${e.code} ${e.name}`,r.lwd)}});
+  XIT.filter(x=>x.status==='Done').forEach(x=>{const e=empById(x.emp);if(!e)return;if(x.rehire&&!e.rehire)e.rehire=x.rehire;if(x.reason&&!e.exitReason)e.exitReason=x.reason});
+}catch(e){console.warn('catch up',e)}}
+{const _rc=render;render=function(){hrCatchUp();return _rc.apply(this,arguments)}}
+/*CATCHUP-END*/
 /* ---------- speed: while one screen is being drawn, the Inbox and the punch exceptions are worked out once and reused ---------- */
 /*SPEED-START*/
 {let depth=0;const MEMO=new Map();

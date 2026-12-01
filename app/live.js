@@ -111,7 +111,7 @@ const CONFIG=['DAYK','DAYW','CF','ORGCODE','SHIFTS','HBANK','HCAL','ATPOL','AUTO
 window.SYSSERX={};const sysToX=()=>{try{SYSSER.forEach(s=>{const o={};Object.keys(s).forEach(k=>{if(typeof s[k]!=='function')o[k]=s[k]});SYSSERX[s.key]=o})}catch(e){}};const sysFromX=()=>{try{SYSSER.forEach(s=>{const o=SYSSERX[s.key];if(o)Object.keys(o).forEach(k=>{if(typeof s[k]!=='function')s[k]=o[k]})})}catch(e){}};sysToX();
 const DATASTORES=['CSACK','SHOLD','DSCORE','AR','REGS','IMPORTS','BIOCOV','ECTC','ASSIGN','RH','LEAVES','ADJ','ADV','FS','INCASG','ENC','ACORR','STATA','BANK','VARS','ATTP','ADVL','INCS','LADJ','STATV','MRATE','KFS','AUD','CT','SURV','POLLS','TASKS','WFI','DEC','MTG','CHAL','RFL','BIL','CLF','EL','SVL','EVP','CCO','STKA','SUPT','AIS','AREQ','KYC','FBT','FBF','CFB','CMP','PAY','PAYB','INCREG','OTL','SHORT','LOCR','INDP','ASG','TODO','DAILYT','WARNLOG','HOLD','HOLDREL','KBA','BIOP','BIOIMP','SLC','SLASG','SLP','SLT','SLCERT','SLLOG','CREQ','XADV','XREP','XPAY','XRES','XIT','CHE','AND','NTC','POLL','DOCS','LETTERS','LTR','RECOG','UREQ','WISH','XTRIP','RC','KRULES','SSTR','TGR','AST','AUDIT','TDSD','ATTARR','SALREV','IBL','GVP','BDG','JD','JDACK','SALEHM','SETUPCK','SRQ','WOD','WOH'];
 try{Object.keys(SRC).filter(k=>Array.isArray(SRC[k])).forEach(k=>DATASTORES.push('SRC.'+k))}catch(e){}
-const EMPSTORES=['CSACK','SHOLD','DSCORE','LEAVES','AR','REGS','RH','ADV','MRATE','AUD','CT','KYC','SURV','TASKS','WFI','DEC','MTG','CHAL','RFL','BIL','CLF','EL','SVL','EVP','CCO','STKA','SUPT','AIS','AREQ','FBT','CFB','ASG','TODO','DAILYT','SLP','SLASG','SLLOG','SLT','SLCERT','CREQ','XADV','XREP','XRES','XTRIP','UREQ','WISH','CHE','POLL','RECOG','SRC.content','SRC.campaign','SRC.post','SRC.creview','SRC.ttest','SRC.audience','AUDIT','TDSD','IBL','GVP','JDACK','SRQ'];
+const EMPSTORES=['CSACK','SHOLD','DSCORE','LEAVES','AR','REGS','RH','ADV','MRATE','AUD','CT','KYC','SURV','TASKS','WFI','DEC','MTG','CHAL','RFL','BIL','CLF','EL','SVL','EVP','CCO','STKA','SUPT','AIS','AREQ','FBT','CFB','ASG','TODO','DAILYT','SLP','SLASG','SLLOG','SLT','SLCERT','CREQ','XADV','XREP','XRES','XTRIP','ENC','XIT','XPAY','UREQ','WISH','CHE','POLL','RECOG','SRC.content','SRC.campaign','SRC.post','SRC.creview','SRC.ttest','SRC.audience','AUDIT','TDSD','IBL','GVP','JDACK','SRQ'];
 const involved=(x,me,team,store,key)=>{/* course progress: the employee is only in the key */if(store==='SLP')return String(key).startsWith('k:'+me+'|');if(store==='MRATE'||store==='CT')return team.has(+String(key).slice(2).split('|')[0]);if(store==='KYC')return +String(key).slice(2).split('|')[0]===me;if(!x||typeof x!=='object')return false;
   if(['emp','by','mgr','owner','assignee','auditor','chair','reviewer','creator','poster'].some(f=>+x[f]===me))return true;if(['to','att','invited','emps','done'].some(f=>Array.isArray(x[f])&&x[f].includes(me)))return true;
   if(Array.isArray(x.steps)&&x.steps.some(s=>Array.isArray(s.holders)&&s.holders.includes(me)))return true;return team.has(+x.emp)};
@@ -150,7 +150,7 @@ async function loadStores(){
   /* a person may not be able to read every record: the server tells the highest id and task number of the whole company */
   /* who is Admin and HR here, by their real logins; the sample company keeps its sample people */
   try{const r=await sb.rpc('org_people');if(!r.error&&r.data&&(r.data.admins||[]).length&&!(LIVE.client&&LIVE.client.code==='demo')){ORG_PEOPLE={admins:r.data.admins.map(Number),hrs:(r.data.hrs||[]).map(Number)};applyPeople()}else ORG_PEOPLE=null}catch(e){console.warn('people',e)}
-  try{const r=await sb.rpc('next_floor');if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0}}catch(e){console.warn('numbers',e)}
+  try{const r=await sb.rpc('next_floor');if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0;NO_FLOOR={...(r.data.heads||{})}}}catch(e){console.warn('numbers',e)}
 }
 const mgr0=()=>!!(LIVE.profile&&LIVE.profile.role==='manager');
 /* a person who is not HR cannot write the letter stores: only the acknowledgement of the own letter goes up, through the server function */
@@ -172,6 +172,11 @@ async function syncMyLetters(){
     /* the server keeps the number free of repeats: take its id and number */
     if(r.data){x.id=+r.data.id;x.no=r.data.no}snap['id:'+x.id]=JSON.stringify(x)}
 }
+/* encashment, exit interview and payment records from a person who is not HR (the server checks each again) */
+function reqSend(n,x,me,snap){const d=x.data;if(!d)return false;
+  if(n==='ENC')return +d.emp===me&&['Pending Approval','Cancelled'].includes(d.status);
+  if(n==='XPAY')return +d.by===me&&!snap[x.key];
+  const old=snap[x.key]?JSON.parse(snap[x.key]):null;if(!old||+d.emp===me)return false;return Object.keys(d.parts||{}).some(k=>d.parts[k].st==='Done'&&+d.parts[k].by===me&&((old.parts||{})[k]||{}).st==='Pending')}
 /* course rights: what a person who is not HR sends for assignments and for the answers he checked (the server checks each again) */
 function lrSend(n,key,x,me){let R={};try{R=LRNR}catch(e){}const has=k=>(R[k]||[]).includes(me)||(()=>{try{return apSp('training',k==='assign'?'cassign':'ccheck')}catch(e){return false}})();if(!x||typeof x!=='object')return false;
   if(n==='SLASG')return has('assign')&&+x.by===me;
@@ -209,7 +214,7 @@ async function syncStores(){
     if(hr){for(let i=0;i<up.length;i+=200){const r=await sb.from('app_store').upsert(up.slice(i,i+200));if(r.error)throw r.error}}
     else{/* not HR: only own requests and the team's approvals go to the server, one by one; the server checks each */
       const me=LIVE.rev.emps[LIVE.profile.employee_id], team=new Set(DATA.emps.filter(e=>+e.mgr===me).map(e=>e.id));
-      const mine=up.filter(x=>apSyncOk(n,x.data)||(n==='SLASG'?lrSend(n,x.key,x.data,me):['SLT','SLP','SLCERT'].includes(n)&&lrSend(n,x.key,x.data,me)?true:mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key)));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
+      const mine=up.filter(x=>apSyncOk(n,x.data)||(['ENC','XIT','XPAY'].includes(n)?reqSend(n,x,me,snap):n==='SLASG'?lrSend(n,x.key,x.data,me):['SLT','SLP','SLCERT'].includes(n)&&lrSend(n,x.key,x.data,me)?true:mgr&&['ASSIGN','WOD','WOH'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key)));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
       for(const x of mine){const r=await sb.from('app_store').upsert(x);if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}}
       up=mine}
     if(gone.length){const r=await sb.from('app_store').delete().eq('store',n).in('key',gone);if(r.error)throw r.error}
