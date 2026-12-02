@@ -34,6 +34,53 @@ try{const _sf=saveForm;saveForm=function(form){const isNew=!form.dataset.id, t=c
   if(isNew&&DATA.emps.length>before){const e=DATA.emps[DATA.emps.length-1];if(mode()==='both'){SALM.emp[e.id]=t==='ctc'?'ctc':'level';audit('Salary method','Salary type',e.name,t==='ctc'?'Pay Group':'Level grid')}
     if(t==='ctc'&&salMethod(e)==='ctc'){state.saltype='';setTimeout(()=>{try{ctcModal(e.id)}catch(x){}},300)}}}}catch(e){console.warn('saveForm hook',e)}
 
+
+/* ---------- the offer letter (Recruitment): the same picker ---------- */
+function offerPay(cid,_orig){const c=candById(cid), v=vacById(c.vac);
+  const gs=pgActive().filter(g=>g.comps.filter(x=>x.how==='bal').length===1&&g.comps.some(x=>x.pf&&x.kind!=='kpi'));
+  if(!gs.length)return toast(L('Make a Pay Group first (Core Setting > Payroll Setup > Pay Groups)','पहले पे ग्रुप बनाएँ (Core Setting > Payroll Setup > Pay Groups)'));
+  const stN=((DATA.branches.find(b=>b.id==v.branch)||{}).state)||'';
+  openModal(`<h3>${L('Make offer','ऑफ़र दें')} · ${esc(c.name)}</h3><p style="color:var(--muted);font-size:13px">${esc(vacName(v))}</p>
+   <div class="fgrid"><div><label>${L('Pay group','पे ग्रुप')} *</label><select class="inp" name="grp">${gs.map(g=>`<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select></div><div><label>${L('Monthly CTC (₹)','मासिक CTC (₹)')} *</label><input class="inp" type="number" min="1" name="ctc"></div></div>
+   <div id="pgOut" style="margin-top:8px"></div><label>${L('Joining date','जॉइनिंग की तारीख़')}</label><input class="inp" type="date" name="jd" value="${addD(TODAY_S,7)}">
+   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
+  (f,close,bg)=>{const er=m=>bg.querySelector('#me').textContent=m, g=pgActive().find(x=>x.id===+f.grp.value), ctc=Math.round(+f.ctc.value||0);
+   if(!g||!(ctc>0))return er(L('Choose the pay group and enter the monthly CTC','पे ग्रुप चुनें और मासिक CTC भरें'));if(!f.jd.value||f.jd.value<TODAY_S)return er(L('Joining date cannot be in the past','जॉइनिंग की तारीख़ बीती नहीं हो सकती'));
+   const r=pgSolve(g,ctc,curMk(),null,stN);if(r.bad)return er(r.bad);
+   RC.offer.push({id:++seq,no:offerNo(),cand:cid,ctc:ctc*12,mctc:ctc,grp:g.id,gname:g.name,type:'ctc',lvl:v.lvl||1,joinDate:f.jd.value,st:'Offered',date:TODAY_S,validTill:addD(TODAY_S,SLA.offerValid),signer:me()});
+   cdMove(c,'Offered',inr(ctc*12));close();toast(L('Offer made','ऑफ़र दिया गया'));render();cdModal(cid)});
+  const bg=document.querySelector('.modal-bg'), F=bg.querySelector('form'), show=()=>{const g=pgActive().find(x=>x.id===+F.grp.value), ctc=Math.round(+F.ctc.value||0), box=bg.querySelector('#pgOut');if(!g||!(ctc>0)){box.innerHTML='';return}box.innerHTML=pgTable(pgSolve(g,ctc,curMk(),null,stN),ctc,g)};
+  F.grp.onchange=F.ctc.oninput=show;show()}
+try{const _rom=rcOfferModal;rcOfferModal=function(cid){const m=mode();if(m==='level')return _rom(cid);if(m==='ctc')return offerPay(cid,_rom);
+  openModal(`<h3>${L('Salary type','सैलरी का प्रकार')}</h3><p style="color:var(--muted);font-size:13px">${L('How is the salary of this person decided?','इस व्यक्ति की सैलरी कैसे तय होती है?')}</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn btn-p" data-offt="level">${L('Level grid','लेवल ग्रिड')}</button><button type="button" class="btn btn-p" data-offt="ctc">${L('Pay Group (CTC)','पे ग्रुप (CTC)')}</button></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button></div>`,()=>{});
+  const bg=document.querySelector('.modal-bg');bg.querySelectorAll('[data-offt]').forEach(b=>b.onclick=()=>{bg.remove();b.dataset.offt==='ctc'?offerPay(cid,_rom):_rom(cid)})}}catch(e){console.warn('offer hook',e)}
+/* when the candidate joins on a pay group offer, the salary dialog opens with the group and the CTC of the offer */
+try{const _cm=cdMove;cdMove=function(c,stage,note){const r=_cm.apply(this,arguments);
+  if(stage==='Joined'&&c&&c.empId){const off=RC.offer.find(o=>o.cand===c.id&&o.st==='Accepted'&&o.type==='ctc'), e=empById(c.empId);
+    if(off&&e&&e.id){e.sal={type:'ctc',grp:off.grp,ctc:off.mctc,from:'offer'};if(mode()==='both')SALM.emp[e.id]='ctc';setTimeout(()=>{try{ctcModal(e.id)}catch(x){}},500)}}
+  return r}}catch(e){console.warn('join hook',e)}
+
+/* ---------- bulk upload of employees: three more columns at the end: Salary Type, Pay Group, Monthly CTC ---------- */
+try{const _pb=ckBulkParse;ckBulkParse=function(text,m){
+  const lines=String(text||'').replace(/\r/g,'').split('\n').filter(x=>x.trim());if(!lines.length||m==='upd'||mode()==='level')return _pb(text,m);
+  const sep=lines[0].includes('\t')?'\t':',', hdr=lines[0].split(sep).map(x=>x.trim().toLowerCase());
+  const ix={type:hdr.indexOf('salary type'),grp:hdr.indexOf('pay group'),ctc:hdr.indexOf('monthly ctc')}, cuts=Object.values(ix).filter(i=>i>=0);
+  if(!cuts.length)return _pb(text,m);
+  const cut=Math.min(...cuts), extra={};
+  const trimmed=lines.map(l=>l.split(sep).slice(0,cut).join(sep)).join('\n');
+  lines.slice(1).forEach((l,i)=>{const c=l.split(sep).map(x=>x.trim());extra[i+2]={type:ix.type>=0?c[ix.type]:'',grp:ix.grp>=0?c[ix.grp]:'',ctc:ix.ctc>=0?c[ix.ctc]:''}});
+  const res=_pb(trimmed,m);if(res.fatal)return res;
+  res.ok=res.ok.filter(o=>{const x=extra[o.row]||{}, ty=mode()==='ctc'?'ctc':(/pay|ctc/i.test(x.type||'')?'ctc':'level');
+    if(ty!=='ctc'){if(mode()==='both'&&!/^(level|grid|level grid)?$/i.test(x.type||''))return !!res.bad.push({row:o.row,msg:L('Salary Type must be Level or Pay Group','Salary Type Level या Pay Group हो')});return true}
+    const g=pgActive().find(z=>z.name.toLowerCase()===String(x.grp||'').trim().toLowerCase()), ctc=Math.round(+String(x.ctc||'').replace(/,/g,'')||0);
+    if(!g){res.bad.push({row:o.row,msg:L('Pay group not found: ','पे ग्रुप नहीं मिला: ')+(x.grp||'—')});return false}
+    if(!(ctc>0)){res.bad.push({row:o.row,msg:L('Monthly CTC is needed','मासिक CTC चाहिए')});return false}
+    o.sal={type:'ctc',grp:g.id,ctc,from:'bulk'};return true});
+  res.bad.sort((a,b)=>a.row-b.row);return res}}catch(e){console.warn('bulk parse hook',e)}
+try{const _tp=ckTplRows;ckTplRows=function(){const r=_tp();if(mode()==='level')return r;const g=pgActive()[0];return r.map((row,i)=>i===0?[...row,'Salary Type','Pay Group','Monthly CTC']:[...row,mode()==='ctc'?'':'Pay Group',g?g.name:'',g?'25000':''])}}catch(e){}
+/* a person made by the bulk upload on the Pay Group way: remember the type; the Inbox task then opens the salary dialog with the group and the CTC */
+try{const _r2=render;render=function(){try{DATA.emps.forEach(e=>{if(e.sal&&e.sal.type==='ctc'&&!e.salSeen){e.salSeen=1;if(mode()==='both')SALM.emp[e.id]='ctc'}})}catch(x){}return _r2.apply(this,arguments)}}catch(e){}
+
 /* ---------- the Salary card on the employee's Job tab ---------- */
 function salCard(e){const own=e.id===MYEMP[state.role];if(!(canManage()||own||apSens('salary')))return '';
   const m=salMethod(e), mk=curMk(), r=ctcRec(e,mk), A=ECTC[e.id], pend=ctcPend(e.id);

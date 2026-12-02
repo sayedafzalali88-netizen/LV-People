@@ -9869,7 +9869,7 @@ function ckMasterRows(){const rows=[['Type','Code','Name','Under']], PK={depts:'
 /* a task for HR, one for each employee: choose the career level, or give the salary (pay group and CTC); and one for each designation and level whose salary grid is not filled */
 INBOX_SRC.push((id,out)=>{if(!canManage())return;const g={};
  DATA.emps.filter(e=>e.active&&e.desig).forEach(e=>{const m=typeof salMethod==='function'?salMethod(e):'level';
-  if(m==='ctc'){const A=typeof ECTC==='object'&&ECTC[e.id];if(A&&((A.v&&A.v.length)||A.pend))return;ibAdd(out,{kind:'salstr',title:`${L('Give the salary of','सैलरी दें')}: ${e.name} (${e.code})`,subject:e.id,page:'payroll',tab:'struct@'+e.id});return}
+  if(m==='ctc'){const A=typeof ECTC==='object'&&ECTC[e.id];if(A&&((A.v&&A.v.length)||A.pend))return;ibAdd(out,{kind:'salstr',title:`${L('Give the salary of','सैलरी दें')}: ${e.name} (${e.code})${e.sal&&e.sal.type==='ctc'?' · '+L('pay group and CTC are ready','पे ग्रुप और CTC तैयार हैं'):''}`,subject:e.id,page:'payroll',tab:'struct@'+e.id});return}
   if(!e.level){ibAdd(out,{kind:'salstr',title:`${L('Choose the career level of','करियर लेवल चुनें')}: ${e.name} (${e.code})`,subject:e.id,page:'employees',tab:'edit@'+e.id});return}
   if(!splitFor(+e.desig,+e.level,0)){const k=e.desig+'|'+e.level;(g[k]=g[k]||[]).push(e)}});
  Object.keys(g).forEach(k=>{const a=g[k], e=a[0];ibAdd(out,{kind:'salstr',title:`${L('Fill the salary grid','सैलरी ग्रिड भरें')}: ${nm('desigs',e.desig)} · ${nm('levels',e.level)} · ${a.length} ${L(a.length>1?'employees':'employee','कर्मचारी')}`,subject:e.id,page:'settings',tab:'sstrset'})})});

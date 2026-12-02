@@ -138,23 +138,24 @@ function pgAssignModal(id,_orig){const e=empById(id);if(!e||!can('payroll','E'))
   const gs=active().filter(g=>g.comps.filter(c=>c.how==='bal').length===1&&g.comps.some(c=>c.pf&&c.kind!=='kpi'));
   if(!gs.length)return _orig(id);
   const months=[];{let d=new Date(+curMk().slice(0,4),+curMk().slice(5)-1,1);for(let i=0;i<4;i++){const m=d.getFullYear()+'-'+pad(d.getMonth()+1);if(!PAYRUN[m]||PAYRUN[m]==='draft')months.push(m);d.setMonth(d.getMonth()+1)}}
-  const old=lastRec(id), yn=v=>v?L('Yes','हाँ'):L('No','नहीं');
+  const old=lastRec(id), plan=e.sal&&e.sal.type==='ctc'?e.sal:null, yn=v=>v?L('Yes','हाँ'):L('No','नहीं');
   openModal(`<h3>${L('Salary by CTC','CTC से सैलरी')} · ${esc(e.name)} <small style="color:var(--muted)">${esc(e.code)}</small></h3>
    <div class="card" style="margin-bottom:10px;font-size:13px">${L('Statutory assignment','स्टेट्यूटरी असाइनमेंट')}: PF ${yn(sa.pf)} · ESIC ${yn(sa.esic)} · PT ${yn(sa.pt)} · LWF ${yn(sa.lwf)}</div>
-   <div class="fgrid"><div><label>${L('Pay group','पे ग्रुप')} *</label><select class="inp" name="grp">${gs.map(g=>`<option value="${g.id}" ${old&&old.grp===g.id?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div><div><label>${L('Monthly CTC (₹)','मासिक CTC (₹)')} *</label><input class="inp" type="number" min="1" name="ctc" value="${old?old.ctc:''}"></div></div>
-   <div id="pgOut" style="margin-top:8px"></div>
+   <div class="fgrid"><div><label>${L('Pay group','पे ग्रुप')} *</label><select class="inp" name="grp">${gs.map(g=>`<option value="${g.id}" ${(old&&old.grp===g.id)||(!old&&plan&&plan.grp===g.id)?'selected':''}>${esc(g.name)}</option>`).join('')}</select></div><div><label>${L('Monthly CTC (₹)','मासिक CTC (₹)')} *</label><input class="inp" type="number" min="1" name="ctc" value="${old?old.ctc:(plan?plan.ctc:'')}"></div></div>${plan&&!old?`<p class="pill p-teal" style="white-space:normal">${plan.from==='offer'?L('From the offer letter','ऑफ़र लेटर से'):L('From the bulk upload','बल्क अपलोड से')}</p>`:''}
+   <div id="pgOut" style="margin-top:8px"></div><p style="font-size:12px;color:var(--muted);margin:6px 0 0">${L('Inside the usual CTC range of the group the salary is given at once. A CTC outside the range (or a group with no range) goes for approval.','ग्रुप के सामान्य CTC दायरे के अंदर सैलरी तुरंत दी जाती है। दायरे से बाहर का CTC (या बिना दायरे वाला ग्रुप) मंज़ूरी के लिए जाता है।')}</p>
    <div class="fgrid" style="margin-top:8px"><div><label>${L('Effective from payroll month','किस पेरोल महीने से')}</label><select class="inp" name="from">${months.map(m=>`<option value="${m}">${mkP(m)}</option>`).join('')}</select></div><div><label>${L('Reason','कारण')} *</label><input class="inp" name="reason"></div></div>
-   <div id="me" role="alert" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Send for approval','अप्रूवल के लिए भेजें')}</button></div>`,
+   <div id="me" role="alert" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Give salary','सैलरी दें')}</button></div>`,
   (f,close,bg)=>{const er=m=>bg.querySelector('#me').textContent=m, g=grpById(+f.grp.value), ctc=num(f.ctc.value), from=f.from.value, why=f.reason.value.trim();
    if(!g||!(ctc>0))return er(L('Choose the group and enter the monthly CTC','ग्रुप चुनें और मासिक CTC भरें'));if(!why)return er(L('Reason is required','कारण ज़रूरी है'));if(!from)return er(L('No payroll month is open','कोई पेरोल महीना खुला नहीं'));
    if(PAYRUN[from]&&PAYRUN[from]!=='draft')return er(L('Payroll of that month is already run','उस महीने का पेरोल चल चुका है'));
    const r=pgSolve(g,ctc,from,e);if(r.bad)return er(r.bad);
    const mw=typeof minwFor==='function'?minwFor(e,from):null;
    const rec={from,ctc,basic:r.pf,hra:0,special:r.gross-r.pf,grp:g.id,gname:g.name,comps:r.comps,var:r.kpi,deds:r.deds,reason:why,by:USERS[state.role].name};
-   const rn=rangeNote(g,ctc);
+   const rn=rangeNote(g,ctc), within=(+g.min||+g.max)&&!rn;
+   if(within){/* inside the usual range of the group: no approval, the salary counts from the chosen month */const A=ECTC[id]=ECTC[id]||{v:[]};A.pend=null;A.v=A.v.filter(x=>x.from!==from);A.v.push({...rec,at:TODAY_S});A.v.sort((a,b)=>a.from<b.from?-1:1);delete e.sal;audit('Salary by CTC','Given (inside the usual range)',e.name,inr(ctc)+' ('+g.name+') from '+from);close();toast(L('Salary given','सैलरी दी गई'));render();return}
    const i=wfStart({wf:'WF-008',type:'Salary revision',subject:id,title:L('Salary by CTC','CTC से सैलरी')+': '+e.name+' '+inr(ctc)+' ('+g.name+') '+L('a month from','महीना, लागू')+' '+mkP(from)+(rn?' · '+L('outside the usual range','सामान्य दायरे से बाहर'):''),payload:{emp:id,rec},action:'ctc',by:me(),opener:{page:'payroll',tab:'struct'}});
    if(!i)return er(L('The approval workflow WF-008 is not active','अप्रूवल वर्कफ़्लो WF-008 चालू नहीं'));
-   if(i.status==='Running'){ECTC[id]=ECTC[id]||{v:[]};ECTC[id].pend={inst:i.id,rec}}audit('Salary by CTC','Requested',e.name,inr(ctc)+' ('+g.name+') from '+from);close();toast(L('Sent for approval','अप्रूवल के लिए भेजा'));render()});
+   if(i.status==='Running'){ECTC[id]=ECTC[id]||{v:[]};ECTC[id].pend={inst:i.id,rec}}delete e.sal;audit('Salary by CTC','Requested',e.name,inr(ctc)+' ('+g.name+') from '+from);close();toast(L('Sent for approval','अप्रूवल के लिए भेजा'));render()});
   const bg=document.querySelector('.modal-bg'), F=bg.querySelector('form'), show=()=>{const g=grpById(+F.grp.value), ctc=num(F.ctc.value), box=bg.querySelector('#pgOut');
     if(!g||!(ctc>0)){box.innerHTML='';return}const r=pgSolve(g,ctc,F.from.value||curMk(),e);box.innerHTML=pgTable(r,ctc,g)};
   F.grp.onchange=F.ctc.oninput=F.from.onchange=show;show()}
