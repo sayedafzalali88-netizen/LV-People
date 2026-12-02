@@ -4,7 +4,9 @@ const fs = require('fs'), path = require('path');
 const OUT = path.join(__dirname, '..', 'website');
 fs.mkdirSync(OUT, { recursive: true });
 
-const SITE = { name: 'Mirror-HR', base: 'https://mirrorhr.pro', app: 'https://app.mirrorhr.pro', mail: 'support_s@mirrorhr.pro', mobile: '7898046666', wa: '917898046666', owner: 'Welcome Enterprises', place: 'Narayanpur, Chhattisgarh' };
+const SITE = { name: 'Mirror-HR', base: 'https://mirrorhr.pro', app: 'https://app.mirrorhr.pro', mail: 'support_s@mirrorhr.pro', mobile: '7898046666', wa: '917898046666', owner: 'Welcome Enterprises', place: 'Narayanpur, Chhattisgarh',
+  // public (publishable) key: it can only call the one function that adds a lead; it cannot read anything
+  sbUrl: 'https://okhikmjugdytahgnddjm.supabase.co', sbKey: 'sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0' };
 const t = (en, hi) => `<span lang="en">${en}</span><span lang="hi">${hi}</span>`;
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -79,6 +81,7 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);font
 .est label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
 .est input,.est select,.form input,.form select,.form textarea{width:100%;padding:10px 12px;border:1px solid #c9d2ce;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
 .est .res{margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;font-size:16px}
+.form input[type=radio]{width:auto;margin-right:6px}.fm{margin:0;font-size:14px}.fm.good{color:#0F6E56}.fm.bad{color:#a32d2d}.fm:empty{display:none}
 .form{display:grid;gap:12px}.form label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pack h3{display:flex;justify-content:space-between;align-items:center}
@@ -114,14 +117,29 @@ const JS = `
     };
     emp.oninput=upd;pk.onchange=upd;document.getElementById('lang').addEventListener('click',upd);upd();
   }
-  /* contact form: no server; it opens the visitor's mail app, or WhatsApp */
+  /* contact form: saves the lead straight into the Enquiries list of the app (one public function, add only) */
   var f=document.getElementById('cform');
   if(f){
-    var build=function(){var v=function(k){return (f.elements[k].value||'').trim()};
-      return {subject:'Mirror-HR demo request: '+(v('company')||v('name')),body:'Name: '+v('name')+'\\nCompany: '+v('company')+'\\nMobile: '+v('mobile')+'\\nEmployees: '+v('emp')+'\\nInterested in: '+v('pack')+'\\n\\n'+v('msg')}};
-    var ok=function(){if(!f.checkValidity()){f.reportValidity();return null}return build()};
-    f.addEventListener('submit',function(e){e.preventDefault();var d=ok();if(d)location.href='mailto:${SITE.mail}?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body)});
-    document.getElementById('wa').onclick=function(){var d=ok();if(d)window.open('https://wa.me/${SITE.wa}?text='+encodeURIComponent(d.subject+'\\n'+d.body),'_blank','noopener')};
+    var v=function(k){return (f.elements[k].value||'').trim()};
+    var q=new URLSearchParams(location.search).get('kind');
+    if(q==='trial'||q==='demo'||q==='contact'){var rd=f.querySelector('input[name=kind][value='+q+']');if(rd)rd.checked=true}
+    var msgEl=document.getElementById('fmsg'),sb=document.getElementById('send');
+    var say=function(en,hi,bad){msgEl.className=bad?'fm bad':'fm good';msgEl.innerHTML='<span lang="en">'+en+'</span><span lang="hi">'+hi+'</span>'};
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!f.checkValidity()){f.reportValidity();return}
+      sb.disabled=true;
+      var kind=(f.querySelector('input[name=kind]:checked')||{}).value||'demo';
+      var p={kind:kind,legal:v('company'),person:v('name'),mobile:v('mobile'),email:v('email'),employees:v('emp'),interest:v('pack'),message:v('msg')};
+      fetch('${SITE.sbUrl}/rest/v1/rpc/submit_web_lead',{method:'POST',headers:{'Content-Type':'application/json',apikey:'${SITE.sbKey}',Authorization:'Bearer ${SITE.sbKey}'},body:JSON.stringify({p:p,hp:v('website')})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){
+        if(x.ok){f.reset();say('Thank you. We have received your request (reference '+x.j+'). We will call you within one working day.','धन्यवाद। हमें आपका अनुरोध मिल गया है (रेफ़रेंस '+x.j+')। हम एक कार्य दिवस के अंदर आपको फ़ोन करेंगे।',false)}
+        else{var m=(x.j&&x.j.message)||'';say((m||'Something went wrong.')+' You can also email ${SITE.mail}.',(m?m+' ':'कुछ गड़बड़ हुई। ')+'आप ${SITE.mail} पर ईमेल भी कर सकते हैं।',true)}
+        sb.disabled=false})
+      .catch(function(){say('Could not send. Please email ${SITE.mail} or call ${SITE.mobile}.','भेज नहीं पाए। कृपया ${SITE.mail} पर ईमेल करें या ${SITE.mobile} पर फ़ोन करें।',true);sb.disabled=false});
+    });
+    document.getElementById('wa').onclick=function(){if(!f.checkValidity()){f.reportValidity();return}window.open('https://wa.me/${SITE.wa}?text='+encodeURIComponent('Mirror-HR request\\nName: '+v('name')+'\\nCompany: '+v('company')+'\\nMobile: '+v('mobile')+'\\nEmployees: '+v('emp')+'\\n'+v('msg')),'_blank','noopener')};
   }
 })();
 `;
@@ -222,23 +240,28 @@ pages['free-trial.html'] = page('free-trial.html', 'Free trial', 'A 90-day free 
 <div class="step"><span class="n">5</span><div><h3>${t('Trial starts', 'ट्रायल शुरू')}</h3><p>${t('The 90 days start when the setup is complete, so no trial day is used while we set up.', '90 दिन तब शुरू होते हैं जब सेटअप पूरा हो जाए, इसलिए सेटअप के दौरान कोई ट्रायल दिन नहीं गिना जाता।')}</p></div></div>
 <div class="step"><span class="n">6</span><div><h3>${t('Continue or stop', 'आगे बढ़ें या रुकें')}</h3><p>${t('To continue, you accept our quotation and pay the advance. If you do not continue, the account becomes read only after the trial and is closed 15 days later.', 'आगे बढ़ने के लिए आप हमारी कोटेशन स्वीकार करते हैं और एडवांस देते हैं। आगे न बढ़ें तो ट्रायल के बाद अकाउंट केवल पढ़ने योग्य हो जाता है और 15 दिन बाद बंद हो जाता है।')}</p></div></div>
 </div></div></section>${cta}`, 'free-trial.html');
+pages['free-trial.html'] = pages['free-trial.html'].replace('<div class="cta">', `<section><div class="wrap" style="text-align:center"><a class="btn b-green" href="contact.html?kind=trial">${t('Request a free trial', 'फ्री ट्रायल के लिए अनुरोध करें')}</a></div></section><div class="cta">`);
 
 pages['contact.html'] = page('contact.html', 'Contact', 'Book a Mirror-HR demo or ask a question. Write to support_s@mirrorhr.pro or call 7898046666.', `
-<div class="page-h"><div class="wrap"><h1>${t('Contact and demo', 'संपर्क और डेमो')}</h1><p>${t('Tell us about your company. We will call you to arrange a demo.', 'अपनी कंपनी के बारे में बताएँ। हम डेमो तय करने के लिए आपको फ़ोन करेंगे।')}</p></div></div>
-<section><div class="wrap"><div class="grid g2"><div class="card"><h3>${t('Book a demo', 'डेमो बुक करें')}</h3>
-<form class="form" id="cform" novalidate><div class="two"><div><label for="name">${t('Your name', 'आपका नाम')} *</label><input id="name" name="name" required></div><div><label for="company">${t('Company', 'कंपनी')} *</label><input id="company" name="company" required></div></div>
+<div class="page-h"><div class="wrap"><h1>${t('Contact and demo', 'संपर्क और डेमो')}</h1><p>${t('Tell us about your company. We will call you to arrange a demo or your free trial.', 'अपनी कंपनी के बारे में बताएँ। हम डेमो या आपका फ्री ट्रायल तय करने के लिए आपको फ़ोन करेंगे।')}</p></div></div>
+<section><div class="wrap"><div class="grid g2"><div class="card"><h3>${t('Demo, free trial or question', 'डेमो, फ्री ट्रायल या सवाल')}</h3>
+<form class="form" id="cform" novalidate>
+<div style="display:flex;flex-wrap:wrap;gap:6px 18px"><label style="font-weight:400"><input type="radio" name="kind" value="demo" checked> ${t('Book a demo', 'डेमो बुक करें')}</label><label style="font-weight:400"><input type="radio" name="kind" value="trial"> ${t('Free trial', 'फ्री ट्रायल')}</label><label style="font-weight:400"><input type="radio" name="kind" value="contact"> ${t('A question', 'एक सवाल')}</label></div>
+<div style="position:absolute;left:-9999px" aria-hidden="true"><label>Website <input name="website" tabindex="-1" autocomplete="off"></label></div><div class="two"><div><label for="name">${t('Your name', 'आपका नाम')} *</label><input id="name" name="name" required></div><div><label for="company">${t('Company', 'कंपनी')} *</label><input id="company" name="company" required></div></div>
 <div class="two"><div><label for="mobile">${t('Mobile', 'मोबाइल')} *</label><input id="mobile" name="mobile" required inputmode="tel" pattern="[0-9+ ]{10,14}"></div><div><label for="emp">${t('Number of employees', 'कर्मचारियों की संख्या')}</label><input id="emp" name="emp" type="number" min="1"></div></div>
+<div><label for="email">Email *</label><input id="email" name="email" type="email" required></div>
 <div><label for="pack">${t('Interested in', 'रुचि')}</label><select id="pack" name="pack">${PACKS.map(p => `<option>${p[0]}</option>`).join('')}<option>Not sure</option></select></div>
 <div><label for="msg">${t('Message', 'संदेश')}</label><textarea id="msg" name="msg" rows="3"></textarea></div>
-<div><button class="btn b-green" type="submit">${t('Send by email', 'ईमेल से भेजें')}</button> <button class="btn b-out" type="button" id="wa">${t('Send on WhatsApp', 'WhatsApp पर भेजें')}</button></div>
-<p style="margin:0;color:var(--mut);font-size:13px">${t('This opens your email app or WhatsApp with your details filled in. Nothing is sent until you press send there.', 'इससे आपका ईमेल ऐप या WhatsApp आपकी जानकारी भरकर खुलेगा। वहाँ भेजें दबाने तक कुछ नहीं जाता।')}</p></form></div>
+<div><button class="btn b-green" type="submit" id="send">${t('Send', 'भेजें')}</button> <button class="btn b-out" type="button" id="wa">${t('Or send on WhatsApp', 'या WhatsApp पर भेजें')}</button></div>
+<p id="fmsg" class="fm" role="status"></p>
+<p style="margin:0;color:var(--mut);font-size:13px">${t('We use your details only to contact you about Mirror-HR.', 'हम आपकी जानकारी केवल Mirror-HR के बारे में आपसे संपर्क करने के लिए इस्तेमाल करते हैं।')}</p></form></div>
 <div class="card"><h3>${t('Talk to us', 'हमसे बात करें')}</h3><p><b>${t('Email', 'ईमेल')}:</b> <a href="mailto:${SITE.mail}">${SITE.mail}</a></p><p><b>${t('Phone', 'फ़ोन')}:</b> <a href="tel:+91${SITE.mobile}">${SITE.mobile}</a></p>
 <p><b>${t('Address', 'पता')}:</b> ${SITE.owner}, ${SITE.place}</p><p style="margin-top:14px"><a class="btn b-out" href="${SITE.app}">${t('Existing client? Sign in', 'मौजूदा क्लाइंट? साइन इन करें')}</a></p></div></div></div></section>`, 'contact.html');
 
 pages['privacy.html'] = page('privacy.html', 'Privacy', 'How Mirror-HR handles information.', `
 <div class="page-h"><div class="wrap"><h1>${t('Privacy', 'गोपनीयता')}</h1></div></div><section><div class="wrap prose">
 <p>${t('This page explains how ' + SITE.owner + ' handles information on this website and in Mirror-HR.', 'यह पेज बताता है कि ' + SITE.owner + ' इस वेबसाइट और Mirror-HR में जानकारी कैसे संभालता है।')}</p>
-<h2>${t('This website', 'यह वेबसाइट')}</h2><p>${t('This website does not ask you to sign in and does not store your details. The contact form only opens your own email app or WhatsApp with what you typed. We receive it only if you press send there. We do not use advertising trackers on this site.', 'इस वेबसाइट में साइन इन नहीं है और यह आपकी जानकारी नहीं रखती। संपर्क फ़ॉर्म केवल आपका अपना ईमेल ऐप या WhatsApp आपके लिखे हुए के साथ खोलता है। हमें वह तभी मिलता है जब आप वहाँ भेजें दबाएँ। इस साइट पर हम विज्ञापन ट्रैकर इस्तेमाल नहीं करते।')}</p>
+<h2>${t('This website', 'यह वेबसाइट')}</h2><p>${t('This website does not ask you to sign in. If you send the contact form, we receive and keep the details you type (name, company, mobile, email, number of employees and your message) so that we can contact you about a demo or a free trial. We use them only for that. We do not sell them. We do not use advertising trackers on this site.', 'इस वेबसाइट में साइन इन नहीं है। आप संपर्क फ़ॉर्म भेजते हैं तो आपकी लिखी जानकारी (नाम, कंपनी, मोबाइल, ईमेल, कर्मचारियों की संख्या और संदेश) हमें मिलती है और हम उसे रखते हैं, ताकि डेमो या फ्री ट्रायल के बारे में आपसे संपर्क कर सकें। हम उसे केवल इसी काम में लेते हैं और बेचते नहीं। इस साइट पर हम विज्ञापन ट्रैकर इस्तेमाल नहीं करते।')}</p>
 <h2>${t('Mirror-HR and client data', 'Mirror-HR और क्लाइंट का डेटा')}</h2><p>${t('The data a company puts into Mirror-HR belongs to that company. We keep it safe and use it only to run the service for that company. The agreement with each client sets out data protection, and the return and export of data.', 'कोई कंपनी Mirror-HR में जो डेटा डालती है वह उसी कंपनी का है। हम उसे सुरक्षित रखते हैं और केवल उसी कंपनी की सेवा चलाने के लिए इस्तेमाल करते हैं। हर क्लाइंट के एग्रीमेंट में डेटा सुरक्षा और डेटा की वापसी व एक्सपोर्ट तय है।')}</p>
 <h2>${t('Questions', 'सवाल')}</h2><p>${t('Write to', 'लिखें')} <a href="mailto:${SITE.mail}">${SITE.mail}</a>.</p></div></section>`, '');
 

@@ -47,6 +47,7 @@ th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line);font
 .est label{display:block;font-size:13px;color:var(--mut);margin:0 0 4px}
 .est input,.est select,.form input,.form select,.form textarea{width:100%;padding:10px 12px;border:1px solid #c9d2ce;border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
 .est .res{margin-top:14px;padding:14px;background:var(--bg);border-radius:10px;font-size:16px}
+.form input[type=radio]{width:auto;margin-right:6px}.fm{margin:0;font-size:14px}.fm.good{color:#0F6E56}.fm.bad{color:#a32d2d}.fm:empty{display:none}
 .form{display:grid;gap:12px}.form label{font-size:13px;color:var(--mut);display:block;margin-bottom:3px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pack h3{display:flex;justify-content:space-between;align-items:center}

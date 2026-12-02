@@ -17,13 +17,28 @@
     };
     emp.oninput=upd;pk.onchange=upd;document.getElementById('lang').addEventListener('click',upd);upd();
   }
-  /* contact form: no server; it opens the visitor's mail app, or WhatsApp */
+  /* contact form: saves the lead straight into the Enquiries list of the app (one public function, add only) */
   var f=document.getElementById('cform');
   if(f){
-    var build=function(){var v=function(k){return (f.elements[k].value||'').trim()};
-      return {subject:'Mirror-HR demo request: '+(v('company')||v('name')),body:'Name: '+v('name')+'\nCompany: '+v('company')+'\nMobile: '+v('mobile')+'\nEmployees: '+v('emp')+'\nInterested in: '+v('pack')+'\n\n'+v('msg')}};
-    var ok=function(){if(!f.checkValidity()){f.reportValidity();return null}return build()};
-    f.addEventListener('submit',function(e){e.preventDefault();var d=ok();if(d)location.href='mailto:support_s@mirrorhr.pro?subject='+encodeURIComponent(d.subject)+'&body='+encodeURIComponent(d.body)});
-    document.getElementById('wa').onclick=function(){var d=ok();if(d)window.open('https://wa.me/917898046666?text='+encodeURIComponent(d.subject+'\n'+d.body),'_blank','noopener')};
+    var v=function(k){return (f.elements[k].value||'').trim()};
+    var q=new URLSearchParams(location.search).get('kind');
+    if(q==='trial'||q==='demo'||q==='contact'){var rd=f.querySelector('input[name=kind][value='+q+']');if(rd)rd.checked=true}
+    var msgEl=document.getElementById('fmsg'),sb=document.getElementById('send');
+    var say=function(en,hi,bad){msgEl.className=bad?'fm bad':'fm good';msgEl.innerHTML='<span lang="en">'+en+'</span><span lang="hi">'+hi+'</span>'};
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      if(!f.checkValidity()){f.reportValidity();return}
+      sb.disabled=true;
+      var kind=(f.querySelector('input[name=kind]:checked')||{}).value||'demo';
+      var p={kind:kind,legal:v('company'),person:v('name'),mobile:v('mobile'),email:v('email'),employees:v('emp'),interest:v('pack'),message:v('msg')};
+      fetch('https://okhikmjugdytahgnddjm.supabase.co/rest/v1/rpc/submit_web_lead',{method:'POST',headers:{'Content-Type':'application/json',apikey:'sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0',Authorization:'Bearer sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0'},body:JSON.stringify({p:p,hp:v('website')})})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){
+        if(x.ok){f.reset();say('Thank you. We have received your request (reference '+x.j+'). We will call you within one working day.','धन्यवाद। हमें आपका अनुरोध मिल गया है (रेफ़रेंस '+x.j+')। हम एक कार्य दिवस के अंदर आपको फ़ोन करेंगे।',false)}
+        else{var m=(x.j&&x.j.message)||'';say((m||'Something went wrong.')+' You can also email support_s@mirrorhr.pro.',(m?m+' ':'कुछ गड़बड़ हुई। ')+'आप support_s@mirrorhr.pro पर ईमेल भी कर सकते हैं।',true)}
+        sb.disabled=false})
+      .catch(function(){say('Could not send. Please email support_s@mirrorhr.pro or call 7898046666.','भेज नहीं पाए। कृपया support_s@mirrorhr.pro पर ईमेल करें या 7898046666 पर फ़ोन करें।',true);sb.disabled=false});
+    });
+    document.getElementById('wa').onclick=function(){if(!f.checkValidity()){f.reportValidity();return}window.open('https://wa.me/917898046666?text='+encodeURIComponent('Mirror-HR request\nName: '+v('name')+'\nCompany: '+v('company')+'\nMobile: '+v('mobile')+'\nEmployees: '+v('emp')+'\n'+v('msg')),'_blank','noopener')};
   }
 })();
