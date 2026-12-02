@@ -186,7 +186,7 @@ function onFile(inp){const f=inp.files[0];if(!f)return;OI.file=f.name;OI.done=nu
 /* wiring */
 try{
   if(!NEWT.orgimp)NEWT.orgimp=['Import from Excel','Excel से इम्पोर्ट'];
-  const og=SGR.find(g=>g.id==='org');if(og&&!og.tabs.includes('orgimp'))og.tabs.unshift('orgimp');
+  const og=SGR.find(g=>g.id==='org');if(og&&!og.tabs.includes('orgimp'))og.tabs.splice(Math.max(0,og.tabs.indexOf('general'))+1,0,'orgimp');
   const _bxOI=bindExtra;bindExtra=function(){_bxOI();const m=$('#main');if(!m)return;
     m.querySelectorAll('[data-oidl]').forEach(b=>b.onclick=downloadTemplate);
     m.querySelectorAll('[data-oifile]').forEach(i=>i.onchange=()=>onFile(i));
