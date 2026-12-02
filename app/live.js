@@ -697,21 +697,50 @@ drawLogin=function(){_draw.apply(this,arguments);const box=document.getElementBy
     /* the client's logo is no longer shown on the login page (removed on request) */}
   const s=box.querySelector('.sub');if(s)s.textContent=L('Company code, employee number and password. Platform admin: leave the company code empty and use the email.','कंपनी कोड, कर्मचारी नंबर और पासवर्ड। प्लेटफ़ॉर्म एडमिन: कंपनी कोड ख़ाली छोड़ें और ईमेल डालें।')};
 async function startSession(user){
-  const [p,pa,sa]=await Promise.all([sb.from('profiles').select('*, client:client_id(code,name,status,modules,logo,trial_start,trial_end,trial_days,trial_extended)').eq('user_id',user.id).maybeSingle(),sb.from('platform_admins').select('user_id').eq('user_id',user.id).maybeSingle(),sb.from('platform_sales').select('user_id,name,active').eq('user_id',user.id).maybeSingle()]);
+  const [p,pa,sa,su]=await Promise.all([sb.from('profiles').select('*, client:client_id(code,name,status,modules,logo,trial_start,trial_end,trial_days,trial_extended)').eq('user_id',user.id).maybeSingle(),sb.from('platform_admins').select('user_id').eq('user_id',user.id).maybeSingle(),sb.from('platform_sales').select('user_id,name,active').eq('user_id',user.id).maybeSingle(),sb.from('platform_support').select('user_id,name,active,must_change').eq('user_id',user.id).maybeSingle()]);
   try{if(!window.RIGHTS_PLAT0){window.RIGHTS_PLAT0=JSON.parse(JSON.stringify(RIGHTS.platform));delete window.RIGHTS_PLAT0.licensing}Object.keys(RIGHTS.platform).forEach(k=>delete RIGHTS.platform[k]);Object.assign(RIGHTS.platform,JSON.parse(JSON.stringify(window.RIGHTS_PLAT0)));LIVE.salesOnly=false;ENQ.loaded=false}catch(e){}
   LIVE.platform=!!pa.data;LIVE.profile=p.data||null;LIVE.client=p.data?p.data.client:null;
   if(!LIVE.platform&&!p.data&&sa&&sa.data&&sa.data.active){LIVE.platform=true;LIVE.salesOnly=true;LIVE.salesName=sa.data.name;Object.keys(RIGHTS.platform).forEach(k=>RIGHTS.platform[k]=[]);RIGHTS.platform.enquiries=['V','A','E'];try{USERS.platform.name=sa.data.name}catch(e){}}
+  /* a support user of Mirror-HR: not an employee of any client. After a fresh sign in the person chooses a client; a page refresh goes back to the client the person was in */
+  LIVE.support=(su&&su.data&&su.data.active&&!LIVE.platform)?{name:su.data.name,must:!!su.data.must_change}:null;
+  if(LIVE.support&&!LIVE.supportPick){
+    const resume=!LIVE.freshSignin&&LIVE.profile&&LIVE.profile.active&&LIVE.profile.employee_id==null;
+    if(!resume){if(LIVE.support.must){LV.view='change';LV.pend={first:true,support:true,live:true,user};drawLogin();return}return supportChooser(user)}
+    LIVE.supportPick=true}
   if(LIVE.platform&&!LIVE.profile){LIVE.on=true;enterApp(null,'platform',false);return}
   if(!LIVE.profile||!LIVE.profile.active)throw new Error(L('This login is not active','यह लॉगिन चालू नहीं है'));
   if(!LIVE.client)throw new Error(L('Your company account is closed. Please talk to the LV team.','आपका कंपनी खाता बंद है। कृपया LV टीम से बात करें।'));
   await loadLive();applyModules();LIVE.on=true;
-  const e=DATA.emps.find(x=>LIVE.map.emps[x.id]===LIVE.profile.employee_id);if(!e)throw new Error(L('No employee record is linked to this login','इस लॉगिन से कोई कर्मचारी रिकॉर्ड नहीं जुड़ा'));
+  const e=LIVE.support?{id:-1,name:'Support · '+LIVE.support.name}:DATA.emps.find(x=>LIVE.map.emps[x.id]===LIVE.profile.employee_id);if(!e)throw new Error(L('No employee record is linked to this login','इस लॉगिन से कोई कर्मचारी रिकॉर्ड नहीं जुड़ा'));
   try{if(typeof CO==='object'&&LIVE.client)CO.name=LIVE.client.name}catch(x){}
   if(LIVE.profile.must_change_password){LV.view='change';LV.pend={first:true,emp:e,role:LIVE.profile.role,live:true};drawLogin();return}
   /* a screen error while the first page is drawn must never close the session: it used to sign the person out while the page stayed on screen, so nothing was saved */
   try{enterApp(e,LIVE.profile.role,false)}catch(x){console.error('enterApp',x);LIVE.err=L('A part of this screen could not be drawn: ','इस स्क्रीन का एक हिस्सा नहीं बन सका: ')+(x&&x.message||x)}
   try{LIVE.afterLoad&&LIVE.afterLoad()}catch(x){}
+  /* the names of the Mirror-HR people who look after this client (shown in Support Hub) */
+  if(!LIVE.support){try{const r=await sb.rpc('my_support_names');LIVE.supNames=(!r.error&&r.data)||[]}catch(x){LIVE.supNames=[]}}
 }
+/* the support user chooses the client to work in */
+async function supportChooser(user){
+  const r=await sb.rpc('support_my_clients');if(r.error)throw r.error;const list=r.data||[];
+  LV.view='support';loadHide();const box=document.getElementById('loginForm');if(!box)return;
+  const open=list.filter(c=>c.status!=='suspended');
+  box.innerHTML=`<h2>${L('Welcome','स्वागत')}, ${esc(LIVE.support.name)}</h2><p class="sub">${L('Which client do you want to open?','किस क्लाइंट में जाना है?')}</p>`+
+   (open.length?open.map(c=>`<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0;padding:12px 14px"><span><b>${esc(c.name)}</b><small style="display:block;color:var(--muted)">${esc(c.code)}${c.status==='trial'?' · '+L('trial','ट्रायल'):''}</small></span><button type="button" class="btn btn-p btn-s" data-supc="${c.id}">${L('Open','खोलें')}</button></div>`).join(''):`<p style="color:var(--muted)">${L('No client is mapped to you yet. Ask the platform admin.','अभी आपको कोई क्लाइंट नहीं दिया गया। प्लेटफ़ॉर्म एडमिन से कहें।')}</p>`)+
+   `<div id="lgE" style="color:var(--bad);font-size:13px;min-height:20px;margin-top:6px"></div><button type="button" class="btn btn-o btn-w" id="supOut">${L('Logout','लॉगआउट')}</button>`;
+  box.querySelector('#supOut').onclick=async()=>{try{await sb.auth.signOut({scope:'local'})}catch(e){}location.reload()};
+  box.querySelectorAll('[data-supc]').forEach(b=>b.onclick=async()=>{b.disabled=true;const er=box.querySelector('#lgE');
+    const x=await sb.rpc('support_enter_client',{p_client:b.dataset.supc});if(x.error){b.disabled=false;er.textContent=x.error.message;return}
+    LIVE.supportPick=true;LIVE.freshSignin=false;loadWait();
+    try{await startSession(user);loadHide()}catch(e){const why=(e&&e.message)||String(e);if(!loadBadLogin(why))return loadFailed(why);loadHide();er.textContent=why}})}
+/* a line under the Support Hub title: the Mirror-HR people who look after this client */
+try{const _spg=supportPage;supportPage=function(){const h=_spg.apply(this,arguments);const n=(LIVE.supNames||[]);if(!n.length||LIVE.support)return h;return h.replace('<div class="tabs">',`<div class="card" style="margin:0 0 12px;padding:10px 14px;font-size:13px">${L('Mirror-HR support team for your company','आपकी कंपनी के लिए Mirror-HR सपोर्ट टीम')}: <b>${n.map(esc).join(', ')}</b>. ${L('Raise a ticket and choose "Mirror-HR Support" for any help with the software.','सॉफ़्टवेयर की किसी भी मदद के लिए टिकट बनाएँ और "Mirror-HR Support" चुनें।')}</div><div class="tabs">`)}}catch(e){}
+/* the yellow strip at the top: who is working, in which client */
+function supportBar(){const old=document.getElementById('supBar');if(old)old.remove();if(!LIVE.on||!LIVE.support||!LIVE.client)return;const m=document.getElementById('main');if(!m)return;
+  const d=document.createElement('div');d.id='supBar';d.style.cssText='background:#fff1c9;border:1px solid #ecd27a;color:#6a4e00;border-radius:10px;padding:9px 14px;font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap';
+  d.innerHTML=`<span>🛠 ${L('You are in','आप यहाँ हैं')} <b>${esc(LIVE.client.name)}</b> ${L('as','के रूप में')} <b>${L('Support','सपोर्ट')} (${esc(LIVE.support.name)})</b>. ${L('Everything you do is written to the Audit log.','आपका हर काम Audit log में लिखा जाता है।')}</span><a href="#" id="supSwitch" style="color:#6a4e00;text-decoration:underline">${L('Go to another client','दूसरे क्लाइंट में जाएँ')}</a>`;
+  m.insertBefore(d,m.firstChild);d.querySelector('#supSwitch').onclick=async e=>{e.preventDefault();try{clearTimeout(syncT);for(let i=0;i<20&&LIVE.busy;i++)await new Promise(r=>setTimeout(r,250));await syncNow()}catch(x){}try{await sb.rpc('support_leave')}catch(x){}location.reload()}}
+{const _rS=render;render=function(){const r=_rS.apply(this,arguments);try{supportBar()}catch(e){}return r}}
 /* ---------- the waiting screen while the data of the account is loaded (after sign in or a page refresh) ---------- */
 /*LOADSCREEN-START*/
 let loadTick=null;
@@ -737,18 +766,20 @@ doSignin=async function(){
   const btn=document.querySelector('#loginForm .btn-p');if(btn){btn.disabled=true;btn.textContent='…'}
   let signed=false;
   try{const r=await sb.auth.signInWithPassword({email,password:pw});if(r.error)throw new Error(L('User id or password is wrong','यूज़र आईडी या पासवर्ड ग़लत है'));
-    signed=true;try{if(c)localStorage.setItem('lv_company',c)}catch(x){}LV.msg='';loadWait();await startSession(r.data.user);loadHide()}
+    signed=true;try{if(c)localStorage.setItem('lv_company',c)}catch(x){}LV.msg='';LIVE.freshSignin=true;LIVE.supportPick=false;loadWait();await startSession(r.data.user);loadHide()}
   catch(e){const why=(e&&e.message)||String(e);LIVE.on=false;if(signed&&!loadBadLogin(why))return loadFailed(why);loadHide();await sb.auth.signOut();fail(why)}};
 const _doChange=doChange;
 doChange=async function(){const p=LV.pend;if(!p||!p.live)return _doChange();
   const n=$('#lgN').value, n2=$('#lgN2').value, err=(n.length<8||!/[A-Za-z]/.test(n)||!/\d/.test(n))?L('At least 8 characters with letters and digits','कम से कम 8 अक्षर, अक्षर और अंक दोनों'):(n!==n2?L('The two passwords are different','दोनों पासवर्ड अलग हैं'):'');
   if(err){LV.msg=err;drawLogin();return}
   const r=await sb.auth.updateUser({password:n});if(r.error){LV.msg=r.error.message;drawLogin();return}
+  if(p.support){await sb.rpc('support_password_changed');LIVE.support.must=false;LV.view='support';return supportChooser(p.user)}
   await sb.from('profiles').update({must_change_password:false}).eq('user_id',LIVE.profile.user_id);LIVE.profile.must_change_password=false;LV.view='signin';LV.msg='';enterApp(p.emp,p.role,false)};
 const _logout=doLogout;
 doLogout=async function(){
   /* save what is still waiting before the session ends, and sign out of this device only (a global sign-out also closed the same login on other devices) */
   try{clearTimeout(syncT);for(let i=0;i<20&&LIVE.busy;i++)await new Promise(r=>setTimeout(r,250));await syncNow()}catch(e){}
+  if(LIVE.support){try{await sb.rpc('support_leave')}catch(e){}}
   try{await sb.auth.signOut({scope:'local'})}catch(e){}LIVE.on=false;LIVE.profile=null;location.reload()};
 /* leaving the page with changes that are not saved yet: ask first */
 window.addEventListener('beforeunload',e=>{try{if(!LIVE.on||LIVE.platform||!isHRrole())return;if(KINDS.some(k=>DATA[k].some(o=>LIVE.snap[k][o.id]!==sig(k,o)))){e.preventDefault();e.returnValue=''}}catch(x){}});
@@ -782,8 +813,8 @@ const enqMissing=d=>[['legalName','Legal name'],['gstin','GSTIN'],['pan','PAN'],
 const enqRef=r=>'ENQ-'+String(r.no).padStart(4,'0');
 const enqSt=s=>{const x=ENQ_ST[s]||[s,s,'p-teal'];return `<span class="pill ${x[2]}">${L(x[0],x[1])}</span>`};
 const ENQ={f:'all',rows:[],sales:[],q:[],steps:[],co:{},tab:'enq',loaded:false,me:null};window.ENQ=ENQ;
-async function enqLoad(){const [e,s,u,qq,cc,st,cl]=await Promise.all([sb.from('enquiries').select('*').order('no',{ascending:false}).limit(500),LIVE.salesOnly?{data:[]}:sb.from('platform_sales').select('*').order('created_at'),sb.auth.getUser(),sb.from('quotations').select('*').order('created_at',{ascending:false}).limit(1000),sb.from('platform_settings').select('value').eq('key','company').maybeSingle(),sb.from('enquiry_steps').select('*'),sb.from('clients').select('id,code,status,trial_start,trial_end,trial_days,trial_extended')]);
-  ENQ.rows=e.data||[];ENQ.sales=s.data||[];ENQ.q=qq.data||[];ENQ.co=(cc.data&&cc.data.value)||{};ENQ.steps=st.data||[];ENQ.cl=(cl&&cl.data)||[];const us=u&&u.data&&u.data.user;ENQ.me={id:us?us.id:null,name:LIVE.salesOnly?LIVE.salesName:(us&&us.email)||'Mirror-HR team'};ENQ.loaded=true}
+async function enqLoad(){const [e,s,u,qq,cc,st,cl,sup]=await Promise.all([sb.from('enquiries').select('*').order('no',{ascending:false}).limit(500),LIVE.salesOnly?{data:[]}:sb.from('platform_sales').select('*').order('created_at'),sb.auth.getUser(),sb.from('quotations').select('*').order('created_at',{ascending:false}).limit(1000),sb.from('platform_settings').select('value').eq('key','company').maybeSingle(),sb.from('enquiry_steps').select('*'),sb.from('clients').select('id,code,name,status,trial_start,trial_end,trial_days,trial_extended'),LIVE.salesOnly?{data:[]}:sb.rpc('platform_support_list')]);
+  ENQ.rows=e.data||[];ENQ.sales=s.data||[];ENQ.q=qq.data||[];ENQ.co=(cc.data&&cc.data.value)||{};ENQ.steps=st.data||[];ENQ.cl=(cl&&cl.data)||[];ENQ.sup=(sup&&!sup.error&&sup.data)||[];const us=u&&u.data&&u.data.user;ENQ.me={id:us?us.id:null,name:LIVE.salesOnly?LIVE.salesName:(us&&us.email)||'Mirror-HR team'};ENQ.loaded=true}
 try{
   PAGES.push('enquiries');Object.keys(RIGHTS).forEach(r=>RIGHTS[r].enquiries=r==='platform'?['V','A','E']:[]);
   const at=NAV.findIndex(n=>n.id==='lvclients');NAV.splice(at<0?NAV.length:at,0,{id:'enquiries',ic:'M3 7l9 6 9-6M3 7v10h18V7M3 7l9-4 9 4',roles:[],day:'—',built:true});
@@ -1019,13 +1050,31 @@ function ourTab(){const c=qCo(), b=c.bank||{}, inp=(n,l,v,o={})=>`<div><label>${
 function ourSave(f){const v=Object.fromEntries(new FormData(f)), er=m=>{f.querySelector('#ourE').textContent=m};
   const p={legal:v.legal.trim(),trade:v.trade.trim(),address:v.address.trim(),state:v.state,pin:v.pin.trim(),gstin:v.gstin.trim().toUpperCase(),pan:v.pan.trim().toUpperCase(),sac:v.sac.trim(),gst:+v.gst||0,payDays:+v.payDays||15,validDays:+v.validDays||15,support:v.support.trim(),dataTerm:v.dataTerm.trim(),signName:v.signName.trim(),signDesig:v.signDesig.trim(),agreementReviewed:!!v.agreementReviewed,bank:{name:v.bn.trim(),holder:v.bh.trim(),acc:v.ba.trim(),ifsc:v.bi.trim().toUpperCase()}};
   sb.rpc('platform_save_company',{p}).then(r=>{if(r.error)return er(r.error.message);ENQ.co=p;toast(t('saved'));render()})}
+/* ---------- Support users: people of the Mirror-HR team, mapped to any number of clients (see server/support_users.sql) ---------- */
+function supUsersTab(){const list=ENQ.sup||[];
+  return `<div class="card tw"><div style="display:flex;align-items:center;gap:10px;padding:16px 18px 0"><h3 style="margin:0">${L('Support users','सपोर्ट यूज़र')}</h3><div style="flex:1"></div><button class="btn btn-p btn-s" data-supadd>+ ${L('Add support user','सपोर्ट यूज़र जोड़ें')}</button></div>
+   <p style="padding:0 18px;font-size:13px;color:var(--muted);margin:6px 0">${L('People of your team who look after clients. They are not employees of any client. A support user signs in with the email (company code empty), chooses one of the clients mapped here, and works in it with full Admin rights. Every action is written to that client\'s Audit log with the name of the support user. Taking a client away closes the access at once.','आपकी टीम के लोग जो क्लाइंट को सपोर्ट करते हैं। ये किसी क्लाइंट के कर्मचारी नहीं हैं। सपोर्ट यूज़र ईमेल से साइन-इन करता है (कंपनी कोड ख़ाली), यहाँ दिए गए क्लाइंट में से एक चुनता है, और उसमें पूरे Admin अधिकार से काम करता है। हर काम उस क्लाइंट के Audit log में सपोर्ट यूज़र के नाम से लिखा जाता है। क्लाइंट हटाने पर पहुँच तुरंत बंद हो जाती है।')}</p>
+   <table class="tbl"><thead><tr><th>${L('Name','नाम')}</th><th>Email</th><th>${L('Mapped clients','जुड़े क्लाइंट')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>
+   ${list.map(u=>`<tr style="${u.active?'':'opacity:.55'}"><td><b>${esc(u.name)}</b></td><td>${esc(u.email)}</td><td>${(u.clients||[]).map(c=>`<span class="pill p-teal" style="margin:1px">${esc(c.name)}</span>`).join(' ')||`<small style="color:var(--muted)">${L('none yet','अभी कोई नहीं')}</small>`}</td>
+    <td><span class="pill ${u.active?(u.must_change?'p-warn':'p-ok'):'p-bad'}">${u.active?(u.must_change?L('Temporary password','अस्थायी पासवर्ड'):t('active')):t('inactive_i')}</span></td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn btn-o btn-s" data-supmap="${u.user_id}">${L('Edit mapping','मैपिंग बदलें')}</button> <button class="btn btn-o btn-s ${u.active?'btn-d':''}" data-suptog="${u.user_id}">${u.active?t('inactivate'):t('activate')}</button></td></tr>`).join('')||`<tr><td colspan="5" style="color:var(--muted)">${L('No support user yet.','अभी कोई सपोर्ट यूज़र नहीं।')}</td></tr>`}
+   </tbody></table></div>`}
+function supAddModal(){openModal(`<h3>${L('New support user','नया सपोर्ट यूज़र')}</h3><label>${L('Name','नाम')} *</label><input class="inp" name="n"><label>Email *</label><input class="inp" name="e" type="email"><label>${L('First password (at least 8 characters)','पहला पासवर्ड (कम से कम 8 अक्षर)')} *</label><input class="inp" name="p"><p style="font-size:12px;color:var(--muted)">${L('Tell the password only to that person. They sign in with the email, leave the company code empty and must change the password at the first sign-in. Map clients after saving.','पासवर्ड सिर्फ़ उसी व्यक्ति को बताएँ। वह ईमेल से साइन-इन करेगा, कंपनी कोड ख़ाली छोड़ेगा और पहली बार पासवर्ड बदलना होगा। सेव के बाद क्लाइंट जोड़ें।')}</p><div id="me" style="color:var(--bad);font-size:12px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
+  async(f,close,bg)=>{const v=Object.fromEntries(new FormData(f)),er=m=>{(bg||document).querySelector('#me').textContent=m};if(!v.n.trim()||!v.e.trim()||!v.p)return er(t('e_req'));
+   const r=await sb.rpc('platform_create_support',{p_name:v.n,p_email:v.e,p_password:v.p});if(r.error)return er(r.error.message);close();toast(t('saved'));ENQ.loaded=false;render()})}
+function supMapModal(id){const u=(ENQ.sup||[]).find(x=>x.user_id===id);if(!u)return;const has=new Set((u.clients||[]).map(c=>c.id)), all=(ENQ.cl||[]).slice().sort((a,b)=>String(a.name||a.code).localeCompare(String(b.name||b.code)));
+  openModal(`<h3>${esc(u.name)}: ${L('Edit mapping','मैपिंग बदलें')}</h3><p style="font-size:13px;color:var(--muted)">${L('The clients this person may sign in to. Untick a client to close the access at once.','जिन क्लाइंट में यह व्यक्ति साइन-इन कर सकता है। क्लाइंट का टिक हटाने पर पहुँच तुरंत बंद हो जाती है।')}</p>
+   ${all.map(c=>`<label style="display:flex;gap:8px;align-items:center;margin:6px 0;font-weight:400"><input type="checkbox" name="c" value="${c.id}" ${has.has(c.id)?'checked':''}> <b>${esc(c.name||c.code)}</b> <small style="color:var(--muted)">${esc(c.code)}</small></label>`).join('')||`<p style="color:var(--muted)">${L('No client yet.','अभी कोई क्लाइंट नहीं।')}</p>`}
+   <div id="me" style="color:var(--bad);font-size:12px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
+  async(f,close,bg)=>{const ids=new FormData(f).getAll('c');const r=await sb.rpc('platform_support_set_clients',{p_user:id,p_clients:ids});if(r.error){(bg||document).querySelector('#me').textContent=r.error.message;return}close();toast(t('saved'));ENQ.loaded=false;render()})}
 function enquiriesPage(){
   if(!ENQ.loaded)return enqListPage();
   const tab=LIVE.salesOnly&&ENQ.tab==='our'?'enq':(ENQ.tab||'enq');
-  const tabs=`<div class="tabs" style="margin-bottom:14px">${[['enq','Enquiries','इन्क्वायरी'],['quo','Quotations','कोटेशन'],['onb','Onboarding','ऑनबोर्डिंग'],...(LIVE.salesOnly?[]:[['our','Our details','हमारी जानकारी']])].map(([k,en,hi])=>`<button data-enqtab="${k}" class="${tab===k?'on':''}">${L(en,hi)}</button>`).join('')}</div>`;
+  const tabs=`<div class="tabs" style="margin-bottom:14px">${[['enq','Enquiries','इन्क्वायरी'],['quo','Quotations','कोटेशन'],['onb','Onboarding','ऑनबोर्डिंग'],...(LIVE.salesOnly?[]:[['sup','Support users','सपोर्ट यूज़र'],['our','Our details','हमारी जानकारी']])].map(([k,en,hi])=>`<button data-enqtab="${k}" class="${tab===k?'on':''}">${L(en,hi)}</button>`).join('')}</div>`;
   if(tab==='quo')return tabs+quotesTab2();
   if(tab==='onb')return tabs+onbTab();
   if(tab==='our')return tabs+ourTab();
+  if(tab==='sup'&&!LIVE.salesOnly)return tabs+supUsersTab();
   const h=enqListPage(), i=h.indexOf('</p></div></div>');return i<0?tabs+h:h.slice(0,i+16)+tabs+h.slice(i+16)}
 /* ---------- Onboarding: documents after a quotation is accepted, the steps, Make live and Make Active ---------- */
 const printHtml=html=>{const w=window.open('','_blank');if(!w){toast(L('Allow pop-ups to see the PDF','PDF देखने के लिए पॉप-अप चालू करें'));return}w.document.open();w.document.write(html);w.document.close();w.focus();setTimeout(()=>{try{w.print()}catch(e){}},500)};
@@ -1220,6 +1269,9 @@ try{const _phE=placeholder;placeholder=function(P){return P==='enquiries'?enquir
   m.querySelectorAll('[data-enqopen]').forEach(b=>b.onclick=()=>enqOpen(b.dataset.enqopen));
   m.querySelectorAll('[data-enqcopy]').forEach(b=>b.onclick=()=>{try{navigator.clipboard.writeText(enqLink())}catch(x){}toast(L('Link copied','लिंक कॉपी हुआ'))});
   m.querySelectorAll('[data-enqsales]').forEach(b=>b.onclick=enqSalesModal);
+  m.querySelectorAll('[data-supadd]').forEach(b=>b.onclick=supAddModal);
+  m.querySelectorAll('[data-supmap]').forEach(b=>b.onclick=()=>supMapModal(b.dataset.supmap));
+  m.querySelectorAll('[data-suptog]').forEach(b=>b.onclick=async()=>{const u=(ENQ.sup||[]).find(x=>x.user_id===b.dataset.suptog);if(!u)return;const r=await sb.rpc('platform_set_support_active',{p_user:u.user_id,p_active:!u.active});if(r.error)return toast(r.error.message);ENQ.loaded=false;toast(t('saved'));render()});
   m.querySelectorAll('[data-enqadd]').forEach(b=>b.onclick=enqAddModal);
   m.querySelectorAll('[data-enqstog]').forEach(b=>b.onclick=async()=>{const s=ENQ.sales.find(x=>x.user_id===b.dataset.enqstog);if(!s)return;const r=await sb.rpc('platform_set_sales_active',{p_user:s.user_id,p_active:!s.active});if(r.error)return toast(r.error.message);s.active=!s.active;toast(t('saved'));render()})}}
 {const _rE=render;render=function(){if(state.role==='platform'&&state.page==='licensing')state.page='enquiries';if(LIVE.salesOnly&&state.role==='platform'&&state.page!=='enquiries')state.page='enquiries';return _rE.apply(this,arguments)}}

@@ -6300,7 +6300,7 @@ function initLogin(){
 const _applyI18nLogin=applyI18n;applyI18n=function(){_applyI18nLogin();if(!$('#login').classList.contains('hidden')&&document.querySelector('#loginForm')){const u=$('#lgU')&&$('#lgU').value;drawLogin();if(u&&$('#lgU'))$('#lgU').value=u}};
 const _renderAcc=render;
 render=function(){
-  if(state.sess&&!(state.sess.demo)&&state.role!=='platform'){const e=empById(state.sess.emp), a=ACC[e.id];if(!a||a.status==='Closed'){doLogout();LV.msg=L('This account is closed.','यह खाता बंद है।');drawLogin();return}}
+  if(state.sess&&!(state.sess.demo)&&state.role!=='platform'&&!(window.LIVE&&LIVE.support)){const e=empById(state.sess.emp), a=ACC[e.id];if(!a||a.status==='Closed'){doLogout();LV.msg=L('This account is closed.','यह खाता बंद है।');drawLogin();return}}
   accSync();_renderAcc();
   if(!$('#chpw')){const b=document.createElement('button');b.className='ic';b.id='chpw';b.title='Change password';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 11-7.8 7.8 5.5 5.5 0 017.8-7.8zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';b.onclick=myPwModal;$('#logout').parentNode.insertBefore(b,$('#logout'))}
 };
@@ -8371,7 +8371,7 @@ const _render44=render;
 render=function(){if(ltAll()&&state.escDay!==TODAY_S){state.escDay=TODAY_S;try{escScan()}catch(x){}}_render44()};
 
 /* ---------- Batch 45: Support Hub (tickets, levels and escalation by role, grievance, knowledge base, rating) ---------- */
-const SUPDESK=[{id:'hr',en:'HR Support',hi:'HR सपोर्ट'},{id:'it',en:'IT Support',hi:'IT सपोर्ट'},{id:'admin',en:'Admin Support',hi:'एडमिन सपोर्ट'},{id:'grv',en:'Grievance',hi:'शिकायत'}];
+const SUPDESK=[{id:'hr',en:'HR Support',hi:'HR सपोर्ट'},{id:'it',en:'IT Support',hi:'IT सपोर्ट'},{id:'admin',en:'Admin Support',hi:'एडमिन सपोर्ट'},{id:'grv',en:'Grievance',hi:'शिकायत'},{id:'plat',en:'Mirror-HR Support',hi:'Mirror-HR सपोर्ट'}];
 const tt=t;const deskL=id=>{const d=SUPDESK.find(x=>x.id===id)||SUPDESK[0];return L(d.en,d.hi)};
 /* people and roles for the demo */
 DATA.desigs.push({id:28,name:'IT Executive',level:'L1',parents:[3]},{id:29,name:'Admin Executive',level:'L1',parents:[3]});
@@ -8418,10 +8418,14 @@ function supSweep(){if(!ltAll())return;const now=nowTs();SUPT.forEach(t=>{
 const supClock=t=>{if(t.status==='Waiting for requester')return L('Paused','रुका हुआ');if(!supOpenSt(t))return '';const m=tsMin(nowTs(),curE(t).due), a=Math.abs(m), s=a>=1440?Math.floor(a/1440)+'d '+Math.floor(a%1440/60)+'h':a>=60?Math.floor(a/60)+'h '+a%60+'m':a+'m';return m>=0?`${s} ${L('left','बाकी')}`:`${L('late by','देर')} ${s}`};
 /* who may see a ticket */
 const supChain=id=>{const out=[];let e=empById(id),g=0;while(e&&e.mgr&&g++<8){out.push(+e.mgr);e=empById(+e.mgr)}return out};
-function supCan(t){const m=me();if(t.by===m||t.raisedBy===m)return true;if(t.desk==='grv'){if(t.against&&(m===t.against||supChain(t.against).includes(m)))return false;return t.hist.some(h=>h.holders.includes(m)||h.owner===m)}
+/* the Mirror-HR support desk: tickets the client sends to the Mirror-HR team. Only support users of Mirror-HR (LIVE.support) work on them; nobody of the client does */
+const supPlat=()=>!!(window.LIVE&&LIVE.support);
+if(!ROLES.some(r=>r.id==='ROL-PLAT'))ROLES.push({id:'ROL-PLAT',name:'Mirror-HR support team',desc:'Support Hub',st:'Active',maps:[]});
+if(!SUPSUB.some(x=>x.desk==='plat'))SUPSUB.push({id:SUPSUB.length+1,desk:'plat',name:'Help from the Mirror-HR team',hi:'Mirror-HR टीम से मदद',tag:'',active:true,prioTat:true,anon:false,against:false,levels:[{role:'ROL-PLAT',tat:tatId(24)}]});
+function supCan(t){const m=me();if(t.desk==='plat')return supPlat()||t.by===m||t.raisedBy===m;if(t.by===m||t.raisedBy===m)return true;if(t.desk==='grv'){if(t.against&&(m===t.against||supChain(t.against).includes(m)))return false;return t.hist.some(h=>h.holders.includes(m)||h.owner===m)}
  return canManage()||t.hist.some(h=>h.holders.includes(m)||h.owner===m)}
 const supHolds=desk=>SUPT.some(t=>t.desk===desk&&t.hist.some(h=>h.holders.includes(me())))||SUPSUB.some(s=>s.desk===desk&&s.levels.some(l=>ROLES.some(r=>r.id===l.role&&r.maps.some(mp=>mp.holder===me()))));
-const supDeskOn=d=>d==='grv'?supHolds('grv'):(canManage()||supHolds(d));
+const supDeskOn=d=>d==='plat'?supPlat():d==='grv'?supHolds('grv'):(canManage()||supHolds(d));
 /* ---------- the actions on a ticket ---------- */
 function supAsk(title,label,need,fn,extra){openModal(`<h3>${title}</h3>${extra||''}<label>${label}${need?' *':''}</label><textarea class="inp" name="r" rows="3"></textarea><div id="me" style="color:var(--bad);font-size:12px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,(f,c,bg)=>{const fd=new FormData(f), r=(fd.get('r')||'').trim();if(need&&!r)return bg.querySelector('#me').textContent=t('e_req');const ex=Object.fromEntries(fd);if(fn(r,ex)===false)return;c();render()})}
 function supOpen(id){const t=SUPT.find(x=>x.id===id);if(!t||!supCan(t))return;const m=me(), e=curE(t), s=supSub(t.sub), isReq=t.by===m||t.raisedBy===m, grv=t.desk==='grv';
@@ -8541,10 +8545,10 @@ function fuPayBanner(){if(!(canManage()||can('payroll','X')))return '';const mk=
 /* ---------- screens ---------- */
 Object.assign(T.en,{support:'Support Hub'});Object.assign(T.hi,{support:'सपोर्ट हब'});
 Object.assign(state,{sptab:'raise',spd:{},spq:'',spf:'mine',spt:'',kbq:''});
-const SPTABS=[['raise','Raise Ticket','टिकट बनाएँ'],['mine','My Tickets','मेरी टिकट'],['track','Track Request','रिक्वेस्ट ट्रैक करें'],['hr','HR Support','HR सपोर्ट'],['it','IT Support','IT सपोर्ट'],['admin','Admin Support','एडमिन सपोर्ट'],['grv','Grievance','शिकायत'],['kb','Knowledge Base','नॉलेज बेस'],['fb','Feedback & Rating','फ़ीडबैक और रेटिंग']];
-const spTabOn=k=>['hr','it','admin','grv'].includes(k)?supDeskOn(k):true;
+const SPTABS=[['raise','Raise Ticket','टिकट बनाएँ'],['mine','My Tickets','मेरी टिकट'],['track','Track Request','रिक्वेस्ट ट्रैक करें'],['hr','HR Support','HR सपोर्ट'],['it','IT Support','IT सपोर्ट'],['admin','Admin Support','एडमिन सपोर्ट'],['grv','Grievance','शिकायत'],['plat','Mirror-HR Support','Mirror-HR सपोर्ट'],['kb','Knowledge Base','नॉलेज बेस'],['fb','Feedback & Rating','फ़ीडबैक और रेटिंग']];
+const spTabOn=k=>['hr','it','admin','grv','plat'].includes(k)?supDeskOn(k):true;
 function supportPage(){const tabs=SPTABS.filter(x=>spTabOn(x[0])), tab=tabs.some(x=>x[0]===state.sptab)?state.sptab:'raise';
- const body={raise:spRaise,mine:spMine,track:spTrack,hr:()=>spDesk('hr'),it:()=>spDesk('it'),admin:()=>spDesk('admin'),grv:()=>spDesk('grv'),kb:spKb,fb:spFb}[tab]();
+ const body={raise:spRaise,mine:spMine,track:spTrack,hr:()=>spDesk('hr'),it:()=>spDesk('it'),admin:()=>spDesk('admin'),grv:()=>spDesk('grv'),plat:()=>spDesk('plat'),kb:spKb,fb:spFb}[tab]();
  return `<div class="page-h"><div><h1>${t('support')}</h1><p>${L('Raise a ticket, follow it, and find answers.','टिकट बनाएँ, उसे ट्रैक करें और जवाब खोजें।')}</p></div></div><div class="tabs">${tabs.map(([k,en,hi])=>`<button data-sptab="${k}" class="${tab===k?'on':''}">${L(en,hi)}</button>`).join('')}</div>${body}`}
 const _ph45=placeholder;placeholder=function(P){return P==='support'?supportPage():_ph45(P)};
 /* a Raise ticket button at the top of every Support Hub tab */
@@ -8567,7 +8571,7 @@ const spMine=()=>spRows(SUPT.filter(t=>t.by===me()||t.raisedBy===me()).slice().r
 function spTrack(){const q=state.spq.trim().toUpperCase(), t0=q?SUPT.find(x=>x.no===q&&supCan(x)):null;
  const line=t=>{const s=supSub(t.sub);return `<div class="card" style="margin-bottom:10px"><b>${t.no}</b> · ${esc(t.subject)} ${spStat(t)} <span style="color:var(--muted);font-size:13px">${supClock(t)}</span><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;align-items:center"><span class="pill p-teal">${L('Raised','बनी')} ${tsFmt(t.created)}</span>${s.levels.map((l,i)=>{const h=t.hist.filter(x=>x.lvl===i).slice(-1)[0], st=h?(h.result==='open'?'now':'done'):'';const r=ROLES.find(x=>x.id===l.role);return `<span>→</span><span class="pill ${st==='now'?'p-warn':st==='done'?'p-ok':'p-gray'}">L${i+1} ${esc(r?r.name:'?')}${h&&h.owner?` · ${esc(nm_(h.owner))}`:''}${h?` · ${tsFmt(h.start)}`:''}</span>`}).join('')}${t.status==='Resolved'||t.status==='Closed'?`<span>→</span><span class="pill p-ok">${L('Resolved','हल')} ${tsFmt(t.resolvedAt)}</span>`:''}</div><button class="btn btn-o btn-s" data-spopen="${t.id}">${L('Open','खोलें')}</button></div>`};
  return `<div class="tools"><input class="inp" id="spq" placeholder="${L('Ticket number, for example TKT-0001','टिकट नंबर, जैसे TKT-0001')}" value="${esc(state.spq)}" style="max-width:300px"><button class="btn btn-p btn-s" id="spGo">${L('Track','ट्रैक करें')}</button></div>${q?(t0?line(t0):`<div class="card"><p>${L('No ticket found with this number.','इस नंबर की कोई टिकट नहीं मिली।')}</p></div>`):''}<div class="sec-t">${L('My open tickets','मेरी खुली टिकट')}</div>${SUPT.filter(t=>(t.by===me()||t.raisedBy===me())&&!['Closed','Cancelled'].includes(t.status)).map(line).join('')||`<p style="color:var(--muted)">${L('No open ticket.','कोई खुली टिकट नहीं।')}</p>`}`}
-function spDesk(desk){const m=me(), f=state.spf, all=SUPT.filter(t=>t.desk===desk&&supCan(t)&&!(t.by===m&&!canManage()&&!t.hist.some(h=>h.holders.includes(m)))), mineQ=t=>supOpenSt(t)&&(curE(t).owner===m||curE(t).holders.includes(m)&&!curE(t).owner);
+function spDesk(desk){const m=me(), f=state.spf, all=SUPT.filter(t=>t.desk===desk&&supCan(t)&&!(t.by===m&&!canManage()&&!t.hist.some(h=>h.holders.includes(m)))), mineQ=t=>supOpenSt(t)&&(desk==='plat'||curE(t).owner===m||curE(t).holders.includes(m)&&!curE(t).owner);
  const rows=(f==='mine'?all.filter(mineQ):f==='open'?all.filter(t=>!['Closed','Cancelled','Resolved'].includes(t.status)):all.filter(t=>['Closed','Cancelled','Resolved'].includes(t.status))).slice().reverse();
  return `<div class="tools"><div class="seg">${[['mine','For me','मेरे लिए'],['open','All open','सभी खुली'],['done','Resolved and closed','हल और बंद']].map(([k,en,hi])=>`<button data-spf="${k}" class="${f===k?'on':''}">${L(en,hi)} (${(k==='mine'?all.filter(mineQ):k==='open'?all.filter(t=>!['Closed','Cancelled','Resolved'].includes(t.status)):all.filter(t=>['Closed','Cancelled','Resolved'].includes(t.status))).length})</button>`).join('')}</div></div>${spRows(rows,true)}`}
 function spKb(){const q=state.kbq.trim().toLowerCase(), E=can('support','E'), rows=KBA.filter(a=>a.active&&(!q||(a.title+a.body).toLowerCase().includes(q)));
