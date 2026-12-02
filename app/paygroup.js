@@ -171,7 +171,17 @@ try{
   NEWT.paygrp=['Pay Groups','पे ग्रुप'];NEWT.salmethod=['Salary method','सैलरी का तरीका'];
   const rl=SGR.find(g=>g.id==='rules');if(rl)rl.tabs=rl.tabs.filter(x=>x!=='salmethod');
   if(!SGR.some(g=>g.id==='pay')){const i=SGR.findIndex(g=>g.id==='xset'), at=i<0?SGR.length:i+1;SGR.splice(at,0,{id:'pay',en:'Payroll Setup',hi:'पेरोल सेटअप',tabs:['salmethod','paygrp']})}
-  const _stp=settingsTabOn;settingsTabOn=function(k){return (k==='paygrp'?modOn('payroll')&&(state.role==='admin'||state.role==='hr'):true)&&_stp(k)};
+  NEWT.sstrset=['Salary structure (grid)','सैलरी स्ट्रक्चर (ग्रिड)'];NEWT.statset=['Statutory rules','स्टेट्यूटरी नियम'];NEWT.minwset=['Wage rules','वेतन नियम'];
+  const pg=SGR.find(g=>g.id==='pay');if(pg)['sstrset','statset','minwset'].forEach(k=>{if(!pg.tabs.includes(k))pg.tabs.push(k)});
+  /* the settings of payroll are no longer tabs of the Payroll page */
+  for(let i=PAYT2.length-1;i>=0;i--)if(['stat','sstr','minw'].includes(PAYT2[i][0]))PAYT2.splice(i,1);
+  NAVSUB.payroll=NAVSUB.payroll.map(g=>(g[2]||[]).includes('stat')?[L('Assignment','असाइनमेंट').length?'Assignment and salary':'','असाइनमेंट और सैलरी',g[2].filter(x=>!['stat','minw','sstr'].includes(x))]:g);
+  const PMAP={stat:'statset',sstr:'sstrset',minw:'minwset'};
+  const _pp=payrollPage;payrollPage=function(){const k=PMAP[state.paytab];if(k){state.paytab='month';state.page='settings';state.stab=k;return settingsPage()}return _pp.apply(this,arguments)};
+  const _rr=render;render=function(){const r=_rr.apply(this,arguments);try{const m=$('#main');if(m&&state.page==='payroll'&&canManage()&&!m.querySelector('#payMoved')&&can('settings','V')&&['month','run','struct','stasg'].includes(state.paytab||'month')){
+      m.insertAdjacentHTML('afterbegin',`<div id="payMoved" style="background:var(--teal-l,#eaf5f2);border-radius:10px;padding:8px 14px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>${L('Salary method, Pay Groups, Salary structure (grid), Statutory rules and Wage rules are in Core Setting › Payroll Setup.','सैलरी का तरीका, पे ग्रुप, सैलरी स्ट्रक्चर (ग्रिड), स्टेट्यूटरी नियम और वेतन नियम Core Setting › Payroll Setup में हैं।')}</span><a href="#" id="payMovedGo" style="text-decoration:underline">${L('Open Payroll Setup','Payroll Setup खोलें')}</a></div>`);
+      const a=m.querySelector('#payMovedGo');if(a)a.onclick=e=>{e.preventDefault();state.page='settings';state.sgrp='pay';state.stab='salmethod';render()}}}catch(e){}return r};
+  const _stp=settingsTabOn;settingsTabOn=function(k){return (k==='paygrp'?modOn('payroll')&&(state.role==='admin'||state.role==='hr'):['sstrset','statset','minwset'].includes(k)?modOn('payroll')&&canManage():true)&&_stp(k)};
   const _bx=bindExtra;bindExtra=function(){_bx();const m=$('#main');if(!m)return;const on=(q,fn)=>m.querySelectorAll(q).forEach(fn), g=()=>grpById(+state.pgsel);
     on('#pgSel',s=>s.onchange=()=>{state.pgsel=+s.value;render()});
     on('[data-pgnew]',b=>b.onclick=()=>nameModal(null));on('[data-pgren]',b=>b.onclick=()=>nameModal(+b.dataset.pgren));
