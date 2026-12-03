@@ -16,7 +16,11 @@ const may=()=>canManage()||state.role==='manager';
 const actOk=id=>{const a=ACTS.find(x=>x.id===id);return !!(a&&!a.soon&&ckActOk(a))};
 /* put the employee into the dialog that just opened */
 function prefill(id,typeWords){setTimeout(()=>{const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;
-  ['emp','e'].forEach(n=>{const s=bg.querySelector(`select[name="${n}"]`);if(s&&[...s.options].some(o=>o.value==id)){s.value=String(id);s.dispatchEvent(new Event('change',{bubbles:true}))}});
+  const x=empById(id)||{}, has=s=>[...s.options].some(o=>o.value==id&&(low(o.textContent).includes(low(x.name).split(' ')[0])||low(o.textContent).includes(low(x.code))));
+  const sc=bg.querySelector('select[name="sc"]');if(sc&&[...sc.options].some(o=>o.value==='emp')&&sc.value!=='emp'){sc.value='emp';sc.dispatchEvent(new Event('change',{bubbles:true}));setTimeout(()=>prefill(id,typeWords),120);return}
+  const sels=[...bg.querySelectorAll('select')].filter(has), pick=['emp','e','to','v','employee','who','ee'].map(n=>sels.find(s=>s.name===n)).find(Boolean)||sels.find(s=>!['sign','mgr','fm','by','tr','trainer','rev','signer'].includes(s.name));
+  if(pick){pick.value=String(id);pick.dispatchEvent(new Event('change',{bubbles:true}))}
+  const cb=bg.querySelector(`input[type=checkbox][name="e${id}"]`);if(cb&&!cb.checked){cb.checked=true;cb.dispatchEvent(new Event('change',{bubbles:true}))}
   if(typeWords&&typeWords.length){const s=bg.querySelector('select[name="type"]');if(s){const o=[...s.options].find(o=>typeWords.some(w=>low(o.textContent).includes(w)));if(o){s.value=o.value;try{if(typeof ltInfo==='function')ltInfo(s)}catch(x){}s.dispatchEvent(new Event('change',{bubbles:true}))}}}},80)}
 /* open the 360 view of the employee on one tab (and month); without the Cockpit, the employee's profile */
 function open360(id,tab,mk){
@@ -28,7 +32,7 @@ const VIEW=(id,en,hi,kw,tab,perm,month)=>({id,en,hi,kw,month:!!month,ok:()=>can(
 const EA=[
  VIEW('ov','Overview (360)','सारांश (360)',['overview','360','summary','saransh','सारांश'],'ov','cockpit'),
  VIEW('prof','Profile and job details','प्रोफ़ाइल और नौकरी की जानकारी',['profile','detail','details','job','naukri','प्रोफ़ाइल','प्रोफाइल','नौकरी'],'prof','ck_profile'),
- {id:'salchg',en:'Change salary',hi:'सैलरी बदलें',kw:['salary','change','badlo','badalna','revise','revision','increment','hike','ctc','वेतन','सैलरी','बदलें','बदलो','बदलना'],
+ {id:'salchg',en:'Change salary',hi:'सैलरी बदलें',kw:['salary','change','badlo','badalna','ctc','वेतन','सैलरी','बदलें','बदलो','बदलना'],
   ok:()=>canManage()&&can('payroll','E'),run:e=>{const x=empById(e);if(typeof salMethod==='function'&&salMethod(x)==='ctc')ctcModal(e);else{state.page='employees';state.view={type:'edit',id:e};render()}}},
  VIEW('sal','Salary and payslip','सैलरी और पे-स्लिप',['salary','payslip','slip','vetan','tankhwah','वेतन','सैलरी','पे-स्लिप','पेस्लिप'],'sal','ck_salary',1),
  VIEW('att','Attendance (month wise)','हाज़िरी (महीने वार)',['attendance','hazri','haziri','present','absent','हाज़िरी','हाजिरी'],'att','ck_att',1),
@@ -38,7 +42,20 @@ const EA=[
  {id:'letter',en:'Issue a letter',hi:'पत्र जारी करें',kw:['letter','letters','issue','warning','notice','show','cause','appointment','experience','relieving','confirmation','पत्र','लेटर'],ok:()=>actOk('letter')&&can('eg_let','A'),
   run:(e,mk,words)=>{ckRun(ACTS.find(a=>a.id==='letter'));prefill(e,(words||[]).filter(w=>w.length>=4&&!['letter','letters','issue','पत्र','लेटर'].includes(w)))}},
  VIEW('let','Letters given','दिए गए पत्र',['letters','letter','पत्र'],'let','ck_letter'),
- {id:'edit',en:'Edit employee (manager, branch, status)',hi:'कर्मचारी बदलें (मैनेजर, ब्रांच, स्टेटस)',kw:['edit','update','manager','branch','transfer','status','designation','एडिट'],ok:()=>actOk('editemp'),run:e=>ckRun(ACTS.find(a=>a.id==='editemp'),e)},
+ {id:'edit',en:'Transfer or edit employee (manager, branch, designation, status)',hi:'ट्रांसफ़र या कर्मचारी बदलें (मैनेजर, ब्रांच, पद, स्टेटस)',kw:['edit','update','manager','branch','transfer','tabadla','status','designation','promotion','एडिट','ट्रांसफर','तबादला'],ok:()=>actOk('editemp'),run:e=>ckRun(ACTS.find(a=>a.id==='editemp'),e)},
+
+ {id:'task',en:'Give a task',hi:'टास्क दें',kw:['task','tasks','kaam','work','todo','assign','टास्क','काम'],ok:()=>typeof asgNewModal==='function'&&(canManage()||state.role==='manager'),run:e=>{asgNewModal();prefill(e)}},
+ {id:'incr',en:'Increment / salary revision',hi:'इंक्रीमेंट / वेतन संशोधन',kw:['increment','hike','raise','revise','revision','appraisal','badhotri','इंक्रीमेंट','बढ़ोतरी','संशोधन'],ok:()=>canManage()&&can('payroll','E'),
+  run:e=>{const x=empById(e);if(typeof salMethod==='function'&&salMethod(x)==='ctc')ctcModal(e);else srevModal(e)}},
+ {id:'shift',en:'Assign a shift',hi:'शिफ़्ट दें',kw:['shift','roster','timing','शिफ्ट','शिफ़्ट'],ok:()=>typeof assignModal==='function'&&(canManage()||can('timeoffice','E')),run:e=>{state.page='timeoffice';render();assignModal();prefill(e)}},
+ {id:'course',en:'Assign a training course',hi:'ट्रेनिंग कोर्स दें',kw:['course','courses','training','learning','assign','कोर्स','ट्रेनिंग'],ok:()=>actOk('asgc'),run:e=>{ckRun(ACTS.find(a=>a.id==='asgc'));prefill(e)}},
+ {id:'ojt',en:'Start on-the-job training (OJT)',hi:'ऑन-द-जॉब ट्रेनिंग (OJT) शुरू करें',kw:['ojt','coaching','onjob','training'],ok:()=>typeof ojtNewModal==='function'&&canManage(),run:e=>{state.page='training';state.tntab='ojt';render();ojtNewModal();prefill(e)}},
+ {id:'incs',en:'Assign an incentive structure',hi:'इंसेंटिव स्ट्रक्चर दें',kw:['incentive','commission','इंसेंटिव'],ok:()=>typeof incAsgModal==='function'&&canManage(),run:e=>{incAsgModal();prefill(e)}},
+ {id:'adj',en:'Addition or deduction in this month',hi:'इस महीने जोड़ या कटौती',kw:['addition','deduction','deduct','bonus','arrear','arrears','fine','katauti','कटौती','बोनस'],ok:()=>typeof adjModal==='function'&&canManage()&&can('payroll','E'),run:e=>{state.page='payroll';state.paym=state.paym||curMk();render();adjModal();prefill(e)}},
+ {id:'ltadj',en:'Add or cut a leave balance',hi:'छुट्टी का बैलेंस जोड़ें या घटाएँ',kw:['balance','credit','cut','leave','छुट्टी','बैलेंस'],ok:()=>actOk('ltadj'),run:e=>{ckRun(ACTS.find(a=>a.id==='ltadj'));prefill(e)}},
+ {id:'pip',en:'PIP or warning letter',hi:'PIP या चेतावनी पत्र',kw:['pip','warning','improvement','चेतावनी'],ok:()=>actOk('pip')&&can('eg_let','A'),run:e=>{ckRun(ACTS.find(a=>a.id==='pip'));prefill(e,['pip','warning'])}},
+ {id:'career',en:'Career growth assessment (promotion)',hi:'करियर ग्रोथ आकलन (प्रमोशन)',kw:['career','growth','promotion','promote','प्रमोशन','करियर'],ok:()=>typeof cgAssModal==='function'&&can('pms','E'),run:e=>cgAssModal(e)},
+ {id:'wish',en:'Send a wish (birthday or work anniversary)',hi:'शुभकामना भेजें (जन्मदिन या सालगिरह)',kw:['wish','birthday','bday','anniversary','badhai','बधाई','जन्मदिन'],ok:()=>typeof wishModal==='function',run:(e,mk,w)=>wishModal(e,(w||[]).some(x=>/anniv|सालगिरह/.test(x))?'anniv':'bday')},
  VIEW('doc','Documents','दस्तावेज़',['document','documents','doc','docs','kyc','दस्तावेज़','दस्तावेज'],'doc','ck_doc'),
  VIEW('adv','Advance and loan','एडवांस और लोन',['advance','loan','एडवांस','लोन'],'adv','ck_adv'),
  VIEW('exp','Expenses','एक्सपेंस',['expense','expenses','claim','kharcha','खर्च'],'exp','ck_exp'),
