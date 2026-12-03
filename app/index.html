@@ -1459,7 +1459,12 @@ Object.keys(TODAY_SEED).forEach(k=>{if(TODAY_SEED[k].in)ATT[k+'|'+TODAY_S]={...T
 const IMPORTS=[];
 
 /* shifts, assignments, holidays */
-const SHIFTS=[['SH-0900','Early',540,1080],['SH-0930','Regular',570,1110],['SH-1000','General',600,1140],['SH-1030','Late',630,1170]].map(([code,name,start,end],i)=>({id:i+1,code,name,start,end,brk:60,grace:10,branch:'',off:false}));
+const SHIFTS=[['SH-0900','Early',540,1080],['SH-0930','Regular',570,1110],['SH-1000','General',600,1140],['SH-1030','Late',630,1170]].map(([code,name,start,end],i)=>({id:i+1,code,name,start,end,brk:60,grace:10,branch:'',off:false,tolB:60,tolA:120,minH:0}));
+SHIFTS.push({id:5,code:'SH-1300',name:'Mid',start:780,end:1320,brk:60,grace:10,branch:'',off:false,tolB:60,tolA:120,minH:0},{id:6,code:'SH-2200',name:'Night',start:1320,end:360,brk:60,grace:10,branch:'',off:false,tolB:60,tolA:120,minH:0});
+/* shift groups for rotation: shifts are picked from SHIFTS; the shift of a day is the one nearest to the first punch, inside its tolerance */
+var SGROUPS=[{id:1,name:'Store Rotation',shifts:[1,5,6],def:1,close:4,off:false}];
+/* a shift changed by hand for one day of a rotation employee: key emp|date */
+var SHOV={};
 const ASSIGN=[];
 const WDN=i=>new Date(2026,0,4+i).toLocaleDateString(loc(),{weekday:'long'});
 const hm=n=>`${pad(Math.floor(n/60))}:${pad(n%60)}`;
@@ -1471,7 +1476,7 @@ function createRepeat(a){
   const why=!e.active?'Employee has left':!SHIFTS.find(s=>s.id===a.shift&&!s.off)?'Shift is inactive':ASSIGN.some(x=>x.emp===a.emp&&x.st==='Approved'&&overlap(x.from,x.to,f,t2))?'Another assignment already covers it':'';
   a.log=a.log||[];
   if(why){a.log.push({month:f.slice(0,7),text:`Skipped: ${why}`});return}
-  ASSIGN.push({id:++seq,emp:a.emp,shift:a.shift,from:f,to:t2,wo:a.wo,wot:a.wot,repeat:true,st:'Approved',auto:true,parent:a.id,log:[]});
+  ASSIGN.push({id:++seq,emp:a.emp,shift:a.shift,type:a.type,grp:a.grp,from:f,to:t2,wo:a.wo,wot:a.wot,repeat:true,st:'Approved',auto:true,parent:a.id,log:[]});
   a.log.push({month:f.slice(0,7),text:'Created automatically'});
 }
 [1,2,3,4,5,6,7].forEach(emp=>{
@@ -1542,13 +1547,13 @@ function timeofficePage(){
   <div class="tabs">${TOT.map(k=>`<button data-totab="${k}" class="${tab===k?'on':''}">${t('to_'+k)}</button>`).join('')}</div>${body}`;
 }
 function shiftsTab(){
-  return `<div class="card tw"><table class="tbl"><thead><tr><th>${t('sh_code')}</th><th>${t('sh_name')}</th><th>${t('sh_start')}</th><th>${t('sh_end')}</th><th>${t('sh_break')}</th><th>${t('sh_grace')}</th><th>${t('branch')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
-   SHIFTS.map(s=>`<tr style="${s.off?'opacity:.55':''}"><td><b>${s.code}</b></td><td>${esc(s.name)}</td><td>${hm(s.start)}</td><td>${hm(s.end)}</td><td>${s.brk}</td><td>${s.grace}</td><td>${s.branch?esc(nm('branches',s.branch)):t('all_branches')}</td>
+  return `<div class="card tw"><table class="tbl"><thead><tr><th>${t('sh_code')}</th><th>${t('sh_name')}</th><th>${t('sh_start')}</th><th>${t('sh_end')}</th><th>${t('sh_break')}</th><th>${t('sh_grace')}</th><th>${L('Tolerance (before / after)','टॉलरेंस (पहले / बाद)')}</th><th>${L('Min hours','न्यूनतम घंटे')}</th><th>${t('branch')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
+   SHIFTS.map(s=>`<tr style="${s.off?'opacity:.55':''}"><td><b>${s.code}</b></td><td>${esc(s.name)}${s.end<=s.start?' <span class="pill p-teal">'+L('Night','रात')+'</span>':''}</td><td>${hm(s.start)}</td><td>${hm(s.end)}</td><td>${s.brk}</td><td>${s.grace}</td><td>${(s.tolB??60)/60}h / ${(s.tolA??120)/60}h</td><td>${s.minH?s.minH+'h':'SLA ('+SLA.attFullHrs+'h)'}</td><td>${s.branch?esc(nm('branches',s.branch)):t('all_branches')}</td>
    <td><span class="pill ${s.off?'p-bad':'p-ok'}">${s.off?t('inactive_i'):t('active')}</span></td>
    <td style="text-align:right;white-space:nowrap">${can('timeoffice','E')?`<button class="btn btn-o btn-s" data-shed="${s.id}">${t('edit')}</button> <button class="btn btn-o btn-s ${s.off?'':'btn-d'}" data-shoff="${s.id}">${s.off?t('activate'):t('inactivate')}</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function shiftModal(id){
-  const r=id?SHIFTS.find(x=>x.id===id):{start:600,end:1140,brk:60,grace:10,branch:''};
+  const r=id?SHIFTS.find(x=>x.id===id):{start:600,end:1140,brk:60,grace:10,branch:'',tolB:60,tolA:120,minH:0};
   openModal(`<h3>${id?t('edit'):t('add')} · ${t('to_shifts')}</h3>
    <label>${t('sh_name')}</label><input class="inp" name="name" value="${esc(r.name||'')}">
    <label>${t('sh_start')}</label><input class="inp" type="time" name="start" value="${hm(r.start)}" required>
@@ -1556,13 +1561,16 @@ function shiftModal(id){
    <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="night" ${r.end<=r.start&&id?'checked':''}> ${L('Night shift: it ends the next day (for example 10:00 pm to 06:00 am)','रात की शिफ़्ट: अगले दिन ख़त्म होती है (जैसे रात 10 से सुबह 6)')}</label>
    <label>${t('sh_break')}</label><input class="inp" type="number" min="0" name="brk" value="${r.brk}">
    <label>${t('sh_grace')}</label><input class="inp" type="number" min="0" name="grace" value="${r.grace}">
+   <div class="fgrid"><div><label>${L('Tolerance before start (hours)','शुरू से पहले टॉलरेंस (घंटे)')}</label><input class="inp" type="number" min="0" max="12" step="0.5" name="tolB" value="${(r.tolB??60)/60}"></div><div><label>${L('Tolerance after start (hours)','शुरू के बाद टॉलरेंस (घंटे)')}</label><input class="inp" type="number" min="0" max="12" step="0.5" name="tolA" value="${(r.tolA??120)/60}"></div></div>
+   <small style="color:var(--muted)">${L('For rotation: a first punch in this window belongs to this shift.','रोटेशन के लिए: इस समय में आया पहला पंच इसी शिफ़्ट का माना जाएगा।')}</small>
+   <label>${L('Minimum working hours for Present (blank = SLA-043)','प्रेज़ेंट के लिए न्यूनतम घंटे (ख़ाली = SLA-043)')}</label><input class="inp" type="number" min="0" max="16" step="0.5" name="minH" value="${r.minH||''}">
    <label>${t('branch')}</label><select class="inp" name="branch"><option value="">${t('all_branches')}</option>${DATA.branches.filter(b=>!b.off).map(b=>`<option value="${b.id}" ${r.branch==b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select>
    <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div>
    <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
   (f,close,bg)=>{
     const v=Object.fromEntries(new FormData(f));
     if(!v.name.trim()){bg.querySelector('#me').textContent=t('e_req');return}
-    const o={name:v.name.trim(),start:hmIn(v.start),end:hmIn(v.end),brk:+v.brk||0,grace:+v.grace||0,branch:v.branch?+v.branch:''};
+    const o={name:v.name.trim(),start:hmIn(v.start),end:hmIn(v.end),brk:+v.brk||0,grace:+v.grace||0,branch:v.branch?+v.branch:'',tolB:Math.round((+v.tolB||0)*60),tolA:Math.round((+v.tolA||0)*60),minH:+v.minH||0};
     if(v.night&&o.end>=o.start){bg.querySelector('#me').textContent=L('A night shift ends the next day: the end time must be earlier than the start time','रात की शिफ़्ट अगले दिन ख़त्म होती है: ख़त्म का समय शुरू से पहले का हो');return}
     if(!v.night&&o.end<=o.start){bg.querySelector('#me').textContent=L('The end is before the start. If the shift ends the next day, tick "Night shift".','ख़त्म शुरू से पहले है। अगर शिफ़्ट अगले दिन ख़त्म होती है तो "रात की शिफ़्ट" पर टिक करें।');return}
     if(id){audit('Shift','Edit',r.code,diffTxt(r,o));Object.assign(r,o)}
@@ -1572,7 +1580,7 @@ function shiftModal(id){
 function assignTab(){
   const tm=asgMgr()?asgIds():null, rows=[...ASSIGN].filter(a=>!tm||tm.has(a.emp)).sort((a,b)=>a.from<b.from?1:a.from>b.from?-1:a.emp-b.emp);
   return `<div class="tools"><input class="inp grow" id="shq" placeholder="${L('Search employee by name or code','नाम या कोड से कर्मचारी खोजें')}"></div><div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('as_shift')}</th><th>${t('from')}</th><th>${t('to')}</th><th>${t('wo')}</th><th>${t('repeat_m')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
-   rows.map(a=>{const sh=SHIFTS.find(s=>s.id===a.shift)||{}, em=empById(a.emp), asn=esc((em.name+' '+em.code).toLowerCase());return `<tr data-asn="${asn}"><td><b>${esc(em.name)}</b></td><td>${esc(sh.name||'-')} <small style="color:var(--muted)">${hm(sh.start||0)}</small></td><td>${fmtS(a.from)}</td><td>${fmtS(a.to)}</td>
+   rows.map(a=>{const sh=SHIFTS.find(s=>s.id===a.shift)||{}, em=empById(a.emp), asn=esc((em.name+' '+em.code).toLowerCase());return `<tr data-asn="${asn}"><td><b>${esc(em.name)}</b></td><td>${a.type==='R'?esc((SGROUPS.find(g=>g.id===a.grp)||{}).name||'-')+` <span class="pill p-teal">${L('Rotation','रोटेशन')}</span>`:esc(sh.name||'-')+` <small style="color:var(--muted)">${hm(sh.start||0)}</small>`}</td><td>${fmtS(a.from)}</td><td>${fmtS(a.to)}</td>
    <td>${a.wo>=0?`${WDN(a.wo)} · ${t(a.wot==='F'?'wo_full':a.wot==='FH'?'wo_fh':'wo_sh')}`:t('wo_none')}</td>
    <td>${a.repeat?'✓':'—'} ${a.auto?`<span class="pill p-teal">${t('auto_t')}</span>`:''}</td><td><span class="pill p-ok">${t('approved')}</span></td>
    <td style="text-align:right;white-space:nowrap">${can('timeoffice','E')&&!asgMgr()?`<button class="btn btn-p btn-s" data-shch="${a.id}">${L('Change shift','शिफ़्ट बदलें')}</button> `:''}${(can('timeoffice','E')||asgMgr())?`<button class="btn btn-o btn-s" data-woch="${a.id}">${L('Change weekly off','साप्ताहिक अवकाश बदलें')}</button> `:''}${a.repeat&&(can('timeoffice','E')||asgMgr())?`<button class="btn btn-o btn-s" data-stop="${a.id}">${t('stop_repeat')}</button>`:''}</td></tr>
@@ -1582,7 +1590,7 @@ function assignModal(){
   const today=TODAY_S;
   openModal(`<h3>${t('add')} · ${t('to_assign')}</h3>
    <label>${t('employees')}</label><select class="inp" name="emp">${asgPeople().map(e=>`<option value="${e.id}">${esc(e.name)} (${e.code})</option>`).join('')}</select>
-   <label>${t('as_shift')}</label><select class="inp" name="shift">${SHIFTS.filter(s=>!s.off).map(s=>`<option value="${s.id}">${esc(s.name)} ${hm(s.start)}-${hm(s.end)}</option>`).join('')}</select>
+   ${shTypeFields()}
    <label>${t('from')}</label><input class="inp" type="date" name="from" value="${today}" required>
    <label>${t('to')}</label><input class="inp" type="date" name="to">
    <label>${t('wo')}</label><select class="inp" name="wo"><option value="-1">${t('wo_none')}</option>${[0,1,2,3,4,5,6].map(i=>`<option value="${i}" ${i===0?'selected':''}>${WDN(i)}</option>`).join('')}</select>
@@ -1592,16 +1600,17 @@ function assignModal(){
    <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
   (f,close,bg)=>{
     const v=Object.fromEntries(new FormData(f)), err=k=>{bg.querySelector('#me').textContent=t(k)}, emp=+v.emp, e=empById(emp);
-    const from=v.from, to=v.to||monthEnd(from), sh=SHIFTS.find(s=>s.id==v.shift);
+    const from=v.from, to=v.to||monthEnd(from), rot=v.stype==='R', grp=rot&&SGROUPS.find(g=>g.id==v.grp&&!g.off), sh=rot?(grp&&SHIFTS.find(s=>s.id===grp.def)):SHIFTS.find(s=>s.id==v.shift);
+    if(rot&&!grp){bg.querySelector('#me').textContent=L('Choose a shift group','शिफ़्ट ग्रुप चुनें');return}
     if(!sh||sh.off)return err('e_shift_off');
     if(to<from)return err('e_dates');
     if(from<e.doj)return err('e_before_doj');
     if(asgMgr()&&!asgPeople().some(x=>x.id===emp))return err('e_notteam');
     if(asgMgr()&&asgLocked(emp,from,to))return err('e_locked');
     if(ASSIGN.some(a=>a.emp===emp&&a.st==='Approved'&&overlap(a.from,a.to,from,to)))return err('e_overlap2');
-    const a={id:++seq,emp,shift:sh.id,from,to,wo:+v.wo,wot:v.wot,repeat:!!v.repeat,st:'Approved',log:[]};
+    const a={id:++seq,emp,shift:sh.id,type:rot?'R':'F',grp:rot?grp.id:null,from,to,wo:+v.wo,wot:v.wot,repeat:!!v.repeat,st:'Approved',log:[]};
     ASSIGN.push(a);if(a.repeat)createRepeat(a);
-    audit('Shift assignment','Add',`${e.code} ${e.name}`,`${sh.name} ${from} to ${to}`);
+    audit('Shift assignment','Add',`${e.code} ${e.name}`,`${rot?'Rotation: '+grp.name:sh.name} ${from} to ${to}`);
     close();toast(t('saved'));render()});
 }
 function hbankTab(){
@@ -13374,7 +13383,7 @@ function bulkAssignModal(pre){pre=pre&&pre.emp?pre:null;const picked=new Set(pre
   <label style="margin-top:10px">${L('Search employee','कर्मचारी खोजें')}</label><input class="inp" id="asQ" placeholder="${L('Name, code or designation','नाम, कोड या पद')}">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px"><span id="asCnt" class="pill p-teal"></span><span style="font-size:12px"><a href="#" id="asTick">${L('Tick all shown','दिखे हुए सब चुनें')}</a> · <a href="#" id="asUntick">${L('Untick all shown','दिखे हुए सब हटाएँ')}</a> · <a href="#" id="asClear">${L('Clear all','सब हटाएँ')}</a></span></div>
   <div id="asList" class="card tw" style="padding:6px 10px;max-height:180px;overflow:auto"></div>
-  <label>${t('as_shift')}</label><select class="inp" name="shift">${SHIFTS.filter(s=>!s.off).map(s=>`<option value="${s.id}">${esc(s.name)} ${hm(s.start)}-${hm(s.end)}</option>`).join('')}</select>
+  ${shTypeFields()}
   <div class="fgrid"><div><label>${t('from')}</label><input class="inp" type="date" name="from" value="${pre&&pre.from||TODAY_S}" required></div><div><label>${t('to')}</label><input class="inp" type="date" name="to"></div></div>
   <label style="margin-top:10px">${L('If a person already has a shift in these dates','जिसे इन तारीख़ों में पहले से शिफ़्ट है')}</label>
   <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:4px 0"><input type="radio" name="mode" value="skip" ${pre?'':'checked'}> <span><b>${L('Skip them','उन्हें छोड़ें')}</b> <small style="color:var(--muted)">${L('nothing is changed','कुछ नहीं बदलता')}</small></span></label>
@@ -13383,8 +13392,8 @@ function bulkAssignModal(pre){pre=pre&&pre.emp?pre:null;const picked=new Set(pre
   <div class="fgrid"><div><label>${t('wo')}</label><select class="inp" name="wo"><option value="-1">${t('wo_none')}</option>${[0,1,2,3,4,5,6].map(i=>`<option value="${i}" ${i===0?'selected':''}>${WDN(i)}</option>`).join('')}</select></div><div><label>${t('wo_type')}</label><select class="inp" name="wot"><option value="F">${t('wo_full')}</option><option value="FH">${t('wo_fh')}</option><option value="SH">${t('wo_sh')}</option></select></div></div>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="repeat" checked> ${t('repeat_m')}</label>
   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" id="asGo">${L('Assign','असाइन करें')}</button></div>`,
- (f,close,bgm)=>{const v=Object.fromEntries(new FormData(f)), ids=[...picked], sh=SHIFTS.find(s=>s.id==v.shift), er=m=>bgm.querySelector('#me').textContent=m;
-  if(!ids.length)return er(L('Select at least one employee','कम से कम एक कर्मचारी चुनें'));if(!sh||sh.off)return er(t('e_shift_off'));
+ (f,close,bgm)=>{const v=Object.fromEntries(new FormData(f)), ids=[...picked], rot=v.stype==='R', grp=rot&&SGROUPS.find(g=>g.id==v.grp&&!g.off), sh=rot?(grp&&SHIFTS.find(s=>s.id===grp.def)):SHIFTS.find(s=>s.id==v.shift), er=m=>bgm.querySelector('#me').textContent=m;
+  if(!ids.length)return er(L('Select at least one employee','कम से कम एक कर्मचारी चुनें'));if(rot&&!grp)return er(L('Choose a shift group','शिफ़्ट ग्रुप चुनें'));if(!sh||sh.off)return er(t('e_shift_off'));
   const from=v.from, to=v.to||monthEnd(from);if(to<from)return er(t('e_dates'));
   const skip=[];let n=0, repl=0;
   ids.forEach(emp=>{const e=empById(emp);
@@ -13395,8 +13404,8 @@ function bulkAssignModal(pre){pre=pre&&pre.emp?pre:null;const picked=new Set(pre
     if(o.to>to)ASSIGN.push({id:++seq,emp:o.emp,shift:o.shift,from:addD(to,1),to:o.to,wo:o.wo,wot:o.wot,repeat:o.repeat,st:'Approved',log:[],split:o.id});
     if(o.from<from)o.to=addD(from,-1);else ASSIGN.splice(ASSIGN.indexOf(o),1);
     audit('Shift assignment','Replaced',`${e.code} ${e.name}`,`${osh} ${o.from} to ${o.to} → ${sh.name} from ${from}`);repl++});
-   const a={id:++seq,emp,shift:sh.id,from,to,wo:+v.wo,wot:v.wot,repeat:!!v.repeat,st:'Approved',log:[]};ASSIGN.push(a);if(a.repeat)createRepeat(a);n++});
-  audit('Shift assignment','Bulk',`${sh.name} ${from} to ${to}`,`${n} assigned, ${repl} replaced, ${skip.length} skipped`);close();toast(`${n} ${L('assigned','असाइन हुए')}${repl?` · ${repl} ${L('shifts replaced','शिफ़्ट बदली')}`:''}`);
+   const a={id:++seq,emp,shift:sh.id,type:rot?'R':'F',grp:rot?grp.id:null,from,to,wo:+v.wo,wot:v.wot,repeat:!!v.repeat,st:'Approved',log:[]};ASSIGN.push(a);if(a.repeat)createRepeat(a);n++});
+  audit('Shift assignment','Bulk',`${rot?'Rotation: '+grp.name:sh.name} ${from} to ${to}`,`${n} assigned, ${repl} replaced, ${skip.length} skipped`);close();toast(`${n} ${L('assigned','असाइन हुए')}${repl?` · ${repl} ${L('shifts replaced','शिफ़्ट बदली')}`:''}`);
   if(skip.length)listModal(`${L('Not assigned','असाइन नहीं हुए')}: ${skip.length}`,skip.map(esc));else render();if(skip.length)render()});
  const $$=s=>bg.querySelector(s), codesEl=$$('[name=codes]');
  const shown=()=>{const f={...f0};bg.querySelectorAll('[data-bf]').forEach(s=>f[s.dataset.bf]=s.value);
@@ -16427,6 +16436,6 @@ function hrCatchUp(){if(!ltAll())return;try{
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
-<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script>
+<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script><script src="shift2.js"></script>
 </body>
 </html>
