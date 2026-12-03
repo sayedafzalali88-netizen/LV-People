@@ -42,4 +42,16 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(state.page==='pms'&&state.pmtab==='counsel'&&can('pms','E')){const m=$('#main');const tools=m&&m.querySelector('.tools');
     if(tools&&!tools.querySelector('[data-ctnew]'))tools.insertAdjacentHTML('beforeend',`<button class="btn btn-p" data-ctnew style="margin-left:8px">${t('ct_new')}</button>`)}}catch(e){}return r}}
 
+/* the counselling history of one employee, for the Cockpit 360 view (all months, latest first) */
+function ckCns(e){
+  const rows=Object.values(CT).filter(c=>c.emp===e.id&&c.status!=='Not Required').sort((a,b)=>a.p<b.p?1:-1);
+  if(!rows.length)return `<div class="card"><p style="color:var(--muted)">${L('No counselling case so far.','अब तक कोई काउंसलिंग केस नहीं।')}</p></div>`;
+  const done=rows.filter(c=>c.status==='Completed').length;
+  return `<div class="card tw"><div style="padding:14px 18px 0"><h3 style="margin:0">${L('Counselling history','काउंसलिंग का इतिहास')}</h3><small style="color:var(--muted)">${L('Cases','केस')}: ${rows.length} · ${L('completed','पूरे')}: ${done} · ${L('open','खुले')}: ${rows.length-done}</small></div>
+  <table class="tbl"><thead><tr><th>${L('Month','महीना')}</th><th>${t('ct_reason')}</th><th>${t('ct_mgr')}</th><th>${t('ct_due')}</th><th>${t('status')}</th><th>${L('Notes','नोट')}</th></tr></thead><tbody>
+  ${rows.map(c=>`<tr><td>${esc(c.p)}</td><td>${c.manual?`<span class="pill p-teal">${t('ct_manual')}</span> ${esc(c.note||'')}`:c.reasons.map(r=>`<span class="pill p-warn" style="margin-right:4px">${t('ct_'+r)}</span>`).join('')}</td>
+   <td>${nmE(ctMgr(c))}</td><td>${fmtY(c.due)}</td><td><span class="pill ${c.status==='Completed'?'p-ok':c.due<TODAY_S?'p-bad':'p-warn'}">${t(c.status==='Completed'?'ct_done':c.due<TODAY_S?'ct_overdue':'ct_open')}</span></td>
+   <td style="font-size:12px">${c.done?`${fmtY(c.done.date)} · ${esc(c.done.disc||'')}`:'—'}</td></tr>`).join('')}</tbody></table></div>`}
+window.ckCns=ckCns;
+
 })();

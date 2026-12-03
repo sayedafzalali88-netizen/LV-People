@@ -36,7 +36,7 @@ render=function(){const r=_rSM.apply(this,arguments);
   try{const m=$('#main'), k=LINKS[state.page];
     if(m&&k&&can('settings','V')&&!m.querySelector('#setMoved')){
       m.insertAdjacentHTML('afterbegin',`<div id="setMoved" style="background:var(--teal-l,#eaf5f2);border-radius:10px;padding:8px 14px;font-size:13px;margin-bottom:10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>${L('The setup of this module is in Core Setting.','इस मॉड्यूल का सेटअप Core Setting में है।')}</span><a href="#" id="setMovedGo" style="color:var(--teal,#0f766e);font-weight:600">${L('Open '+k[2],k[3]+' खोलें')} ›</a></div>`);
-      m.querySelector('#setMovedGo').onclick=e=>{e.preventDefault();state.page='settings';state.sgrp=k[0];state.stab=k[1];render()};
+      m.querySelector('#setMovedGo').onclick=e=>{e.preventDefault();state.page='settings';state.sgrp=k[0];state.sgSeen=k[0];state.stab=k[1];render()};
     }}catch(e){}
   return r};
 })();
