@@ -56,6 +56,7 @@ const EA=[
  {id:'pip',en:'PIP or warning letter',hi:'PIP या चेतावनी पत्र',kw:['pip','warning','improvement','चेतावनी'],ok:()=>actOk('pip')&&can('eg_let','A'),run:e=>{ckRun(ACTS.find(a=>a.id==='pip'));prefill(e,['pip','warning'])}},
  {id:'career',en:'Career growth assessment (promotion)',hi:'करियर ग्रोथ आकलन (प्रमोशन)',kw:['career','growth','promotion','promote','प्रमोशन','करियर'],ok:()=>typeof cgAssModal==='function'&&can('pms','E'),run:e=>cgAssModal(e)},
  {id:'wish',en:'Send a wish (birthday or work anniversary)',hi:'शुभकामना भेजें (जन्मदिन या सालगिरह)',kw:['wish','birthday','bday','anniversary','badhai','बधाई','जन्मदिन'],ok:()=>typeof wishModal==='function',run:(e,mk,w)=>wishModal(e,(w||[]).some(x=>/anniv|सालगिरह/.test(x))?'anniv':'bday')},
+ {id:'counsel',en:'Assign counselling',hi:'काउंसलिंग दें',kw:['counsel','counsels','counseling','counselling','counsellor','counselor','काउंसलिंग','काउंसिलिंग','काउंसलर'],ok:()=>can('pms','E')&&typeof ctNewModal==='function',run:(e)=>{state.page='pms';state.pmtab='counsel';render();ctNewModal();prefill(e)}},
  VIEW('doc','Documents','दस्तावेज़',['document','documents','doc','docs','kyc','दस्तावेज़','दस्तावेज'],'doc','ck_doc'),
  VIEW('adv','Advance and loan','एडवांस और लोन',['advance','loan','एडवांस','लोन'],'adv','ck_adv'),
  VIEW('exp','Expenses','एक्सपेंस',['expense','expenses','claim','kharcha','खर्च'],'exp','ck_exp'),

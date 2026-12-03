@@ -2406,7 +2406,7 @@ function ctSync(){
     if(c.status!=='Completed')c.status=c.reasons.length?'Open':'Not Required';
   });
 }
-const ctMgr=c=>{const e=empById(c.emp);return e.mgr?+e.mgr:(c.asg||0)};
+const ctMgr=c=>{if(c.by)return +c.by;const e=empById(c.emp);return e.mgr?+e.mgr:(c.asg||0)};
 AUTO2['KPI-025']=(e,k,p)=>{ctSync();const c=Object.values(CT).filter(x=>x.p===p&&x.status!=='Not Required'&&ctMgr(x)===e.id);
   if(!c.length)return kFull(k,L('No counselling cases = 100%','कोई काउंसलिंग केस नहीं = 100%'));
   const d=c.filter(x=>x.status==='Completed').length;return kS(k,d/c.length*k.max,`${d} / ${c.length}`)};
@@ -16427,6 +16427,6 @@ function hrCatchUp(){if(!ltAll())return;try{
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
-<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script>
+<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script>
 </body>
 </html>
