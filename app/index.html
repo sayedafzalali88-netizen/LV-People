@@ -1878,7 +1878,7 @@ const mPill=m=>`<span class="pill ${m==='Auto'?'p-ok':m==='Manager Scoring'?'p-w
 /* ---------- PMS page ---------- */
 RIGHTS.hr.pms='VAEPX'.split('');RIGHTS.admin.pms='VAEPX'.split('');
 Object.assign(state,{pmtab:null,kq:'',kcat:'',kmeth:'',kfilt:'',mcp:CUR_P,mcview:null});
-function pmsTabs(){return can('pms','E')?['overview','desk','dash','master','assign','formula','dsr','eval','audit','chk','survey','perf','close','counsel','career','cframe','pcase','letters','recog','mycareer','mine']:state.role==='manager'?['desk','eval','audit','counsel','pcase','letters','survey','recog','mycareer','mine','team']:['mine','mycareer','audit','letters','survey','recog']}
+function pmsTabs(){return can('pms','E')?['overview','desk','dash','assign','eval','audit','chk','survey','perf','close','counsel','pcase','letters','recog','mycareer','mine']:state.role==='manager'?['desk','eval','audit','counsel','pcase','letters','survey','recog','mycareer','mine','team']:['mine','mycareer','audit','letters','survey','recog']}
 function pmsPage(){
   try{pcSweep()}catch(x){}
   const tabs=pmsTabs(), tab=tabs.includes(state.pmtab)?state.pmtab:tabs[0];
@@ -3045,7 +3045,7 @@ Object.assign(AUTO2,{
    const days=[];for(let d=KSD();d<=TODAY_D;d++){const s=dayRec(e.id,d).st;if(s==='P'||s==='L')days.push(d)}if(!days.length)return kN(L('No applicable day','कोई लागू दिन नहीं'));
    const sc=days.reduce((a,d)=>a+Math.min(1,rows.filter(r=>r.date===ds(d)).length/SLA.callT),0)/days.length*100;return kS(k,sc*k.max/100,`${sc.toFixed(1)}% (${days.length} ${L('days','दिन')})`)}
 });
-function crmTabs(){return canManage()?['list','dup','tgt','setup','cmp','form']:state.role==='manager'?['form','list','cmp']:['form']}
+function crmTabs(){return canManage()?['list','dup','tgt','cmp','form']:state.role==='manager'?['form','list','cmp']:['form']}
 function crmPage(){
   const tabs=crmTabs(), tab=tabs.includes(state.crtab)?state.crtab:tabs[0];
   const body={form:crForm,list:crList,dup:crDup,tgt:crTgt,setup:crSetup,cmp:crCmp}[tab]();
@@ -3141,7 +3141,7 @@ AUTO2['KPI-143']=(e,k,p)=>{const revs=(SMAP[e.id]||[]).map(r=>SREV[e.id+'|'+r+'|
   if(!revs.length)return kP(L('No stock ageing review submitted','कोई स्टॉक एजिंग रिव्यू जमा नहीं'));
   const real=revs.filter(x=>!x.noStock);if(!real.length)return kN(L('No stock to review','रिव्यू के लिए स्टॉक नहीं'));
   const m=real.reduce((a,x)=>a+reviewScore(x),0)/real.length;return kS(k,m*k.max/100,`${m.toFixed(1)}% (${real.length} ${L('reviews','रिव्यू')})`)};
-function stockTabs(){return canManage()?['tasks','map','set']:['tasks']}
+function stockTabs(){return canManage()?['tasks']:['tasks']}
 function stockPage(){
   const tabs=stockTabs(), tab=tabs.includes(state.sttab)?state.sttab:'tasks';
   const body={tasks:stTasks,map:stMap,set:stSet}[tab]();
@@ -4243,10 +4243,10 @@ function taModal(id){
 }
 /* the Settings page itself: new tabs first, the old org / rights / audit tabs kept */
 function settingsPage(){
-  const tabs=['general','orgimp','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','aprof','awho','nevents','nmsg','nrem','nlog','supsetup','autotask','salmethod','paygrp','sstrset','statset','minwset','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
+  const tabs=['general','orgimp','theme',...Object.keys(ORG),'gregion','country','bregion','state','district','city','zone','roles','workflow','automation','rights','aprof','awho','nevents','nmsg','nrem','nlog','supsetup','autotask','salmethod','paygrp','sstrset','statset','minwset','tnsetup','crsetup','mksetup','stkw','stkmap','rwsetup','pmmaster','pmformula','pmdsr','pmcareer','pmcframe','astmst','bsrc','bdev','bmap','bapi','blog','shifts','hbank','hcal','ltype','lvpol','lrule','atpol','xtype','tgrade','tcity','trule','xtpl','wtpl','sla','series','close','induction','daily','alt','stk','licence','accounts','audit'].filter(settingsTabOn), tab=tabs.includes(state.stab)?state.stab:'general';
   const head=`<div class="page-h"><div><h1>${t('settings')}</h1><p>${t('settings_sub')}</p></div>${ORG[tab]&&can('settings','A')?`<button class="btn btn-p" data-sadd>+ ${t('add')} ${t(tab)}</button>`:''}</div>
    <div class="tabs">${tabs.map(k=>`<button data-stab="${k}" class="${tab===k?'on':''}">${stLabel(k)}</button>`).join('')}</div>`;
-  const body={orgimp:()=>window.orgImpTab(),paygrp:()=>window.paygrpTab(),sstrset:()=>sstrTab(),statset:()=>statTab(),minwset:()=>minwTab(),general:generalTab,aprof:aprofTab,awho:awhoTab,autotask:autoTaskTab,salmethod:salMethodTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
+  const body={orgimp:()=>window.orgImpTab(),paygrp:()=>window.paygrpTab(),sstrset:()=>sstrTab(),statset:()=>statTab(),minwset:()=>minwTab(),tnsetup:()=>tnSetup(),crsetup:()=>crSetup(),mksetup:()=>mxSetup(),stkw:()=>stSet(),stkmap:()=>stMap(),rwsetup:()=>rwSetupTab(),pmmaster:()=>pmMaster(),pmformula:()=>pmFormula(),pmdsr:()=>pmDsr(),pmcareer:()=>pmCareer(),pmcframe:()=>pmCFrame(),astmst:()=>astMst(),general:generalTab,aprof:aprofTab,awho:awhoTab,autotask:autoTaskTab,salmethod:salMethodTab,licence:licenceTab,accounts:accountsTab,sla:slaTab,series:seriesTab,close:closeTab,roles:rolesTab,workflow:workflowTab,automation:automationTab,induction:indTplTab,daily:dailyTplTab,alt:altSetTab,stk:stkSetTab,nevents:nEventsTab,nmsg:nMsgTab,nrem:nRemTab,nlog:nLogTab,supsetup:supSetTab,shifts:shiftsSetTab,hbank:hbankSetTab,hcal:hcalSetTab,ltype:ltypeTab,lrule:lruleTab,lvpol:lvpolTab,atpol:atpolTab,theme:themeTab,xtype:xtypeTab,tgrade:tgradeTab,tcity:tcityTab,trule:truleTab,xtpl:xtplTab,wtpl:wtplTab,bsrc:bsrcTab,bdev:bdevTab,bmap:bmapTab,bapi:bapiTab,blog:blogTab,gregion:()=>locTab('gregion'),country:()=>locTab('country'),bregion:()=>locTab('bregion'),state:()=>locTab('state'),district:()=>locTab('district'),city:()=>locTab('city'),zone:()=>locTab('zone')}[tab];
   if(body)return head+body();
   if(tab==='rights')return head+rightsTab();
   if(tab==='audit')return head+auditTab();
@@ -5523,7 +5523,7 @@ AUTO2['KPI-180']=(e,k,p)=>{const ps=SRC.post.filter(x=>x.creator==e.id&&x.posted
 AUTO2['KPI-181']=(e,k,p)=>{const ps=SRC.post.filter(x=>x.creator==e.id&&x.ptype==='Video'&&x.posted&&inM(x.posted,p));if(!ps.length)return kN(L('No video post this month','इस महीने कोई वीडियो पोस्ट नहीं'));
   if(ps.some(x=>addD(x.posted,SLA.postWin)>TODAY_S))return kP(L('Numbers are not final yet (measurement window)','आँकड़े अभी अंतिम नहीं (माप की अवधि)'));
   const a=ps.reduce((s,x)=>s+Math.min(100,x.views/(mxPlat(x.platform).views||SLA.viewMin)*100),0)/ps.length;return kS(k,a*k.max/100,`${a.toFixed(1)}% (${ps.length})`)};
-function marketingTabs(){return canManage()?['content','reviews','camp','posts','cal','setup']:state.role==='manager'?['cal','content']:['content']}
+function marketingTabs(){return canManage()?['content','reviews','camp','posts','cal']:state.role==='manager'?['cal','content']:['content']}
 const MXL={content:['Content items','कंटेंट आइटम'],reviews:['Reviews','रिव्यू'],camp:['Campaigns','कैंपेन'],posts:['Post performance','पोस्ट प्रदर्शन'],cal:['Content calendar','कंटेंट कैलेंडर'],setup:['Setup','सेटअप']};
 function marketingPage(){
   mxSync();const tabs=marketingTabs(), tab=tabs.includes(state.mxtab)?state.mxtab:tabs[0];
@@ -9301,7 +9301,7 @@ SLAR.push({id:'SLA-045',kpi:'—',name:['Self training','सेल्फ ट्�
 Object.assign(T.en,{learnmgr:'Self Training admin',cr_cour:'Courses pending'});Object.assign(T.hi,{learnmgr:'सेल्फ ट्रेनिंग एडमिन',cr_cour:'कोर्स बाकी'});
 PAGES.push('learnmgr');['admin','hr'].forEach(r=>RIGHTS[r].learnmgr='VAEX'.split(''));Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].learnmgr)RIGHTS[r].learnmgr=[]});PAGEMOD.learnmgr='training';
 Object.assign(TNL,{learn:['My Courses','मेरे कोर्स'],courses:['Courses','कोर्स'],ccat:['Course categories','कोर्स कैटेगरी'],lrights:['Course rights','कोर्स के अधिकार'],assign:['Assign courses','कोर्स असाइन'],progress:['Course Progress','कोर्स की प्रगति']});
-function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','hist','setup','rtpl','mine']:state.role==='manager'?['cal','div','ojt','ind','hist','mine']:['mine','ind','hist'], a=base.slice();
+function trainingTabs(){const base=canManage()?['cal','viva','div','ojt','ind','hist','rtpl','mine']:state.role==='manager'?['cal','div','ojt','ind','hist','mine']:['mine','ind','hist'], a=base.slice();
  a.splice(a.indexOf('ind')+1,0,'learn');if(can('learnmgr','V')){a.splice(a.indexOf('learn')+1,0,'courses','assign','progress');a.push('ccat')}
  else{if(lrHas('assign'))a.push('assign');if(lrHas('assign')||lrHas('check'))a.push('progress')}
  if(state.role==='admin')a.push('lrights');
@@ -11104,7 +11104,7 @@ function areqNew(emp,o){const r={id:++seq,no:sysNo('ASR',AREQ.length+1),emp,kind
  if(o.kind==='return')notify(astHolders(empById(emp)),`${L('Please collect the asset from','एसेट वापस लें')} ${nm_(emp)}: ${astL(itemOf(AIS.find(a=>a.id===o.asg).item))}`,{page:'assets',tab:'req'},'AS|rr'+r.id);else areqStart(r);return r}
 /* ---- pages ---- */
 const astIn=()=>can('assets','E');
-function assetsPage(){const tabs=[['inv',['Inventory','इन्वेंटरी']],['iss',['Employee assets','कर्मचारी एसेट']],['req',['Requests','माँगें']],['ret',['Exit handover','एक्ज़िट हैंडओवर']],...(astIn()?[['mst',['Types','प्रकार']]]:[])], tab=tabs.some(x=>x[0]===state.astab)?state.astab:'inv';
+function assetsPage(){const tabs=[['inv',['Inventory','इन्वेंटरी']],['iss',['Employee assets','कर्मचारी एसेट']],['req',['Requests','माँगें']],['ret',['Exit handover','एक्ज़िट हैंडओवर']]], tab=tabs.some(x=>x[0]===state.astab)?state.astab:'inv';
  const body={inv:astInv,iss:astIss,req:astReq,ret:astRet,mst:astMst}[tab]();
  return `<div class="page-h"><div><h1>${tx('assets')}</h1><p>${L('What the company owns, who holds it, requests, and what must come back when someone leaves.','कंपनी के पास क्या है, किसके पास है, माँगें, और किसी के जाने पर क्या वापस आना है।')}</p></div>${astIn()?`<button class="btn btn-p" data-asnew>+ ${L('Add to inventory','इन्वेंटरी में जोड़ें')}</button>`:''}</div><div class="tabs">${tabs.map(([k,l])=>`<button data-astab="${k}" class="${tab===k?'on':''}">${L(...l)}</button>`).join('')}</div>${body}`}
 function astInv(){const q=state.asq.toLowerCase(), rows=AST.filter(x=>(!state.asf||x.type===state.asf)&&(!state.asfs||x.status===state.asfs)&&(!q||[x.name,x.product,x.tag,x.serial,x.sub].join(' ').toLowerCase().includes(q))), cnt=s=>AST.filter(x=>x.status===s).length;
@@ -15143,7 +15143,7 @@ function rwSetupTab(){if(!canManage())return '';
   RWGROUP.map(g=>`<tr><td><b>${esc(L(...g.name))}</b></td><td style="font-size:12.5px">${g.desigs.map(d=>esc(nm('desigs',d))).join(', ')||'—'}</td><td style="text-align:right"><button class="btn btn-o btn-s" data-rwgedit="${g.id}">${t('edit')}</button></td></tr>`).join('')}</tbody></table></div>
  <div class="card tw"><h3 style="padding:16px 18px 0">${L('Categories','कैटेगरी')} <button class="btn btn-o btn-s" data-rwcnew style="float:right;margin:-4px 18px 0 0">+ ${L('Add','जोड़ें')}</button></h3><table class="tbl"><thead><tr><th>${L('Name','नाम')}</th><th>${L('Group','ग्रुप')}</th><th>${L('Metric','मेट्रिक')}</th><th>${t('status')}</th><th></th></tr></thead><tbody>${
   RWCAT.map(c=>`<tr><td><b>${esc(L(...c.name))}</b></td><td>${c.group?esc(L(...RWGROUP.find(g=>g.id===c.group).name)):L('All','सभी')}</td><td>${esc(L(...RWMET[c.metric]))}</td><td><span class="pill ${c.active?'p-ok':'p-bad'}">${c.active?L('Active','चालू'):L('Inactive','बंद')}</span></td><td style="text-align:right"><button class="btn btn-o btn-s" data-rwcedit="${c.id}">${t('edit')}</button></td></tr>`).join('')}</tbody></table></div>`}
-function rewardsPage(){const hr=canManage(), tabs=[['cycle',L('This quarter','इस तिमाही'),hr],['vote',L('Vote','वोट'),true],['hof',L('Hall of Fame','हॉल ऑफ़ फ़ेम'),true],['setup',L('Setup','सेटअप'),hr]].filter(x=>x[2]), tab=tabs.some(x=>x[0]===state.rwtab)?state.rwtab:tabs[0][0];
+function rewardsPage(){const hr=canManage(), tabs=[['cycle',L('This quarter','इस तिमाही'),hr],['vote',L('Vote','वोट'),true],['hof',L('Hall of Fame','हॉल ऑफ़ फ़ेम'),true]].filter(x=>x[2]), tab=tabs.some(x=>x[0]===state.rwtab)?state.rwtab:tabs[0][0];
  return `<div class="page-h"><div><h1>${L('Rewards & Recognition','रिवॉर्ड्स और रिकग्निशन')}</h1><p>${L('A quarterly reward in each category of each branch, decided by the team’s own vote.','हर ब्रांच की हर कैटेगरी का तिमाही रिवॉर्ड, टीम के अपने वोट से तय।')}</p></div></div>
  <div class="tabs">${tabs.map(x=>`<button data-rwtab="${x[0]}" class="${tab===x[0]?'on':''}">${x[1]}</button>`).join('')}</div>
  ${tab==='cycle'?rwCycleTab():tab==='vote'?rwVoteTab():tab==='hof'?rwHofTab():rwSetupTab()}`}
@@ -16427,6 +16427,6 @@ function hrCatchUp(){if(!ltAll())return;try{
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
-<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script>
+<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script>
 </body>
 </html>
