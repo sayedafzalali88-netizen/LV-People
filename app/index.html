@@ -1287,7 +1287,7 @@ function employeesPage(){
   <div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('fn1')}</th><th>${t('dept')}</th><th>${t('branch')}</th><th>${t('div1')}</th><th>${t('sub1')}</th><th>${t('desig')}</th><th>${t('career_level')}</th><th>${t('status')}</th><th></th></tr></thead><tbody id="empTbl">${empRows()}</tbody></table></div>`;
 }
 const RULES2={
- name:v=>v.trim()?'':'e_req', mobile:v=>/^[6-9]\d{9}$/.test(v)?'':'e_mobile', email:v=>/^\S+@\S+\.\S+$/.test(v)?'':'e_email',
+ name:v=>v.trim()?'':'e_req', father:v=>(v||'').trim()?'':'e_req', mobile:v=>/^[6-9]\d{9}$/.test(v)?'':'e_mobile', email:v=>/^\S+@\S+\.\S+$/.test(v)?'':'e_email',
  doj:v=>v?'':'e_req', branch:v=>v?'':'e_req', division:v=>v?'':'e_req', subdiv:v=>v?'':'e_req', dept:v=>v?'':'e_req', func:v=>v?'':'e_req', desig:v=>v?'':'e_req',
  pan:v=>!v||/^[A-Z]{5}\d{4}[A-Z]$/.test(v)?'':'e_pan', aadhaar:v=>!v||/^\d{12}$/.test(v)?'':'e_aadhaar', ifsc:v=>!v||/^[A-Z]{4}0[A-Z0-9]{6}$/.test(v)?'':'e_ifsc'
 };
@@ -1314,7 +1314,7 @@ function empForm(id,back,draft,errs){
    <div class="sec-t">${t('sec_job')}</div><div class="fgrid">
     ${inp('doj','doj','date')}${cas('func','fn1')}${cas('dept','dept')}${cas('branch','branch')}${cas('division','div1')}${cas('subdiv','sub1')}${cas('desig','desig')}
     <div><label>${t('career_level')}</label><select class="inp" name="level"><option value="">${id?'—':L('Set later (salary structure)','बाद में तय होगा (सैलरी स्ट्रक्चर)')}</option>${DATA.levels.map(x=>`<option value="${x.id}" ${e.level==x.id?'selected':''}>${x.name}</option>`).join('')}</select></div>
-    ${emp('mgr','manager')}${emp('fm','fm')}<div><label>${t('etype')}</label><select class="inp" name="etype"><option value="">—</option>${PRD_ETYPES.map(x=>`<option ${e.etype===x?'selected':''}>${x}</option>`).join('')}</select></div>${inp('ctc','ctc','number','min="0" step="1000"')}${ctcHint(e)}</div>
+    ${emp('mgr','manager')}${emp('fm','fm')}<div><label>${t('etype')}</label><select class="inp" name="etype"><option value="">—</option>${PRD_ETYPES.map(x=>`<option ${e.etype===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
    ${id?`<div class="sec-t">${t('emp_status')}</div><div class="fgrid">
     <div><label>${t('emp_status')}</label><select class="inp" name="status">${['Working','Relieved','Abscond','Terminated'].map(s=>`<option value="${s}" ${e.status===s?'selected':''}>${t('st_'+s)}</option>`).join('')}</select></div>
     <div><label>${t('lwd')}</label><input class="inp ${errs.lwd?'bad':''}" type="date" name="lwd" value="${esc(e.lwd||'')}">${er('lwd')}</div>
@@ -1345,7 +1345,7 @@ function saveForm(form){
     $('#main').innerHTML=empForm(id,form.dataset.back,f,errs);bind();
     const first=$('#main .inp.bad');if(first)first.focus();return}
   ['branch','division','dept','func','desig','level'].forEach(k=>f[k]=+f[k]);
-  f.ctc=+f.ctc||0;{const _s=splitFor(f.desig,f.level,0);if(_s)f.ctc=_s.total*12}
+  f.ctc=f.ctc!=null&&f.ctc!==''?+f.ctc:(old?old.ctc||0:0);{const _s=splitFor(f.desig,f.level,0);if(_s)f.ctc=_s.total*12}
   if(f.status==='Working')f.lwd='';
   if(id){
     const o={...old};
@@ -9897,7 +9897,7 @@ function ckImports(){const E=can('ck_imp','E'), r=CKB.res, last=(a)=>a&&a[0]?` �
  return `<p style="color:var(--muted);font-size:13px;margin:6px 0">${L('Every import of the ERP in one place. Each opens its own screen with a template, a preview of the file and the history.','ERP के सारे इम्पोर्ट एक जगह। हर एक अपनी स्क्रीन खोलता है जिसमें टेम्पलेट, फ़ाइल का प्रीव्यू और इतिहास है।')}</p>
  <p style="font-size:12px;color:var(--muted);margin:0 0 10px">${L('Machine punches are imported in Core Setting > Integration > Punch log and import. The daily attendance with status is at the end of this page.','मशीन के पंच Core Setting > Integration > Punch log and import में इम्पोर्ट होते हैं। स्थिति के साथ रोज़ की हाज़िरी इस पेज के आख़िर में है।')}</p>
  <div class="grid g3" style="margin-bottom:16px">${card('📊','KPI data imports','KPI डेटा इम्पोर्ट',L('Big Bill, stock audit, sales and other KPI data in the import centre','Big Bill, स्टॉक ऑडिट, सेल्स और बाकी KPI डेटा'),L('Open','खोलें'),'kpi')}${card('💼','Business data','बिज़नेस डेटा',L('Sales, footfall and other business numbers','सेल्स, फुटफॉल और बाकी बिज़नेस आँकड़े'),L('Open','खोलें'),'biz')}</div>
- <div class="card"><h3>👥 ${L('Employee bulk upload','कर्मचारी बल्क अपलोड')}</h3><p class="rule" style="font-size:13px">${L('Columns: '+CKH_T.join(', ')+'. Use the CODES of the function, department, branch, division, sub-division and designation (download the master codes to see them), and the employee codes of the two managers. Leave Employee Code empty to get the next code. Email can be left empty. Dates are DD/MM/YYYY. There is no CTC: after the upload HR gets a task in the Inbox to set the salary structure.','कॉलम: '+CKH_T.join(', ')+'। फ़ंक्शन, डिपार्टमेंट, ब्रांच, डिवीज़न, सब-डिवीज़न और पद के कोड लिखें (कोड देखने के लिए मास्टर कोड डाउनलोड करें) और दोनों मैनेजर के कर्मचारी कोड। अगला कोड चाहिए तो Employee Code ख़ाली छोड़ें। Email ख़ाली छोड़ सकते हैं। तारीख़ें DD/MM/YYYY। CTC नहीं है: अपलोड के बाद HR के Inbox में सैलरी स्ट्रक्चर तय करने का टास्क आता है।')}</p>
+ <div class="card"><h3>👥 ${L('Employee bulk upload','कर्मचारी बल्क अपलोड')}</h3><p class="rule" style="font-size:13px">${L('Columns: '+[...CKH_T.slice(0,2),'Father / Husband Name',...CKH_T.slice(2)].join(', ')+'. Use the CODES of the function, department, branch, division, sub-division and designation (download the master codes to see them), and the employee codes of the two managers. Leave Employee Code empty to get the next code. Email can be left empty. Dates are DD/MM/YYYY. There is no CTC: after the upload HR gets a task in the Inbox to set the salary structure.','कॉलम: '+[...CKH_T.slice(0,2),'Father / Husband Name',...CKH_T.slice(2)].join(', ')+'। फ़ंक्शन, डिपार्टमेंट, ब्रांच, डिवीज़न, सब-डिवीज़न और पद के कोड लिखें (कोड देखने के लिए मास्टर कोड डाउनलोड करें) और दोनों मैनेजर के कर्मचारी कोड। अगला कोड चाहिए तो Employee Code ख़ाली छोड़ें। Email ख़ाली छोड़ सकते हैं। तारीख़ें DD/MM/YYYY। CTC नहीं है: अपलोड के बाद HR के Inbox में सैलरी स्ट्रक्चर तय करने का टास्क आता है।')}</p>
   ${ckModeHTML()}<div class="tools"><button class="btn btn-o btn-s" data-ckbtpl>${t('im_tpl')}</button><button class="btn btn-o btn-s" data-ckbmaster>${L('Download master codes','मास्टर कोड डाउनलोड')}</button><label class="btn btn-o btn-s" style="margin:0;cursor:pointer">${t('im_pick')}<input type="file" id="ckbFile" accept=".csv,.txt" style="display:none"></label><span style="color:var(--muted);font-size:12px">${esc(CKB.file)}</span></div>
   <textarea class="inp" id="ckbText" rows="4" placeholder="${t('im_paste')}" style="font-family:monospace;font-size:12px">${esc(CKB.text)}</textarea><div class="acts" style="margin-top:10px"><button class="btn btn-o" data-ckbchk ${E?'':'disabled'}>${t('im_prev')}</button>${E&&r&&!r.fatal&&(r.upd||[]).length?`<button class="btn btn-o" data-ckbbak>${L('Download backup of old values','पुरानी वैल्यू की बैकअप फ़ाइल')}</button>`:''}${E&&r&&!r.fatal&&(r.ok.length+(r.upd||[]).length)?`<button class="btn btn-p" data-ckbok>${t('im_apply')} (${r.ok.length+(r.upd||[]).length})</button>`:''}</div></div>
  ${ckPrevHTML(r)}
@@ -15454,8 +15454,8 @@ AUTO2['KPI-070']=(e,k,p)=>{const ex=DATA.emps.filter(x=>x.lwd&&x.lwd<=TODAY_S&&i
  const den=ex.length-closed;if(!den)return kN(L('No exit interview was due in the month','इस महीने कोई एक्ज़िट इंटरव्यू देय नहीं था'));return kS(k,k.max*done/den,`${L('Exit interviews done','एक्ज़िट इंटरव्यू हुए')} ${done} / ${den} = ${Math.round(done/den*100)}%${closed?` · ${closed} ${L('closed with a remark','रिमार्क के साथ बंद')}`:''}`)};
 AUTO_IMPL.add('KPI-070');KPIMOD['KPI-070']='requests';
 /* ================= Payroll register (detailed): employee, salary structure, attendance, earnings and deductions head by head, net, bank ================= */
-Object.assign(T.en,{fathername:'Father name',etype:'Employment type',bbranch:'Bank branch name',paymode:'Salary pay mode'});
-Object.assign(T.hi,{fathername:'पिता का नाम',etype:'नियुक्ति का प्रकार',bbranch:'बैंक की शाखा का नाम',paymode:'सैलरी देने का तरीका'});
+Object.assign(T.en,{fathername:'Father / Husband name',etype:'Employment type',bbranch:'Bank branch name',paymode:'Salary pay mode'});
+Object.assign(T.hi,{fathername:'पिता / पति का नाम',etype:'नियुक्ति का प्रकार',bbranch:'बैंक की शाखा का नाम',paymode:'सैलरी देने का तरीका'});
 const PRD_ETYPES=['Permanent','Probation','Contract','Trainee','Part-time'], PRD_PAYMODES=['Bank transfer','Cash','Cheque'];
 const PRD_PSEUDO={__basic:['Basic','बेसिक'],__hra:['HRA','HRA'],__sp:['Special allowance','स्पेशल अलाउंस'],__pgp:['PGP','PGP'],__pli:['PLI','PLI'],__oth:['Other variable','अन्य वेरिएबल']};
 function prdHeadName(id){const c=SCOMP.find(x=>x.id===id);if(c)return c.name;const p=PRD_PSEUDO[id];return p?L(p[0],p[1]):String(id)}
@@ -16436,6 +16436,6 @@ function hrCatchUp(){if(!ltAll())return;try{
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
-<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script><script src="shift2.js"></script>
+<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script><script src="shift2.js"></script><script src="empfmt.js"></script>
 </body>
 </html>

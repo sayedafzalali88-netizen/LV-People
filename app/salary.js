@@ -60,24 +60,7 @@ try{const _cm=cdMove;cdMove=function(c,stage,note){const r=_cm.apply(this,argume
     if(off&&e&&e.id){e.sal={type:'ctc',grp:off.grp,ctc:off.mctc,from:'offer'};if(mode()==='both')SALM.emp[e.id]='ctc';setTimeout(()=>{try{ctcModal(e.id)}catch(x){}},500)}}
   return r}}catch(e){console.warn('join hook',e)}
 
-/* ---------- bulk upload of employees: three more columns at the end: Salary Type, Pay Group, Monthly CTC ---------- */
-try{const _pb=ckBulkParse;ckBulkParse=function(text,m){
-  const lines=String(text||'').replace(/\r/g,'').split('\n').filter(x=>x.trim());if(!lines.length||m==='upd'||mode()==='level')return _pb(text,m);
-  const sep=lines[0].includes('\t')?'\t':',', hdr=lines[0].split(sep).map(x=>x.trim().toLowerCase());
-  const ix={type:hdr.indexOf('salary type'),grp:hdr.indexOf('pay group'),ctc:hdr.indexOf('monthly ctc')}, cuts=Object.values(ix).filter(i=>i>=0);
-  if(!cuts.length)return _pb(text,m);
-  const cut=Math.min(...cuts), extra={};
-  const trimmed=lines.map(l=>l.split(sep).slice(0,cut).join(sep)).join('\n');
-  lines.slice(1).forEach((l,i)=>{const c=l.split(sep).map(x=>x.trim());extra[i+2]={type:ix.type>=0?c[ix.type]:'',grp:ix.grp>=0?c[ix.grp]:'',ctc:ix.ctc>=0?c[ix.ctc]:''}});
-  const res=_pb(trimmed,m);if(res.fatal)return res;
-  res.ok=res.ok.filter(o=>{const x=extra[o.row]||{}, ty=mode()==='ctc'?'ctc':(/pay|ctc/i.test(x.type||'')?'ctc':'level');
-    if(ty!=='ctc'){if(mode()==='both'&&!/^(level|grid|level grid)?$/i.test(x.type||''))return !!res.bad.push({row:o.row,msg:L('Salary Type must be Level or Pay Group','Salary Type Level या Pay Group हो')});return true}
-    const g=pgActive().find(z=>z.name.toLowerCase()===String(x.grp||'').trim().toLowerCase()), ctc=Math.round(+String(x.ctc||'').replace(/,/g,'')||0);
-    if(!g){res.bad.push({row:o.row,msg:L('Pay group not found: ','पे ग्रुप नहीं मिला: ')+(x.grp||'—')});return false}
-    if(!(ctc>0)){res.bad.push({row:o.row,msg:L('Monthly CTC is needed','मासिक CTC चाहिए')});return false}
-    o.sal={type:'ctc',grp:g.id,ctc,from:'bulk'};return true});
-  res.bad.sort((a,b)=>a.row-b.row);return res}}catch(e){console.warn('bulk parse hook',e)}
-try{const _tp=ckTplRows;ckTplRows=function(){const r=_tp();if(mode()==='level')return r;const g=pgActive()[0];return r.map((row,i)=>i===0?[...row,'Salary Type','Pay Group','Monthly CTC']:[...row,mode()==='ctc'?'':'Pay Group',g?g.name:'',g?'25000':''])}}catch(e){}
+/* the bulk upload has no salary columns: the salary is set from the Inbox task after the statutory assignment */
 /* a person made by the bulk upload on the Pay Group way: remember the type; the Inbox task then opens the salary dialog with the group and the CTC */
 try{const _r2=render;render=function(){try{DATA.emps.forEach(e=>{if(e.sal&&e.sal.type==='ctc'&&!e.salSeen){e.salSeen=1;if(mode()==='both')SALM.emp[e.id]='ctc'}})}catch(x){}return _r2.apply(this,arguments)}}catch(e){}
 
