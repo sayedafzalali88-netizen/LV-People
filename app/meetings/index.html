@@ -77,6 +77,7 @@ pre.msg{white-space:pre-wrap;font:inherit;background:var(--bg);border:1px solid 
 <main id="app"><div class="card muted">Loading…</div></main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.1.0/dist/tus.min.js"></script>
 <script>
 'use strict';
 const SB_URL='https://okhikmjugdytahgnddjm.supabase.co', SB_KEY='sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0';
@@ -177,13 +178,15 @@ async function checkRecovery(){
   const id=all[0].meeting,mime=all[0].mime,chunks=all.filter(c=>c.meeting===id);
   const blob=new Blob(chunks.map(c=>c.blob),{type:mime}),mins=Math.max(1,Math.round((chunks.at(-1).at-chunks[0].at)/60000));
   const box=$('#recover');if(!box)return;
-  box.innerHTML=`<div class="note"><b>An unsaved recording was found</b> (about ${mins} min, ${(blob.size/1048576).toFixed(1)} MB). The page was closed before it was uploaded.
+  const mt=await sb.from('meetings').select('client_name,title,meeting_date').eq('id',id).maybeSingle();
+  const which=mt.data?` of <b>${esc(mt.data.client_name)}${mt.data.title?' · '+esc(mt.data.title):''}</b> (${fmtDate(mt.data.meeting_date)})`:'';
+  box.innerHTML=`<div class="note"><b>A recording on this device was not uploaded yet</b>${which}: about ${mins} min, ${(blob.size/1048576).toFixed(1)} MB. Save a copy first, then upload it.
     <div class="bar" style="margin-top:8px"><button class="primary" id="rcUp">Upload it now</button><button id="rcDl">Save to this device</button><button class="danger" id="rcDel">Discard</button></div></div>`;
   $('#rcDl').onclick=()=>download(blob,'meeting-recording.'+extOf(mime));
   $('#rcDel').onclick=async()=>{if(!confirm('Discard this recording? It cannot be brought back.'))return;await idb.clear();box.innerHTML=''};
   $('#rcUp').onclick=async()=>{const m=await sb.from('meetings').select('id').eq('id',id).maybeSingle();
     if(!m.data){alert('The meeting of this recording was deleted. Save it to this device instead.');return}
-    await uploadAndTranscribe(id,blob,mime,null);await idb.clear()};
+    try{await uploadAndTranscribe(id,blob,mime,Math.round((chunks.at(-1).at-chunks[0].at)/1000));await idb.clear()}catch(e){showUploadFailed(id,blob,mime,null,{},e,{backup:true})}};
 }
 
 // ------------------------------------------------------------ new meeting
@@ -250,8 +253,9 @@ async function doUpload(e){
   if(!AUDIO_EXT[extName(f)]&&!/^(audio|video)\//.test(f.type)){formErr('This does not look like an audio file. Choose a recording such as .aac, .m4a, .mp3, .opus or .wav.');return}
   if(f.size>MAX_MB*1048576){formErr(`This file is ${(f.size/1048576).toFixed(0)} MB. The limit is ${MAX_MB} MB: export it as mp3 / m4a at a lower quality and try again.`);return}
   e.target.disabled=true;const o=sttOpts();
-  try{const id=await createMeeting(row);await uploadAndTranscribe(id,f,mimeOf(f),null,o,f.name)}
-  catch(err){formErr(err.message);e.target.disabled=false}
+  let id;try{id=await createMeeting(row)}catch(err){formErr(err.message);e.target.disabled=false;return}
+  // the form is gone once the upload starts, so a failed upload gets its own screen with Try again
+  try{await uploadAndTranscribe(id,f,mimeOf(f),null,o,f.name)}catch(err){showUploadFailed(id,f,mimeOf(f),null,o,err,{name:f.name})}
 }
 // file types the picker shows and their proper names. Windows and phones give some audio files odd or empty types
 // (a WhatsApp .aac can come as "audio/x-hx-aac-adts" or as nothing), so the type is worked out from the extension.
@@ -261,13 +265,45 @@ const extName=f=>((f.name||'').match(/\.([a-z0-9]{2,4})$/i)||[])[1]?.toLowerCase
 const mimeOf=f=>AUDIO_EXT[extName(f)]||(/^(audio|video)\//.test(f.type)?f.type:'audio/mpeg');
 const extOf=(mime,name)=>{const n=(name||'').split('.').pop().toLowerCase();if(name&&/^[a-z0-9]{2,4}$/.test(n))return n;return /mp4|m4a|aac/.test(mime)?'m4a':/ogg/.test(mime)?'ogg':/mpeg|mp3/.test(mime)?'mp3':/wav/.test(mime)?'wav':'webm'};
 
+// Uploads a recording. Above 6 MB it goes in 6 MB pieces (Supabase resumable upload): a dropped connection
+// only repeats the piece that was cut, and it is tried again by itself. A one-hour recording is about 15 MB.
+const CHUNK=6*1024*1024;
+async function uploadFile(path,blob,mime,onPct){
+  const type=(mime||'').split(';')[0]||'audio/webm';
+  if(blob.size<=CHUNK||!window.tus){must(await sb.storage.from('meetings').upload(path,blob,{contentType:type,upsert:true}),'Upload failed');onPct&&onPct(100);return}
+  const {data:{session}}=await sb.auth.getSession();
+  await new Promise(async(ok,no)=>{
+    const up=new tus.Upload(blob,{
+      endpoint:SB_URL+'/storage/v1/upload/resumable',
+      retryDelays:[0,2000,5000,10000,20000,40000,60000],
+      headers:{authorization:'Bearer '+session.access_token,apikey:SB_KEY,'x-upsert':'true'},
+      uploadDataDuringCreation:true,removeFingerprintOnSuccess:true,chunkSize:CHUNK,
+      metadata:{bucketName:'meetings',objectName:path,contentType:type,cacheControl:'3600'},
+      onProgress:(sent,total)=>onPct&&onPct(Math.floor(sent*100/total)),
+      onSuccess:ok,
+      onError:e=>no(new Error('Upload failed: '+String(e&&e.message||e).split('\n')[0].slice(0,160))),
+    });
+    try{const prev=await up.findPreviousUploads();if(prev.length)up.resumeFromPreviousUpload(prev[0])}catch(_){}
+    up.start();
+  });
+}
 async function uploadAndTranscribe(id,blob,mime,duration,opts={},name){
-  setProgress('Uploading the recording…');
+  const mb=(blob.size/1048576).toFixed(1);
+  setProgress(`Uploading the recording (${mb} MB)… Keep this page open.`);
   const path=`${user.id}/${id}.${extOf(mime,name)}`;
-  must(await sb.storage.from('meetings').upload(path,blob,{contentType:mime.split(';')[0]||'audio/webm',upsert:true}),'Upload failed');
+  await uploadFile(path,blob,mime,p=>setProgress(`Uploading the recording (${mb} MB): ${p}%… Keep this page open.`));
   must(await sb.from('meetings').update({audio_path:path,...(duration?{duration_sec:Math.round(duration)}:{})}).eq('id',id));
   await callFn('transcribe',id,opts);
   if(location.hash==='#m/'+id)route();else location.hash='m/'+id;
+}
+// a failed upload: the recording stays on this device; try again here, or save a copy
+// backup: true when the file is this device's recording backup, which is removed only after it is uploaded
+function showUploadFailed(id,blob,mime,duration,opts,err,{name,backup}={}){
+  app.innerHTML=`<div class="card"><div class="err">The recording could not be uploaded. ${esc(err?.message||'')}</div>
+    <p>${backup?`It is safe on this device (${(blob.size/1048576).toFixed(1)} MB).`:'The file was not changed.'} Check the internet connection, then try again. Keep this page open.</p>
+    <div class="bar"><button class="primary" id="upRetry">Try upload again</button><button id="upSave">Save to this device</button></div></div>`;
+  $('#upSave').onclick=()=>download(blob,'meeting-recording.'+extOf(mime));
+  $('#upRetry').onclick=async()=>{try{await uploadAndTranscribe(id,blob,mime,duration,opts,name);if(backup)await idb.clear()}catch(e){showUploadFailed(id,blob,mime,duration,opts,e,{name,backup})}};
 }
 function setProgress(t){const p=$('#progress');if(p)p.innerHTML=`<span class="spin"></span> ${esc(t)}`;else app.innerHTML=`<div class="card"><p id="progress"><span class="spin"></span> ${esc(t)}</p></div>`}
 
@@ -307,7 +343,7 @@ function wireRecorder(){
       const blob=new Blob(r.chunks,{type:r.mime});rec=null;
       if(blob.size>MAX_MB*1048576){alert(`The recording is ${(blob.size/1048576).toFixed(0)} MB, above the ${MAX_MB} MB upload limit. It is kept on this device: save it from the Meetings page.`);location.hash='';route();return}
       try{await uploadAndTranscribe(r.id,blob,r.mime,r.ms/1000,r.opts);await idb.clear()}
-      catch(e){app.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div><p>The recording is kept on this device. Go to <a href="#">Meetings</a> to upload it again.</p></div>`}};
+      catch(e){showUploadFailed(r.id,blob,r.mime,r.ms/1000,r.opts,e,{backup:true})}};
     r.mr.stop()};
 }
 
@@ -417,7 +453,7 @@ function wireMeeting(m){
     if(f.size>MAX_MB*1048576){msg.textContent=`This file is ${(f.size/1048576).toFixed(0)} MB; the limit is ${MAX_MB} MB.`;return}
     au.disabled=true;msg.innerHTML='<span class="spin"></span> Uploading…';
     try{const part=(m.extra_audio||[]).length+2,mime=mimeOf(f),path=`${user.id}/${m.id}-p${part}.${extOf(mime,f.name)}`;
-      must(await sb.storage.from('meetings').upload(path,f,{contentType:mime,upsert:true}),'Upload failed');
+      await uploadFile(path,f,mime,p=>{msg.innerHTML=`<span class="spin"></span> Uploading… ${p}%`});
       await callFn('transcribe',m.id,{append_path:path});showMeeting(m.id,true)}
     catch(e){msg.textContent=e.message;au.disabled=false}};
   const rd=$('#bRedo');if(rd)rd.onclick=()=>{if(confirm('Make the summary, strategy and plan again? The current one is replaced.'))go(rd,'analyse')};
