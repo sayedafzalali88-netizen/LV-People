@@ -71,6 +71,29 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists meetings_touch on public.meetings;
 create trigger meetings_touch before update on public.meetings for each row execute function public.meetings_touch();
 
+-- online interview (Google Meet): the user's mic is audio_path, the Meet tab's sound guest_audio_path
+alter table public.meetings add column if not exists kind text not null default 'meeting' check (kind in ('meeting', 'interview'));
+alter table public.meetings add column if not exists interviewee text not null default '' check (length(interviewee) <= 200);
+alter table public.meetings add column if not exists interviewee_role text not null default '' check (length(interviewee_role) <= 200);
+alter table public.meetings add column if not exists questions jsonb not null default '[]'::jsonb;
+alter table public.meetings add column if not exists question_marks jsonb not null default '[]'::jsonb;   -- [{i, t}]: question i asked at t seconds
+alter table public.meetings add column if not exists guest_audio_path text;
+alter table public.meetings add column if not exists guest_offset_ms integer;                             -- the Meet recording started this much later
+grant update (interviewee, interviewee_role, questions, question_marks, guest_audio_path, guest_offset_ms) on public.meetings to authenticated;
+
+create table if not exists public.interview_templates (
+  id         uuid primary key default gen_random_uuid(),
+  owner      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name       text not null check (length(name) between 1 and 120),
+  questions  jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+alter table public.interview_templates enable row level security;
+drop policy if exists interview_templates_own on public.interview_templates;
+create policy interview_templates_own on public.interview_templates for all to authenticated
+  using (owner = auth.uid() and public.is_meeting_member()) with check (owner = auth.uid() and public.is_meeting_member());
+grant select, insert, update, delete on public.interview_templates to authenticated;
+
 -- the user's own notes ("My notes") go into the summary only when this is on
 alter table public.meetings add column if not exists notes_in_summary boolean not null default false;
 grant update (notes_in_summary) on public.meetings to authenticated;

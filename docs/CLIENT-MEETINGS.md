@@ -51,6 +51,18 @@ If the page closes during a recording, the recording is kept on that device and 
 - ElevenLabs Scribe: billed per hour of audio (see your ElevenLabs plan).
 - Claude Opus 5.5 ($4 per million input tokens, $20 per million output tokens): a 1-hour meeting is about 15,000–25,000 tokens in and 6,000–12,000 out, plus thinking, so roughly ₹20–50 per meeting. To spend less, set `MEETING_LLM_EFFORT=medium` or `MEETING_LLM_MODEL=claude-sonnet-5-5`.
 
+## Online interview (Google Meet)
+
+For interviews on a video call, from a laptop or computer (Chrome or Edge), not a phone (on a phone the call app holds the mic):
+1. Open Google Meet in a **Chrome tab**, put on **earphones**.
+2. New meeting → **🎧 Online interview**: client company, interviewee name and designation, the questions (one per line; a list can be saved as a template and loaded again).
+3. **Start interview** → Chrome asks what to share: choose the **Meet tab** and tick **Share tab audio**.
+4. The app records **two separate recordings**: your mic (you) and the Meet tab's sound (the interviewee). The questions show one by one; **Next question** marks when each was asked.
+5. **Stop & save** uploads both (in resumable pieces) and starts the transcript: both recordings are transcribed side by side and put on one timeline, your lines as "Me", the other voices as the interviewee. Without earphones the mic also hears the call; a mic line that overlaps a call line in time and shares at least half of its words is dropped as that echo.
+6. **Make summary & plan** writes the **Interview** report: for each question the answer in short, 1–2 exact quotes with their time and observations; then strengths, concerns, themes about the company, follow-up questions and the mood. No grades or verdict on the person. The Analysis tab measures the talk against the questions.
+
+Data: `meetings.kind = 'interview'`, `interviewee`, `interviewee_role`, `questions`, `question_marks` ([{i, t}] seconds), `guest_audio_path` (`<user>/<meeting>-guest.<ext>`), `guest_offset_ms`; templates in `interview_templates`. Cost: two recordings are transcribed, so ElevenLabs bills about twice the interview length.
+
 ## How the summary is made (long meetings)
 
 The Supabase free plan stops a server call after about 150 seconds, and one call writing everything for a 1-hour meeting takes longer. So the summary is made in parts, each in its own server call, side by side:

@@ -11,7 +11,8 @@ export const CFG = {
 export class StepError extends Error {}
 
 // ---------------------------------------------------------------- transcript
-export type Segment = { speaker: string; start: number; end: number; text: string; part?: number };   // part: 2, 3 … for recordings added later
+export type Segment = { speaker: string; start: number; end: number; text: string; part?: number; track?: "mic" | "guest" };
+// part: 2, 3 … for recordings added later. track: in an online interview, the user's mic or the call's sound
 type Word = { text: string; start?: number; end?: number; type?: string; speaker_id?: string };
 
 /** Sends the recording (a signed link to the private file) to ElevenLabs and returns speaker turns. */
@@ -74,6 +75,27 @@ export function appendRecording(old: Segment[], added: Segment[], oldDuration: n
   const offset = Math.ceil(lastEnd) + 2;
   const segs = added.map((s) => ({ ...s, speaker: `${s.speaker}_p${part}`, start: s.start + offset, end: s.end + offset, part }));
   return { segments: [...old, ...segs], offset, duration: offset + Math.ceil(Math.max(0, ...added.map((s) => s.end))) };
+}
+
+/** Online interview: one timeline from the user's mic (all of it is the user) and the call's sound (the other
+    people, voices guest_speaker_0 …), whose recording started guestOffset seconds after the mic's. Without
+    earphones the mic also hears the call from the speaker: a mic line that mostly overlaps in time with a call
+    line and shares at least half of its words with it is that echo, and is dropped. */
+export function mergeTracks(me: Segment[], guest: Segment[], guestOffset: number): Segment[] {
+  const words = (t: string) => new Set(t.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter((w) => w.length > 1));
+  const g = guest.map((s) => ({ ...s, speaker: `guest_${s.speaker}`, start: s.start + guestOffset, end: s.end + guestOffset, track: "guest" as const }));
+  const gw = g.map((x) => words(x.text));
+  const m = me.filter((s) => {
+    const ws = words(s.text);
+    if (!ws.size) return true;
+    return !g.some((x, i) => {
+      const overlap = Math.min(s.end, x.end) - Math.max(s.start, x.start);
+      if (overlap < 0.5 * Math.max(0.1, s.end - s.start)) return false;
+      let same = 0; ws.forEach((w) => { if (gw[i].has(w)) same++; });
+      return same / ws.size >= 0.5;
+    });
+  }).map((s) => ({ ...s, speaker: "me", track: "mic" as const }));
+  return [...m, ...g].sort((a, b) => a.start - b.start);
 }
 
 /** The transcript with a number on every line (#1, #2 …), and how much each line weighs: its speaking time
@@ -182,6 +204,10 @@ const PLAN = obj({
   quick_wins: strs,
   next_meeting_agenda: strs,
 });
+const INTERVIEW = obj({
+  answers: arr(obj({ q: int, question: str, answer_summary: str, quotes: arr(obj({ time: str, text: str })), observations: strs })),
+  overall: obj({ summary: str, strengths: strs, concerns: strs, themes: strs, follow_up_questions: strs, mood: str }),
+});
 const BLOCKS = arr(obj({ from: int, to: int, topic: str, on_agenda: { type: "string", enum: ["yes", "no"] }, tone: { type: "string", enum: ["neutral", "positive", "negative"] } }));
 
 export const PART_SCHEMA = {
@@ -189,6 +215,7 @@ export const PART_SCHEMA = {
   strategy: obj({ focus_areas: FOCUS_AREAS }),
   plan: obj({ plan: PLAN }),
   analysis: obj({ blocks: BLOCKS, positive_moments: strs, negative_moments: strs }),
+  interview: obj({ interview: INTERVIEW }),
 };
 
 /** The whole result, as the page reads it. */
@@ -198,6 +225,7 @@ export const RESULT_SCHEMA = obj({
   plan: PLAN,
   follow_up_message: str,
   analysis: obj({ agenda_items: AGENDA_ITEMS, blocks: BLOCKS, positive_moments: strs, negative_moments: strs, tone_note: str }),
+  interview: INTERVIEW,
 });
 // These shapes are NOT sent as a strict output format: the API refuses them ("compiled grammar is too large").
 // Claude gets the shape as an example in the prompt, and normalise() makes whatever comes back fit it exactly.
@@ -263,6 +291,11 @@ If the meeting has no real business discussion, return an empty list.`,
 
   plan: `Your task: the PLAN. The work areas and their steps are given below under WORK AREAS. Make one combined roadmap of 2 to 4 phases across all of them (each with a timeline like "Week 1-2", goals and deliverables), 3 to 6 quick wins for the first 7 days, and the agenda for the next meeting, including the questions left open in the meeting. Keep every text short. Do not add work areas that were not discussed.`,
 
+  interview: `Your task: the INTERVIEW REPORT. The user interviewed a person (often an employee of the client, for a consultation, not a hiring decision) with the QUESTIONS given below; the time each question was asked is given when the user marked it. The user is "Me"; the other voices are the interviewee.
+- answers: one entry for each question of the list, in order: q (its number), question, answer_summary (what the interviewee said, 2 to 4 sentences, only from the transcript; "Not answered" when it was not), quotes (1 or 2 short exact quotes of the interviewee, each with its time "[mm:ss]"), observations (1 to 3 short points for the consultant: what the answer shows, what to check). A question that was asked but is not in the list: add it at the end with q 0.
+- overall: summary (one paragraph), strengths, concerns, themes (issues about the company or team that the interviewee raised), follow_up_questions, mood (one or two lines on the interviewee's mood and openness).
+- Do not give grades, scores or a verdict on the person: describe what was said. If no question list is given, make the entries from the questions the user asked.`,
+
   analysis: `Your task: the ANALYSIS of one part of the meeting: only the lines from #FROM to #TO (the lines before and after are not shown).
 - blocks: split these lines, in order, into parts by topic, using line numbers: {"from": first line, "to": last line}. The parts follow each other with no gaps and no overlaps, from #FROM to #TO. Start a new part when the topic or the mood changes. Greetings and small talk are their own part.
   "on_agenda": "yes" when the part is about a point of the AGENDA given; "no" when it is outside the agenda (small talk, unrelated topics, side stories). When no agenda is given, judge against the purpose of the meeting: its title and why they are meeting.
@@ -308,6 +341,16 @@ ${m.agenda.trim() || "- (no agenda given)"}
 ${m.notes?.trim() ? `\nNOTES OF THE USER (their own notes, not said in the meeting):\n${m.notes.trim()}\n` : ""}${extra}
 TRANSCRIPT:
 ${transcript}`;
+}
+
+/** The interviewee and the question list, each question with the times the user marked it as asked. */
+export function interviewBlock(m: { interviewee: string; interviewee_role: string; questions: string[]; question_marks: { i: number; t: number }[] }): string {
+  const marks = m.question_marks || [];
+  const qs = (m.questions || []).map((q, i) => {
+    const at = marks.filter((x) => x.i === i).map((x) => `[${clock(x.t)}]`).join(", ");
+    return `${i + 1}. ${at ? at + " " : ""}${q}`;
+  });
+  return `\nINTERVIEWEE: ${m.interviewee || "-"}${m.interviewee_role ? ` (${m.interviewee_role})` : ""}\nQUESTIONS (with the time each was asked, when marked):\n${qs.join("\n") || "- (no list given)"}\n`;
 }
 
 // ---------------------------------------------------------------- one call to Claude

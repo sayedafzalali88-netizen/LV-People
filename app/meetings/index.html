@@ -102,7 +102,7 @@ let user=null, pollT=null, rec=null;
 const idb={db:null,
   open(){return this.db||(this.db=new Promise((ok,no)=>{try{const r=indexedDB.open('client-meetings',1);r.onupgradeneeded=()=>r.result.createObjectStore('chunks',{autoIncrement:true});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))},
   async tx(mode,fn){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('chunks',mode),s=t.objectStore('chunks');const out=fn(s);t.oncomplete=()=>ok(out&&out.result!==undefined?out.result:undefined);t.onerror=()=>no(t.error)})},
-  add(meeting,blob,mime){return this.tx('readwrite',s=>s.add({meeting,blob,mime,at:Date.now()})).catch(()=>{})},
+  add(meeting,blob,mime,track){return this.tx('readwrite',s=>s.add({meeting,blob,mime,track,at:Date.now()})).catch(()=>{})},
   all(){return this.tx('readonly',s=>s.getAll()).catch(()=>[])},
   clear(){return this.tx('readwrite',s=>s.clear()).catch(()=>{})}};
 
@@ -162,10 +162,10 @@ async function showList(){
     <input id="q" placeholder="Search client or title" style="margin-top:12px"><div id="list" class="list" style="margin-top:6px"><p class="muted">Loading…</p></div></div>`;
   checkRecovery();
   let rows=[];
-  try{rows=must(await sb.from('meetings').select('id,client_name,title,meeting_date,status,out_lang,source,duration_sec,summary->summary->>headline').order('meeting_date',{ascending:false}).order('created_at',{ascending:false}).limit(500))}
+  try{rows=must(await sb.from('meetings').select('id,client_name,title,meeting_date,status,out_lang,source,duration_sec,kind,interviewee,summary->summary->>headline').order('meeting_date',{ascending:false}).order('created_at',{ascending:false}).limit(500))}
   catch(e){$('#list').innerHTML=`<div class="err">${esc(e.message)}</div>`;return}
   const draw=()=>{const q=$('#q').value.trim().toLowerCase();const f=rows.filter(r=>!q||(r.client_name+' '+r.title).toLowerCase().includes(q));
-    $('#list').innerHTML=f.length?f.map(r=>`<div class="item" data-id="${r.id}"><div class="grow"><b>${esc(r.client_name)}${r.title?' · '+esc(r.title):''}</b>
+    $('#list').innerHTML=f.length?f.map(r=>`<div class="item" data-id="${r.id}"><div class="grow"><b>${r.kind==='interview'?'🎧 ':''}${esc(r.client_name)}${r.title?' · '+esc(r.title):''}</b>
       <span class="muted small">${fmtDate(r.meeting_date)}${r.duration_sec?' · '+clock(r.duration_sec):''}${r.headline?' · '+esc(r.headline):''}</span></div>${chip(r.status)}</div>`).join('')
       :`<p class="muted">${rows.length?'No meeting matches.':'No meetings yet. Tap “New meeting” to record your first client discussion.'}</p>`;
     app.querySelectorAll('.item').forEach(el=>el.onclick=()=>location.hash='m/'+el.dataset.id)};
@@ -175,7 +175,8 @@ const chip=s=>`<span class="chip ${s==='done'?'done':s==='failed'?'failed':['tra
 
 async function checkRecovery(){
   const all=await idb.all();if(!all.length)return;
-  const id=all[0].meeting,mime=all[0].mime,chunks=all.filter(c=>c.meeting===id);
+  const id=all[0].meeting,mime=all[0].mime,chunks=all.filter(c=>c.meeting===id&&c.track!=='guest'),gchunks=all.filter(c=>c.meeting===id&&c.track==='guest');
+  if(gchunks.length)return recoverInterview(id,mime,chunks,gchunks);
   const blob=new Blob(chunks.map(c=>c.blob),{type:mime}),mins=Math.max(1,Math.round((chunks.at(-1).at-chunks[0].at)/60000));
   const box=$('#recover');if(!box)return;
   const mt=await sb.from('meetings').select('client_name,title,meeting_date').eq('id',id).maybeSingle();
@@ -187,6 +188,21 @@ async function checkRecovery(){
   $('#rcUp').onclick=async()=>{const m=await sb.from('meetings').select('id').eq('id',id).maybeSingle();
     if(!m.data){alert('The meeting of this recording was deleted. Save it to this device instead.');return}
     try{await uploadAndTranscribe(id,blob,mime,Math.round((chunks.at(-1).at-chunks[0].at)/1000));await idb.clear()}catch(e){showUploadFailed(id,blob,mime,null,{},e,{backup:true})}};
+}
+
+async function recoverInterview(id,mime,chunks,gchunks){
+  const box=$('#recover');if(!box)return;
+  const mic=new Blob(chunks.map(c=>c.blob),{type:mime}),guest=new Blob(gchunks.map(c=>c.blob),{type:mime});
+  const saved=(()=>{try{return JSON.parse(localStorage.getItem('cm-iv-'+id)||'{}')}catch(_){return {}}})();
+  const mins=Math.max(1,Math.round((chunks.at(-1).at-chunks[0].at)/60000));
+  const mt=await sb.from('meetings').select('client_name,interviewee,meeting_date').eq('id',id).maybeSingle();
+  box.innerHTML=`<div class="note"><b>An interview recording on this device was not uploaded yet</b>${mt.data?`: <b>${esc(mt.data.interviewee||mt.data.client_name)}</b> (${fmtDate(mt.data.meeting_date)})`:''}, about ${mins} min. Save a copy first, then upload it.
+    <div class="bar" style="margin-top:8px"><button class="primary" id="rcUp">Upload it now</button><button id="rcDl">Save to this device</button><button class="danger" id="rcDel">Discard</button></div></div>`;
+  $('#rcDl').onclick=()=>{download(mic,'interview-your-mic.'+extOf(mime));setTimeout(()=>download(guest,'interview-meet-sound.'+extOf(mime)),800)};
+  $('#rcDel').onclick=async()=>{if(!confirm('Discard this recording? It cannot be brought back.'))return;await idb.clear();box.innerHTML=''};
+  $('#rcUp').onclick=async()=>{if(!mt.data){alert('The meeting of this recording was deleted. Save it to this device instead.');return}
+    const job={id,mic,guest,mime,duration:Math.round((chunks.at(-1).at-chunks[0].at)/1000),marks:saved.marks||[],offset:saved.offset||0};
+    try{await uploadInterview(job);await idb.clear()}catch(e){showInterviewUploadFailed(job,e)}};
 }
 
 // ------------------------------------------------------------ new meeting
@@ -204,7 +220,7 @@ Last month sales review
 Staff attendance problem
 Diwali offer plan"></textarea>
    <h3>How do you want to add the discussion?</h3>
-   <div class="seg" id="mode"><button data-m="rec" class="on">🎙️ Record now</button><button data-m="file">📁 Upload recording</button><button data-m="text">📝 Paste notes</button></div>
+   <div class="seg" id="mode"><button data-m="rec" class="on">🎙️ Record now</button><button data-m="file">📁 Upload recording</button><button data-m="text">📝 Paste notes</button><button data-m="iv">🎧 Online interview</button></div>
    <div id="pane"></div><div id="nErr"></div></div>`;
   $('#nDate').value=new Date().toLocaleDateString('en-CA');
   let mode='rec';
@@ -221,9 +237,28 @@ Diwali offer plan"></textarea>
       <div><label>People speaking</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div></div>
       <label>Recording file: WhatsApp audio (.aac, .opus), call recording (.m4a, .amr, .3gp), mp3, wav, ogg, webm or mp4; up to ${MAX_MB} MB</label><input id="nFile" type="file" accept="${ACCEPT}">
       <div class="bar" style="margin-top:12px"><button class="primary" id="bUp">Upload & make transcript</button></div>`
+    :mode==='iv'?`
+      <div class="note">For an interview on <b>Google Meet</b> from this computer: open Meet in a <b>Chrome tab</b> and put on <b>earphones</b>. When you press Start, Chrome asks what to share: choose the <b>Meet tab</b> and tick <b>“Share tab audio”</b>. Your mic and the Meet sound are recorded separately, so every line is known to be yours or theirs. Tell the person on the call that it is recorded.</div>
+      <div class="row"><div><label>Interviewee name *</label><input id="iName" maxlength="200"></div><div><label>Designation / department</label><input id="iRole" maxlength="200"></div></div>
+      <label>Questions (one per line)</label>
+      <div class="bar" style="margin-bottom:6px"><select id="iTpl" style="max-width:280px"><option value="">Load saved questions…</option></select><button type="button" id="iTplSave">Save as template</button></div>
+      <textarea id="iQs" style="min-height:160px" placeholder="e.g.
+Aap kis department mein hain aur kab se?
+Roz ka kaam kaise chalta hai?
+Sabse badi problem kya lagti hai?"></textarea>
+      <div class="row"><div><label>Interview language</label><select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select></div><div></div></div>
+      <div id="ivRec" class="rec" style="display:block">
+        <div class="bar"><span class="dot" id="dot"></span><span class="timer" id="tm">00:00</span></div>
+        <div class="row" style="margin-top:8px"><div><div class="small muted">Your mic</div><div class="meter"><i id="lvlMe"></i></div></div><div><div class="small muted">Google Meet sound</div><div class="meter"><i id="lvlMeet"></i></div></div></div>
+        <div id="ivWarn"></div>
+        <div id="ivQ" class="hide" style="margin:12px 0"></div>
+        <div class="bar" style="margin-top:10px"><button class="primary" id="bStart">● Start interview</button><button id="bPrev" class="hide">← Previous</button><button id="bNext" class="hide primary">Next question →</button><button id="bPause" class="hide">Pause</button><button id="bStop" class="hide danger">■ Stop & save</button></div>
+      </div>
+      <p class="muted small">Keep this tab open until the upload ends. If it closes by mistake, the recording is kept on this computer and offered again.</p>`
     :`<label>Paste the transcript or your meeting notes</label><textarea id="nText" style="min-height:220px" placeholder="Paste here: a call transcript, WhatsApp chat or your own notes."></textarea>
       <div class="bar" style="margin-top:12px"><button class="primary" id="bText">Make summary & plan</button></div>`;
     if(mode==='rec')wireRecorder();
+    if(mode==='iv')wireInterview();
     if(mode==='file')$('#bUp').onclick=doUpload;
     if(mode==='text')$('#bText').onclick=doText;
   };
@@ -307,6 +342,89 @@ function showUploadFailed(id,blob,mime,duration,opts,err,{name,backup}={}){
 }
 function setProgress(t){const p=$('#progress');if(p)p.innerHTML=`<span class="spin"></span> ${esc(t)}`;else app.innerHTML=`<div class="card"><p id="progress"><span class="spin"></span> ${esc(t)}</p></div>`}
 
+// ------------------------------------------------------------ online interview (Google Meet in a Chrome tab)
+const qList=t=>t.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,60);
+async function wireInterview(){
+  // saved question lists
+  const tpl=$('#iTpl');let tpls=[];
+  try{tpls=must(await sb.from('interview_templates').select('id,name,questions').order('name'))||[]}catch(_){}
+  tpl.innerHTML='<option value="">Load saved questions…</option>'+tpls.map(t=>`<option value="${t.id}">${esc(t.name)} (${(t.questions||[]).length})</option>`).join('');
+  tpl.onchange=()=>{const t=tpls.find(x=>x.id===tpl.value);if(t)$('#iQs').value=(t.questions||[]).join('\n')};
+  $('#iTplSave').onclick=async()=>{const qs=qList($('#iQs').value);if(!qs.length){formErr('Write the questions first.');return}
+    const name=(prompt('Name for this question list, e.g. “Employee consultation”:')||'').trim().slice(0,120);if(!name)return;
+    try{const t=must(await sb.from('interview_templates').insert({name,questions:qs}).select('id,name,questions').single());tpls.push(t);
+      tpl.insertAdjacentHTML('beforeend',`<option value="${t.id}" selected>${esc(t.name)} (${qs.length})</option>`);formErr('')}catch(e){formErr(e.message)}};
+  if(!navigator.mediaDevices?.getDisplayMedia){$('#ivWarn').innerHTML='<div class="err">Online interviews work in Chrome or Edge on a laptop or computer, not on a phone.</div>';$('#bStart').disabled=true;return}
+  $('#bStart').onclick=startInterview;
+}
+async function startInterview(){
+  const row=readForm('audio');if(!row)return;
+  const who=$('#iName').value.trim();if(!who){formErr('Please write the interviewee name.');$('#iName').focus();return}
+  const questions=qList($('#iQs').value);
+  let mic,disp;
+  try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){formErr('The microphone could not be opened. Allow microphone access for this site.');return}
+  try{disp=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',preferCurrentTab:false})}
+  catch(e){mic.getTracks().forEach(t=>t.stop());formErr('Sharing was cancelled. Press Start again, choose the Google Meet tab and tick “Share tab audio”.');return}
+  const gTracks=disp.getAudioTracks();
+  if(!gTracks.length){mic.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());formErr('No sound was shared. Press Start again, choose the Google Meet tab and tick “Share tab audio” at the bottom of the box.');return}
+  const left=await idb.all();
+  if(left.length&&!confirm('An earlier recording that was never uploaded is still on this device. A new recording replaces it. Continue?')){mic.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());return}
+  $('#bStart').disabled=true;
+  let id;try{id=await createMeeting({...row,kind:'interview',interviewee:who,interviewee_role:$('#iRole').value.trim(),questions,title:row.title||'Interview: '+who})}
+  catch(e){mic.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());formErr(e.message);$('#bStart').disabled=false;return}
+  await idb.clear();
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const mk=(stream)=>new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:32000});
+  const mrMe=mk(mic),mrMeet=mk(new MediaStream(gTracks)),realMime=mrMe.mimeType||mime||'audio/webm';
+  rec={iv:true,id,mrs:[mrMe,mrMeet],streams:[mic,disp],chunks:{mic:[],guest:[]},mime:realMime,ms:0,since:Date.now(),t0:{},marks:questions.length?[{i:0,t:0}]:[],qi:0,questions,opts:{language:$('#nSpLang').value||undefined}};
+  const r=rec,save=()=>{try{localStorage.setItem('cm-iv-'+id,JSON.stringify({marks:r.marks,offset:r.offset||0}))}catch(_){}};
+  mrMe.ondataavailable=ev=>{if(ev.data?.size){r.chunks.mic.push(ev.data);idb.add(id,ev.data,realMime,'mic')}};
+  mrMeet.ondataavailable=ev=>{if(ev.data?.size){r.chunks.guest.push(ev.data);idb.add(id,ev.data,realMime,'guest')}};
+  mrMe.onstart=()=>{r.t0.mic=performance.now();if(r.t0.guest!=null){r.offset=Math.round(r.t0.guest-r.t0.mic);save()}};
+  mrMeet.onstart=()=>{r.t0.guest=performance.now();if(r.t0.mic!=null){r.offset=Math.round(r.t0.guest-r.t0.mic);save()}};
+  mrMe.start(10000);mrMeet.start(10000);save();
+  gTracks[0].onended=()=>{if(rec===r)$('#ivWarn').innerHTML='<div class="err">Sharing of the Meet sound stopped. Only your mic is recorded now. Stop & save, and start a new interview to record both again.</div>'};
+  // level meters: a silent Meet for 20 s gets a hint
+  try{const ac=new AudioContext();r.ac=ac;const meter=(stream,el)=>{const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(512);return()=>{an.getByteTimeDomainData(buf);let pk=0;for(const v of buf)pk=Math.max(pk,Math.abs(v-128));const w=Math.min(100,pk/1.1);$(el).style.width=w+'%';return w}};
+    const me=meter(mic,'#lvlMe'),meet=meter(new MediaStream(gTracks),'#lvlMeet');let heard=Date.now();
+    const tick=()=>{if(rec!==r)return;me();if(meet()>3)heard=Date.now();const w=$('#ivWarn');if(w&&!w.querySelector('.err'))w.innerHTML=Date.now()-heard>20000?'<div class="note">No sound from Google Meet for 20 seconds. Is the call on in the shared tab, with the sound on?</div>':'';requestAnimationFrame(tick)};tick()}catch(_){}
+  const now=()=>(r.ms+(r.mrs[0].state==='recording'?Date.now()-r.since:0))/1000;
+  r.timer=setInterval(()=>{$('#tm').textContent=clock(now())},500);
+  const showQ=()=>{const q=$('#ivQ');if(!r.questions.length){q.classList.add('hide');return}q.classList.remove('hide');
+    q.innerHTML=`<div class="small muted">Question ${r.qi+1} of ${r.questions.length}</div><div style="font-size:19px;font-weight:600;margin-top:4px">${esc(r.questions[r.qi])}</div>`;
+    $('#bPrev').disabled=r.qi===0;$('#bNext').disabled=r.qi>=r.questions.length-1};
+  const go=d=>{r.qi=Math.max(0,Math.min(r.questions.length-1,r.qi+d));r.marks.push({i:r.qi,t:Math.round(now()*10)/10});save();showQ()};
+  $('#bNext').onclick=()=>go(1);$('#bPrev').onclick=()=>go(-1);
+  $('#dot').classList.add('on');$('#bStart').classList.add('hide');['#bPause','#bStop'].forEach(x=>$(x).classList.remove('hide'));
+  if(questions.length)['#bPrev','#bNext'].forEach(x=>$(x).classList.remove('hide'));showQ();
+  app.querySelectorAll('#nClient,#nTitle,#nDate,#nLang,#nCtx,#nAgenda,#iName,#iRole,#iQs,#iTpl,#iTplSave,#nSpLang').forEach(el=>el.disabled=true);
+  $('#bPause').onclick=()=>{if(r.mrs[0].state==='recording'){r.mrs.forEach(m=>m.state==='recording'&&m.pause());r.ms+=Date.now()-r.since;$('#bPause').textContent='Resume';$('#dot').classList.remove('on')}
+    else{r.mrs.forEach(m=>m.state==='paused'&&m.resume());r.since=Date.now();$('#bPause').textContent='Pause';$('#dot').classList.add('on')}};
+  $('#bStop').onclick=async()=>{$('#bStop').disabled=$('#bPause').disabled=true;if(r.mrs[0].state==='recording')r.ms+=Date.now()-r.since;
+    await Promise.all(r.mrs.map(m=>new Promise(ok=>{if(m.state==='inactive')return ok();m.onstop=ok;m.stop()})));
+    clearInterval(r.timer);r.streams.forEach(st=>st.getTracks().forEach(t=>t.stop()));try{r.ac?.close()}catch(_){}
+    const job={id,mic:new Blob(r.chunks.mic,{type:r.mime}),guest:new Blob(r.chunks.guest,{type:r.mime}),mime:r.mime,duration:r.ms/1000,marks:r.marks,offset:r.offset||0,opts:r.opts};rec=null;
+    try{await uploadInterview(job);await idb.clear();try{localStorage.removeItem('cm-iv-'+id)}catch(_){}}catch(e){showInterviewUploadFailed(job,e)}};
+}
+async function uploadInterview(j){
+  const total=((j.mic.size+j.guest.size)/1048576).toFixed(1),ext=extOf(j.mime);
+  setProgress(`Uploading the interview (${total} MB)… Keep this page open.`);
+  const micPath=`${user.id}/${j.id}.${ext}`,guestPath=`${user.id}/${j.id}-guest.${ext}`;
+  await uploadFile(micPath,j.mic,j.mime,p=>setProgress(`Uploading your mic (1 of 2): ${p}%… Keep this page open.`));
+  if(j.guest.size)await uploadFile(guestPath,j.guest,j.mime,p=>setProgress(`Uploading the Meet sound (2 of 2): ${p}%… Keep this page open.`));
+  must(await sb.from('meetings').update({audio_path:micPath,guest_audio_path:j.guest.size?guestPath:null,guest_offset_ms:j.offset,question_marks:j.marks,duration_sec:Math.round(j.duration||0)}).eq('id',j.id));
+  await callFn('transcribe',j.id,j.opts||{});
+  if(location.hash==='#m/'+j.id)route();else location.hash='m/'+j.id;
+}
+function showInterviewUploadFailed(j,err){
+  app.innerHTML=`<div class="card"><div class="err">The interview could not be uploaded. ${esc(err?.message||'')}</div>
+    <p>It is safe on this computer (${((j.mic.size+j.guest.size)/1048576).toFixed(1)} MB). Check the internet connection, then try again. Keep this page open.</p>
+    <div class="bar"><button class="primary" id="upRetry">Try upload again</button><button id="upSave">Save to this device</button></div></div>`;
+  $('#upSave').onclick=()=>{download(j.mic,'interview-your-mic.'+extOf(j.mime));setTimeout(()=>download(j.guest,'interview-meet-sound.'+extOf(j.mime)),800)};
+  $('#upRetry').onclick=async()=>{try{await uploadInterview(j);await idb.clear()}catch(e){showInterviewUploadFailed(j,e)}};
+}
+
 // ------------------------------------------------------------ recorder
 function wireRecorder(){
   $('#bStart').onclick=async()=>{
@@ -351,12 +469,13 @@ function wireRecorder(){
 let cur=null, tab='summary', audioUrls={};
 async function showMeeting(id,keepTab){
   clearTimeout(pollT);
-  if(!keepTab){tab='summary';audioUrls={}}
+  if(!keepTab){tab=null;audioUrls={}}
   let m;
   try{m=must(await sb.from('meetings').select('*').eq('id',id).maybeSingle())}catch(e){app.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div></div>`;return}
   if(!m){app.innerHTML='<div class="card">Meeting not found. <a href="#">Back</a></div>';return}
   if(location.hash!=='#m/'+id)return;          // the user went elsewhere meanwhile
   cur=m;
+  if(!tab||!tabsOf(m).some(t=>t[0]===tab))tab=tabsOf(m)[0][0];
   const pv=partsView(m);
   const running=m.status==='transcribing'||m.status==='analysing';
   const stale=m.status==='transcribing'?Date.now()-Date.parse(m.updated_at)>STALE_MS:m.status==='analysing'&&!pv.anyRun;
@@ -367,7 +486,7 @@ async function showMeeting(id,keepTab){
     <p class="muted small" style="margin:0">${fmtDate(m.meeting_date)}${m.duration_sec?' · '+clock(m.duration_sec):''} · ${LANGS[m.out_lang]||''}${m.lang_detected?' · spoken: '+esc(m.lang_detected):''}</p>
     ${progressBlock(m,running&&!stale,stale)}
     ${m.status==='transcribed'||(m.status!=='new'&&m.transcript&&!running&&!s)?speakerBlock(m):s&&m.transcript?.length&&(!running||stale)?speakerBlock(m,true):''}
-    ${s?`<div class="tabs noprint" id="tabs">${[['summary','Summary'],['analysis','Analysis'],['strategy','Strategy'],['plan','Plan'],['follow','Follow-up message'],['transcript','Transcript'],['notes','My notes']].map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div>
+    ${s?`<div class="tabs noprint" id="tabs">${tabsOf(m).map(([k,v])=>`<button data-t="${k}" class="${k===tab?'on':''}">${v}</button>`).join('')}</div>
       <div class="tabpane" id="pane"></div>`:m.transcript||m.transcript_text?`<h3>Transcript</h3><div id="pane"></div>`:''}
     ${!running||stale?`<details class="ag noprint"><summary>Background about the client${m.context?'':' · not given'}</summary>
       <p class="muted small" style="margin:6px 0">Business type, size, what the client wants. It helps the strategy. After a change, tap “Make summary again”.</p>
@@ -378,7 +497,7 @@ async function showMeeting(id,keepTab){
     <div class="bar noprint" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px">
       ${s?'<button id="bPrint">🖨️ Print / PDF</button><button id="bCopy">Copy as text</button>':''}
       ${s&&!running?'<button id="bRedo">↻ Make summary again</button>':''}
-      ${m.source==='audio'&&m.transcript?.length&&(!running||stale)?'<button id="bAddRec">＋ Add another recording</button>':''}
+      ${m.kind!=='interview'&&m.source==='audio'&&m.transcript?.length&&(!running||stale)?'<button id="bAddRec">＋ Add another recording</button>':''}
       <button class="danger" id="bDel" ${running&&!stale?'disabled':''}>Delete meeting</button></div>
     <div id="addRec" class="fa noprint hide"><h3>Add another recording to this meeting</h3>
       <p class="muted small" style="margin-top:0">For example the second half of the meeting, or a WhatsApp voice note about it. Its transcript is added after the current one as part ${(m.extra_audio||[]).length+2}. Then tap “Make summary & plan” so the summary covers all parts.</p>
@@ -407,13 +526,15 @@ function progressBlock(m,running,stale){
 }
 // a few lines of a voice, spread over the meeting (start, middle, end), to listen to and recognise it
 function voiceSamples(segs,sp){const idx=segs.map((x,i)=>x.speaker===sp?i:-1).filter(i=>i>=0);return [...new Set([idx[0],idx[Math.floor(idx.length/2)],idx[idx.length-1]])].filter(i=>i!==undefined)}
+const tabsOf=m=>m.kind==='interview'?[['interview','Interview'],['analysis','Analysis'],['transcript','Transcript'],['notes','My notes']]
+  :[['summary','Summary'],['analysis','Analysis'],['strategy','Strategy'],['plan','Plan'],['follow','Follow-up message'],['transcript','Transcript'],['notes','My notes']];
 function speakerBlock(m,closed){
-  const ids=Object.keys(m.speakers||{}).sort(), segs=m.transcript||[], playable=new Set(partsOf(m).map(x=>x.part));
+  const ids=Object.keys(m.speakers||{}).sort(), segs=m.transcript||[], playable=new Set(partsOf(m).map(x=>x.key));
   if(!ids.length)return closed?'':`<div class="bar noprint" style="margin:12px 0"><button class="primary" id="bAnalyse">✨ Make summary & plan</button></div>`;
   const body=`<p class="muted small" style="margin-top:0">Listen to each voice (▶) and name it. If one voice has more than one person in it, or you are not sure, tap <b>Not sure</b>: the summary then works out from the talk who said what. A single line can be changed later in the Transcript (tap its name).</p>
     ${ids.map(sp=>{const n=segs.filter(x=>x.speaker===sp).length;
       return `<div class="vbox"><div class="small"><b>${esc(voiceLabel(sp))}</b> <span class="muted">· ${n} lines</span></div>
-      ${voiceSamples(segs,sp).map(i=>`<div class="smp">${playable.has(segs[i].part||1)?`<button type="button" class="play" data-i="${i}" title="Listen to this line">▶</button>`:''}<span class="muted small">${clock(segs[i].start)}</span><span>“${esc(segs[i].text.slice(0,120))}${segs[i].text.length>120?'…':''}”</span></div>`).join('')}
+      ${voiceSamples(segs,sp).map(i=>`<div class="smp">${playable.has(srcKey(m,segs[i]))?`<button type="button" class="play" data-i="${i}" title="Listen to this line">▶</button>`:''}<span class="muted small">${clock(segs[i].start)}</span><span>“${esc(segs[i].text.slice(0,120))}${segs[i].text.length>120?'…':''}”</span></div>`).join('')}
       <div class="bar" style="margin-top:6px"><input class="spk" data-sp="${esc(sp)}" value="${esc(m.speakers[sp]||'')}" placeholder="${m.speakers[sp]===''&&m.status==='done'?'Not sure':'Name'}" style="max-width:220px">
       <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="Client">Client</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="">Not sure</button></div></div>`}).join('')}
     <div class="bar" style="margin-top:12px"><button class="primary" id="bAnalyse">${closed?'Save names & make summary again':'✨ Make summary & plan'}</button></div>`;
@@ -421,10 +542,10 @@ function speakerBlock(m,closed){
 }
 // one player for the voice samples: plays a single line and stops at its end
 let clip=null;
-async function audioUrlFor(m,p){if(audioUrls[p])return audioUrls[p];const pa=partsOf(m).find(q=>q.part===p);if(!pa)return null;
+async function audioUrlFor(m,p){if(audioUrls[p])return audioUrls[p];const pa=partsOf(m).find(q=>q.key===String(p));if(!pa)return null;
   const r=await sb.storage.from('meetings').createSignedUrl(pa.path,3600);if(r.error){alert('The recording could not be opened: '+r.error.message);return null}return audioUrls[p]=r.data.signedUrl}
 async function playLine(m,seg,btn){
-  const p=seg.part||1,pa=partsOf(m).find(q=>q.part===p);if(!pa)return;
+  const p=srcKey(m,seg),pa=partsOf(m).find(q=>q.key===p);if(!pa)return;
   if(clip){clip.pause();if(clip._btn)clip._btn.textContent='▶';if(clip._btn===btn){clip=null;return}}
   const u=await audioUrlFor(m,p);if(!u)return;
   const a=new Audio(u),from=Math.max(0,seg.start-pa.offset),to=seg.end-pa.offset+0.3;clip=a;a._btn=btn;btn.textContent='■';
@@ -506,18 +627,23 @@ function planHtml(s){const P=s.plan||{};return `<h3>Quick wins (first 7 days)</h
   <h3>Agenda for the next meeting</h3>${li(P.next_meeting_agenda)}`}
 function followHtml(s,m){return `<pre class="msg" id="fmsg">${esc(s.follow_up_message)}</pre><div class="bar noprint"><button id="bFm">Copy message</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.follow_up_message||'')}">Send on WhatsApp</a></div><p class="muted small">Check the message before you send it.</p>`}
 // the meeting's recordings: the first one and any added later (part 2, 3 …), with where each starts in the transcript
-const partsOf=m=>[{part:1,path:m.audio_path,offset:0},...(m.extra_audio||[]).map(x=>({part:x.part,path:x.path,offset:x.offset}))].filter(x=>x.path);
-const voiceLabel=sp=>{const r=/^speaker_(\d+)(?:_p(\d+))?$/.exec(sp);return r?`Voice ${r[1]}${r[2]?' (part '+r[2]+')':''}`:sp};
+// an online interview has two: the user's mic and the call's sound (Google Meet), on one timeline
+const partsOf=m=>(m.kind==='interview'
+  ?[{key:'mic',path:m.audio_path,offset:0,label:'Your mic'},{key:'guest',path:m.guest_audio_path,offset:(m.guest_offset_ms||0)/1000,label:'Google Meet sound'}]
+  :[{key:'1',part:1,path:m.audio_path,offset:0,label:'Part 1'},...(m.extra_audio||[]).map(x=>({key:String(x.part),part:x.part,path:x.path,offset:x.offset,label:'Part '+x.part}))]).filter(x=>x.path);
+const srcKey=(m,seg)=>m.kind==='interview'?(seg.track||'mic'):String(seg.part||1);
+const voiceLabel=sp=>{if(sp==='me')return 'You (your mic)';const g=/^guest_speaker_(\d+)$/.exec(sp);if(g)return `Meet voice ${g[1]}`;const r=/^speaker_(\d+)(?:_p(\d+))?$/.exec(sp);return r?`Voice ${r[1]}${r[2]?' (part '+r[2]+')':''}`:sp};
 function transcriptHtml(m){
   const segs=m.transcript||[];
   if(!segs.length)return `<pre class="msg">${esc(m.transcript_text)}</pre>`;
-  const parts=partsOf(m),multi=parts.length>1;let html='',at=0;
+  const parts=partsOf(m),iv=m.kind==='interview',multi=parts.length>1;let html='',at=null;
+  if(iv)html+=parts.map(q=>`<div class="small muted">${esc(q.label)}</div><audio class="aud" data-src="${q.key}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`).join('');
   const ls=m.line_speakers||{},changed=Object.keys(ls).length;
   if(changed)html+=`<div class="note">${changed} line${changed>1?'s have':' has'} its own name. After changes, tap “Make summary again” so the summary uses them.</div>`;
   for(const [i,x] of segs.entries()){
-    const p=x.part||1;
-    if(p!==at){at=p;html+=`${multi?`<h3>Part ${p}</h3>`:''}${parts.some(q=>q.part===p)?`<audio class="aud" data-part="${p}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`:''}`}
-    html+=`<div class="turn"><span class="t" data-s="${x.start}" data-part="${p}">${clock(x.start)}</span><div><div class="who"><button type="button" class="wbtn" data-i="${i}" title="Change who said this line">${esc(ls[i]||m.speakers?.[x.speaker]||voiceLabel(x.speaker))}</button>${ls[i]?' <span class="muted small">(changed)</span>':''}</div>${esc(x.text)}</div></div>`;
+    const p=srcKey(m,x);
+    if(!iv&&p!==at){at=p;html+=`${multi?`<h3>Part ${p}</h3>`:''}${parts.some(q=>q.key===p)?`<audio class="aud" data-src="${p}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`:''}`}
+    html+=`<div class="turn"><span class="t" data-s="${x.start}" data-src="${p}">${clock(x.start)}</span><div><div class="who"><button type="button" class="wbtn" data-i="${i}" title="Change who said this line">${esc(ls[i]||m.speakers?.[x.speaker]||voiceLabel(x.speaker))}</button>${ls[i]?' <span class="muted small">(changed)</span>':''}</div>${esc(x.text)}</div></div>`;
   }
   return html;
 }
@@ -526,7 +652,7 @@ function notesHtml(m){return `<textarea id="notes" style="min-height:200px" plac
   <div class="bar" style="margin-top:8px"><button class="primary" id="bNotes">Save notes</button><span id="nsv" class="muted small"></span></div>`}
 async function drawTab(){
   const m=cur,s=m.summary,pane=$('#pane');if(!pane)return;
-  pane.innerHTML=tab==='summary'?summaryHtml(s):tab==='analysis'?analysisHtml(s,m):tab==='strategy'?strategyHtml(s):tab==='plan'?planHtml(s):tab==='follow'?followHtml(s,m):tab==='notes'?notesHtml(m):transcriptHtml(m);
+  pane.innerHTML=tab==='interview'?interviewHtml(s,m):tab==='summary'?summaryHtml(s):tab==='analysis'?analysisHtml(s,m):tab==='strategy'?strategyHtml(s):tab==='plan'?planHtml(s):tab==='follow'?followHtml(s,m):tab==='notes'?notesHtml(m):transcriptHtml(m);
   if(tab==='follow')$('#bFm').onclick=async e=>{await navigator.clipboard.writeText(s.follow_up_message||'');e.target.textContent='Copied ✓'};
   if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value,use=$('#notesUse').checked,changed=v!==m.notes||use!==!!m.notes_in_summary;
     const r=await sb.from('meetings').update({notes:v,notes_in_summary:use}).eq('id',m.id);
@@ -548,15 +674,26 @@ async function drawTab(){
         const r=await sb.from('meetings').update({line_speakers:ls}).eq('id',m.id);if(r.error){alert(r.error.message);drawTab();return}
         m.line_speakers=ls;drawTab()};
     });
-    pane.querySelectorAll('audio.aud').forEach(a=>{const p=+a.dataset.part;if(audioUrls[p])a.src=audioUrls[p];else urlOf(p).then(u=>{if(u&&!a.src)a.src=u})});
+    pane.querySelectorAll('audio.aud').forEach(a=>{const p=a.dataset.src;if(audioUrls[p])a.src=audioUrls[p];else urlOf(p).then(u=>{if(u&&!a.src)a.src=u})});
     // a time plays its own recording from that point (times of later parts count from the start of the meeting)
-    pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{const p=+t.dataset.part||1,a=pane.querySelector(`audio.aud[data-part="${p}"]`),pa=parts.find(q=>q.part===p);if(!a||!pa)return;
+    pane.querySelectorAll('.t').forEach(t=>t.onclick=async()=>{const p=t.dataset.src,a=pane.querySelector(`audio.aud[data-src="${p}"]`),pa=parts.find(q=>q.key===p);if(!a||!pa)return;
       const u=await urlOf(p);if(!u)return;if(!a.src)a.src=u;pane.querySelectorAll('audio.aud').forEach(o=>{if(o!==a)o.pause()});a.currentTime=Math.max(0,Number(t.dataset.s)-pa.offset);a.play()});
   }
 
 }
-function allText(m){const s=m.summary;return `<h2>Summary</h2>${summaryHtml(s)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}<h2 style="margin-top:24px">Strategy</h2>${strategyHtml(s)}<h2 style="margin-top:24px">Plan</h2>${planHtml(s)}<h2 style="margin-top:24px">Follow-up message</h2><pre class="msg">${esc(s.follow_up_message)}</pre>`}
-function plain(m){const s=m.summary,S=s.summary||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None',P=s.plan||{};
+function allText(m){const s=m.summary;if(m.kind==='interview')return `<h2>Interview</h2>${interviewHtml(s,m)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}`;return `<h2>Summary</h2>${summaryHtml(s)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}<h2 style="margin-top:24px">Strategy</h2>${strategyHtml(s)}<h2 style="margin-top:24px">Plan</h2>${planHtml(s)}<h2 style="margin-top:24px">Follow-up message</h2><pre class="msg">${esc(s.follow_up_message)}</pre>`}
+function interviewHtml(s,m){const I=s.interview||{},O=I.overall||{},A=I.answers||[];
+  return `<p class="muted small" style="margin-top:0">${esc(m.interviewee)}${m.interviewee_role?' · '+esc(m.interviewee_role):''}</p>${O.summary?`<p>${esc(O.summary)}</p>`:''}
+  ${A.map(a=>`<div class="fa"><h3>${a.q?'Q'+a.q:'Extra question'} · ${esc(a.question)}</h3><p>${esc(a.answer_summary)}</p>
+    ${(a.quotes||[]).length?`<ul class="clean">${a.quotes.map(x=>`<li><span class="muted small">${esc(x.time)}</span> “${esc(x.text)}”</li>`).join('')}</ul>`:''}
+    ${(a.observations||[]).length?`<b class="small">Observations</b>${li(a.observations)}`:''}</div>`).join('')||'<p class="muted">No answers found.</p>'}
+  <div class="row"><div><h3>Strengths</h3>${li(O.strengths)}</div><div><h3>Concerns</h3>${li(O.concerns)}</div></div>
+  <h3>Themes about the company or team</h3>${li(O.themes)}<h3>Follow-up questions</h3>${li(O.follow_up_questions)}${O.mood?`<h3>Mood</h3><p>${esc(O.mood)}</p>`:''}`}
+function plainInterview(m){const I=m.summary.interview||{},O=I.overall||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None';
+  return [`Interview: ${m.interviewee}${m.interviewee_role?' ('+m.interviewee_role+')':''} · ${m.client_name} — ${fmtDate(m.meeting_date)}`,'',O.summary||'',
+    ...(I.answers||[]).map(a=>`\n${a.q?'Q'+a.q:'Extra'}: ${a.question}\n${a.answer_summary}\n${(a.quotes||[]).map(x=>`  ${x.time} “${x.text}”`).join('\n')}\n${L(a.observations)}`),
+    '\nSTRENGTHS\n'+L(O.strengths),'\nCONCERNS\n'+L(O.concerns),'\nTHEMES\n'+L(O.themes),'\nFOLLOW-UP QUESTIONS\n'+L(O.follow_up_questions)].join('\n')}
+function plain(m){if(m.kind==='interview')return plainInterview(m);const s=m.summary,S=s.summary||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None',P=s.plan||{};
   return [`${m.client_name}${m.title?' · '+m.title:''} — ${fmtDate(m.meeting_date)}`,'',S.headline,S.overview,
   '\nCLIENT GOALS\n'+L(S.client_goals),'\nKEY POINTS\n'+L((S.key_points||[]).map(k=>k.topic+': '+k.detail)),'\nDECISIONS\n'+L(S.decisions),
   '\nACTION ITEMS\n'+L((S.action_items||[]).map(a=>`${a.task} (${a.owner}, ${a.due})`)),'\nOPEN QUESTIONS\n'+L(S.open_questions),
