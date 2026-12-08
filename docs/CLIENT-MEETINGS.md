@@ -51,17 +51,40 @@ If the page closes during a recording, the recording is kept on that device and 
 - ElevenLabs Scribe: billed per hour of audio (see your ElevenLabs plan).
 - Claude Opus 5.5 ($4 per million input tokens, $20 per million output tokens): a 1-hour meeting is about 15,000–25,000 tokens in and 6,000–12,000 out, plus thinking, so roughly ₹20–50 per meeting. To spend less, set `MEETING_LLM_EFFORT=medium` or `MEETING_LLM_MODEL=claude-sonnet-5-5`.
 
-## Online interview (Google Meet)
+## Meetings and interviews
 
-For interviews on a video call, from a laptop or computer (Chrome or Edge), not a phone (on a phone the call app holds the mic):
+The list has two buttons: **＋ New meeting** and **＋ New interview**. Filter chips show all, only meetings or only interviews.
+
+**New meeting**: client, date and time, language, title, background, agenda.
+**New interview**: client company, date and time, language, interviewee name, designation, job description (JD), questions.
+- **JD**: paste it, or load a PDF / Word (.docx) / .txt file. Choosing a designation that was saved before fills in its JD and questions.
+- **Questions**: write your own (one per line), load a saved template, or **Suggest questions from the JD** (Claude writes about 10 open questions that check the JD's requirements; edit them as you like).
+- **Save as template** keeps the JD and questions for that designation, for the next candidate.
+
+Then **Save & start now**, or **Save for later**: it appears under **Upcoming** on the list (by date and time) with a **Start** button. On a saved interview, **⧉ Copy for next candidate** opens a new form with the same company, designation, JD and questions, and an empty name and time.
+
+**Start** offers:
+- 🧑‍🤝‍🧑 **Face to face**: one recording from this device's mic (phone or laptop).
+- 💻 **Online (Google Meet)**: two recordings (see below).
+- 📁 **Upload recording**.
+- 📝 **Paste notes** (meetings only).
+
+For an interview the questions show one by one while recording; **Next question** marks when each was asked.
+
+### Online (Google Meet)
+
+From a laptop or computer (Chrome or Edge), not a phone (on a phone the call app holds the mic):
 1. Open Google Meet in a **Chrome tab**, put on **earphones**.
-2. New meeting → **🎧 Online interview**: client company, interviewee name and designation, the questions (one per line; a list can be saved as a template and loaded again).
-3. **Start interview** → Chrome asks what to share: choose the **Meet tab** and tick **Share tab audio**.
-4. The app records **two separate recordings**: your mic (you) and the Meet tab's sound (the interviewee). The questions show one by one; **Next question** marks when each was asked.
-5. **Stop & save** uploads both (in resumable pieces) and starts the transcript: both recordings are transcribed side by side and put on one timeline, your lines as "Me", the other voices as the interviewee. Without earphones the mic also hears the call; a mic line that overlaps a call line in time and shares at least half of its words is dropped as that echo.
-6. **Make summary & plan** writes the **Interview** report: for each question the answer in short, 1–2 exact quotes with their time and observations; then strengths, concerns, themes about the company, follow-up questions and the mood. No grades or verdict on the person. The Analysis tab measures the talk against the questions.
+2. **Start → Online** → Chrome asks what to share: choose the **Meet tab** and tick **Share tab audio**.
+3. The app records **two separate recordings**: your mic (you) and the Meet tab's sound (the other people).
+4. **Stop & save** uploads both (in resumable pieces) and starts the transcript: both are transcribed side by side and put on one timeline, your lines as "Me". In an interview with one voice on the call, that voice is named the interviewee; in a meeting, name the voices with **Who is who**. Without earphones the mic also hears the call; a mic line that overlaps a call line in time and shares at least half of its words is dropped as that echo.
 
-Data: `meetings.kind = 'interview'`, `interviewee`, `interviewee_role`, `questions`, `question_marks` ([{i, t}] seconds), `guest_audio_path` (`<user>/<meeting>-guest.<ext>`), `guest_offset_ms`; templates in `interview_templates`. Cost: two recordings are transcribed, so ElevenLabs bills about twice the interview length.
+### What the report has
+
+- **Meeting**: summary, agenda covered, decisions, action items, follow-up message, strategy and plan (as above).
+- **Interview**: for each question the answer in short, 1–2 exact quotes with their time and observations; strengths, concerns, themes about the company, follow-up questions and the mood. With a JD, a **Fit for <designation>** table: each main requirement of the JD with ✅ Good / 🟡 Partly / ❌ Weak / ⚪ Not asked, the evidence and quotes, and a short fit summary. There is no percentage or score and no hire / reject verdict: it is a suggestion from the answers, the decision is yours. Claude is told to judge only on evidence about the work, never on age, gender, religion, caste, family, health or looks.
+
+Data: `meetings.kind` (`meeting` / `interview`), `scheduled_at`, `started_at` (empty while it is upcoming), `interviewee`, `interviewee_role`, `jd`, `questions`, `question_marks` ([{i, t}] seconds), `guest_audio_path` (`<user>/<meeting>-guest.<ext>`), `guest_offset_ms`; templates (designation, JD, questions) in `interview_templates`. Server action `suggest_questions` writes the suggested questions. Cost: an online recording is two recordings, so ElevenLabs bills about twice its length.
 
 ## How the summary is made (long meetings)
 
@@ -70,6 +93,7 @@ The Supabase free plan stops a server call after about 150 seconds, and one call
 | Part | What it writes |
 |---|---|
 | Summary | summary, follow-up message, agenda points covered, mood |
+| Interview report (interviews, in place of Summary, Strategy and Plan) | the answers, JD fit and overall view |
 | Strategy | the work areas with steps, KPIs and risks (then starts the Plan) |
 | Plan | the roadmap, quick wins and next meeting agenda, from the strategy |
 | Analysis 1, 2, … | topic, on/off agenda and tone of about 200 transcript lines each |

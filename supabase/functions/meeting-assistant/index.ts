@@ -6,7 +6,7 @@
 // Every request checks the Supabase login, the meeting_members list and that the meeting belongs to the caller.
 // Deploy: supabase functions deploy meeting-assistant
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.118.0";
-import { appendRecording, CFG, interviewBlock, kindOf, type MeetingInfo, mergeTracks, numberedTranscript, runAiPart, StepError, systemPrompt, transcribe, transcriptForAi, type Segment, userMessage } from "./analyse.ts";
+import { appendRecording, CFG, interviewBlock, kindOf, questionsRequest, type MeetingInfo, mergeTracks, numberedTranscript, runAiPart, StepError, systemPrompt, transcribe, transcriptForAi, type Segment, userMessage } from "./analyse.ts";
 import { analysisRanges, anyRunning, assemble, failureText, jobOf, type Jobs, overall, partList, partsToRun } from "./parts.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -44,7 +44,7 @@ type Meeting = {
   transcript_text: string | null; speakers: Record<string, string>; line_speakers: Record<string, string>; jobs: Jobs;
   notes: string; notes_in_summary: boolean;
   kind: string; interviewee: string; interviewee_role: string; questions: string[]; question_marks: { i: number; t: number }[];
-  guest_audio_path: string | null; guest_offset_ms: number | null;
+  guest_audio_path: string | null; guest_offset_ms: number | null; jd: string;
   duration_sec: number | null; stt_seconds: number | null; extra_audio: { path: string; offset: number; duration_sec: number; part: number }[];
 };
 
@@ -66,7 +66,7 @@ const transcribing = (m: Meeting) => m.status === "transcribing" && Date.now() -
 /** Makes the transcript of the meeting's recording, or (append) of a recording added later, which is put after it. */
 async function runTranscribe(m: Meeting, opts: { language?: string; speakers?: number }, append?: { path: string; part: number }) {
   try {
-    if (!append && m.kind === "interview" && m.guest_audio_path) return await transcribeInterview(m, opts);
+    if (!append && m.guest_audio_path) return await transcribeInterview(m, opts);   // online meeting or interview: mic + Meet
     const signed = await db.storage.from("meetings").createSignedUrl(append?.path ?? m.audio_path!, 3600);
     if (signed.error || !signed.data) throw new StepError("The recording file was not found in storage.");
     const t = await transcribe(signed.data.signedUrl, opts);
@@ -110,7 +110,8 @@ async function transcribeInterview(m: Meeting, opts: { language?: string; speake
   const segments = mergeTracks(mic.segments, call.segments, (m.guest_offset_ms || 0) / 1000);
   if (!segments.length) throw new StepError("No speech was found in the recordings.");
   const guests = [...new Set(segments.filter((s) => s.track === "guest").map((s) => s.speaker))];
-  const speakers: Record<string, string> = { me: "Me", ...Object.fromEntries(guests.map((g) => [g, guests.length === 1 ? m.interviewee || "" : ""])), ...(m.speakers || {}) };
+  const one = m.kind === "interview" && guests.length === 1;      // one voice on an interview call is the interviewee
+  const speakers: Record<string, string> = { me: "Me", ...Object.fromEntries(guests.map((g) => [g, one ? m.interviewee || "" : ""])), ...(m.speakers || {}) };
   await setRow(m.id, {
     status: "transcribed", error: null, transcript: segments, lang_detected: call.language || mic.language,
     stt_seconds: mic.seconds + call.seconds, speakers, transcript_text: transcriptForAi(segments, null, speakers),
@@ -214,7 +215,18 @@ Deno.serve(async (req) => {
   try {
     const me = await whoAmI(req);
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
-    const body = await req.json().catch(() => ({})) as { action?: string; meeting_id?: string; language?: string; speakers?: number; part?: string; only_failed?: boolean; append_path?: string };
+    const body = await req.json().catch(() => ({})) as { action?: string; meeting_id?: string; language?: string; speakers?: number; part?: string; only_failed?: boolean; append_path?: string; designation?: string; jd?: string; company?: string; count?: number; out_lang?: string };
+
+    // suggested questions for an interview that may not be saved yet: one quick call to Claude, answered at once
+    if (body.action === "suggest_questions") {
+      const designation = String(body.designation || "").slice(0, 200), jd = String(body.jd || "").slice(0, 20000);
+      if (!designation.trim() && !jd.trim()) throw new HttpError(400, "Write the designation or the job description first.");
+      const count = Math.min(Math.max(Number(body.count) || 10, 3), 25);
+      const out = await runAiPart("questions", systemPrompt("questions", String(body.out_lang || "hinglish")),
+        questionsRequest({ designation, jd, company: String(body.company || "").slice(0, 200), count }));
+      return json(req, { questions: ((out.result.questions || []) as string[]).slice(0, count), model: out.model });
+    }
+
     const m = await load(String(body.meeting_id || ""), me.id);
 
     if (body.action === "transcribe") {
@@ -263,6 +275,7 @@ Deno.serve(async (req) => {
     throw new HttpError(400, "Unknown action.");
   } catch (e) {
     if (e instanceof HttpError) return json(req, { error: e.message }, e.status);
+    if (e instanceof StepError) return json(req, { error: e.message }, 502);     // e.g. Claude refused or was busy
     console.error(e);
     return json(req, { error: "Server error. Please try again." }, 500);
   }
