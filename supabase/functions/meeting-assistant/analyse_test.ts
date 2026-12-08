@@ -187,6 +187,29 @@ Deno.test("interview: the call heard again by the mic (no earphones) is dropped,
 
 Deno.test("interview: questions go to Claude with the times they were asked", () => {
   const b = interviewBlock({ interviewee: "Ramesh", interviewee_role: "Sales", questions: ["Department?", "Problems?"], question_marks: [{ i: 0, t: 2 }, { i: 1, t: 95 }, { i: 1, t: 610 }] });
-  assertEquals(b, "\nINTERVIEWEE: Ramesh (Sales)\nQUESTIONS (with the time each was asked, when marked):\n1. [00:02] Department?\n2. [01:35], [10:10] Problems?\n");
-  assertEquals(systemPrompt("interview", "hi").includes("Do not give grades"), true);
+  assertEquals(b, "\nINTERVIEWEE: Ramesh (Sales)\nJOB DESCRIPTION: - (none given)\nQUESTIONS (with the time each was asked, when marked):\n1. [00:02] Department?\n2. [01:35], [10:10] Problems?\n");
+  assertEquals(systemPrompt("interview", "hi").includes("Do not give a percentage, score or a hire / reject verdict"), true);
+});
+
+import { questionsRequest } from "./analyse.ts";
+
+Deno.test("interview with a JD: the JD goes to Claude, and the report asks for a fit per requirement", () => {
+  const b = interviewBlock({ interviewee: "Ramesh", interviewee_role: "Store Manager", questions: ["Team?"], question_marks: [], jd: "Lead a team of 10. Keep stock right." });
+  assertEquals(b.includes("JOB DESCRIPTION (for Store Manager):\nLead a team of 10. Keep stock right.\n"), true);
+  assertEquals(interviewBlock({ interviewee: "R", interviewee_role: "", questions: [], question_marks: [] }).includes("JOB DESCRIPTION: - (none given)"), true);
+  const p = systemPrompt("interview", "hi");
+  assertEquals(p.includes('"fit":"not_asked | good | partial | weak"'), true);
+  assertEquals(p.includes("Never judge on age, gender, religion, caste"), true);
+});
+
+Deno.test("an odd fit value from Claude becomes not_asked, never a better fit", () => {
+  const r = normalise({ jd_fit: [{ requirement: "Team", fit: "EXCELLENT" }] }, PART_SCHEMA.interview.properties.interview as S) as any;
+  assertEquals(r.jd_fit[0].fit, "not_asked");
+});
+
+Deno.test("suggested questions: the request carries the designation, the JD and the number", () => {
+  assertEquals(questionsRequest({ designation: "Store Manager", jd: "Lead the team", company: "CMS", count: 8 }), "DESIGNATION: Store Manager\nCOMPANY: CMS\nNUMBER OF QUESTIONS: 8\n\nJOB DESCRIPTION:\nLead the team");
+  const p = systemPrompt("questions", "hinglish");
+  assertEquals(p.startsWith("You are a senior HR consultant"), true);
+  assertEquals(p.includes('{"questions":["..."]}'), true);
 });

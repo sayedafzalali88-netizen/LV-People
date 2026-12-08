@@ -71,6 +71,12 @@ begin new.updated_at := now(); return new; end $$;
 drop trigger if exists meetings_touch on public.meetings;
 create trigger meetings_touch before update on public.meetings for each row execute function public.meetings_touch();
 
+-- planned ahead: saved with a date and time and started later (Upcoming); started_at is set when its recording starts
+alter table public.meetings add column if not exists jd text not null default '' check (length(jd) <= 20000);   -- interview: the job description
+alter table public.meetings add column if not exists scheduled_at timestamptz;
+alter table public.meetings add column if not exists started_at timestamptz;
+grant update (jd, scheduled_at, started_at) on public.meetings to authenticated;
+
 -- online interview (Google Meet): the user's mic is audio_path, the Meet tab's sound guest_audio_path
 alter table public.meetings add column if not exists kind text not null default 'meeting' check (kind in ('meeting', 'interview'));
 alter table public.meetings add column if not exists interviewee text not null default '' check (length(interviewee) <= 200);
@@ -93,6 +99,9 @@ drop policy if exists interview_templates_own on public.interview_templates;
 create policy interview_templates_own on public.interview_templates for all to authenticated
   using (owner = auth.uid() and public.is_meeting_member()) with check (owner = auth.uid() and public.is_meeting_member());
 grant select, insert, update, delete on public.interview_templates to authenticated;
+-- a template is a designation with its JD and questions
+alter table public.interview_templates add column if not exists designation text not null default '' check (length(designation) <= 200);
+alter table public.interview_templates add column if not exists jd text not null default '' check (length(jd) <= 20000);
 
 -- the user's own notes ("My notes") go into the summary only when this is on
 alter table public.meetings add column if not exists notes_in_summary boolean not null default false;

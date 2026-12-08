@@ -204,9 +204,11 @@ const PLAN = obj({
   quick_wins: strs,
   next_meeting_agenda: strs,
 });
+const FIT = { type: "string", enum: ["not_asked", "good", "partial", "weak"] };
 const INTERVIEW = obj({
+  jd_fit: arr(obj({ requirement: str, fit: FIT, evidence: str, quotes: arr(obj({ time: str, text: str })) })),
   answers: arr(obj({ q: int, question: str, answer_summary: str, quotes: arr(obj({ time: str, text: str })), observations: strs })),
-  overall: obj({ summary: str, strengths: strs, concerns: strs, themes: strs, follow_up_questions: strs, mood: str }),
+  overall: obj({ summary: str, fit_summary: str, strengths: strs, concerns: strs, themes: strs, follow_up_questions: strs, mood: str }),
 });
 const BLOCKS = arr(obj({ from: int, to: int, topic: str, on_agenda: { type: "string", enum: ["yes", "no"] }, tone: { type: "string", enum: ["neutral", "positive", "negative"] } }));
 
@@ -216,6 +218,7 @@ export const PART_SCHEMA = {
   plan: obj({ plan: PLAN }),
   analysis: obj({ blocks: BLOCKS, positive_moments: strs, negative_moments: strs }),
   interview: obj({ interview: INTERVIEW }),
+  questions: obj({ questions: strs }),
 };
 
 /** The whole result, as the page reads it. */
@@ -294,7 +297,11 @@ If the meeting has no real business discussion, return an empty list.`,
   interview: `Your task: the INTERVIEW REPORT. The user interviewed a person (often an employee of the client, for a consultation, not a hiring decision) with the QUESTIONS given below; the time each question was asked is given when the user marked it. The user is "Me"; the other voices are the interviewee.
 - answers: one entry for each question of the list, in order: q (its number), question, answer_summary (what the interviewee said, 2 to 4 sentences, only from the transcript; "Not answered" when it was not), quotes (1 or 2 short exact quotes of the interviewee, each with its time "[mm:ss]"), observations (1 to 3 short points for the consultant: what the answer shows, what to check). A question that was asked but is not in the list: add it at the end with q 0.
 - overall: summary (one paragraph), strengths, concerns, themes (issues about the company or team that the interviewee raised), follow_up_questions, mood (one or two lines on the interviewee's mood and openness).
-- Do not give grades, scores or a verdict on the person: describe what was said. If no question list is given, make the entries from the questions the user asked.`,
+- If a JOB DESCRIPTION is given: jd_fit: the main requirements of the job taken from it (6 to 12, in the order of the job description, small ones merged), and for each one judge from the answers: "good", "partial" or "weak", or "not_asked" when the interview gave no evidence for it. evidence: one or two lines on which answers show this; quotes: 1 or 2 short exact quotes with their time "[mm:ss]". overall.fit_summary: 2 or 3 lines on how well the person fits this job, the main gaps, and what to ask next. Without a job description, jd_fit is an empty list and fit_summary is empty.
+- Judge only on evidence about the work. Never judge on age, gender, religion, caste, marital status, family, health, looks or other personal traits, even if they come up in the talk.
+- Do not give a percentage, score or a hire / reject verdict: it is a suggestion; the decision is the user's. If no question list is given, make the entries from the questions the user asked.`,
+
+  questions: `Your task: interview QUESTIONS for the designation and the job description given. Write as many questions as asked (10 if no number is given) that together check the main requirements of the job: open questions that ask for real examples from the person's own work, one requirement per question, in simple words. No questions about age, family, religion, caste, health or other personal matters. questions: the list of questions, in the order to ask them.`,
 
   analysis: `Your task: the ANALYSIS of one part of the meeting: only the lines from #FROM to #TO (the lines before and after are not shown).
 - blocks: split these lines, in order, into parts by topic, using line numbers: {"from": first line, "to": last line}. The parts follow each other with no gaps and no overlaps, from #FROM to #TO. Start a new part when the topic or the mood changes. Greetings and small talk are their own part.
@@ -307,8 +314,9 @@ export type PartKind = keyof typeof TASK;
 export const kindOf = (part: string): PartKind => (part.startsWith("analysis_") ? "analysis" : part as PartKind);
 
 export function systemPrompt(kind: PartKind, outLang: string, range?: { from: number; to: number }): string {
+  const intro = kind === "questions" ? "You are a senior HR consultant who works with Indian small and medium businesses." : INTRO;
   const task = kind === "analysis" ? TASK.analysis.replaceAll("#FROM", "#" + (range?.from ?? 1)).replaceAll("#TO", "#" + (range?.to ?? 1)) : TASK[kind];
-  return `${INTRO}
+  return `${intro}
 
 ${task}
 
@@ -344,13 +352,19 @@ ${transcript}`;
 }
 
 /** The interviewee and the question list, each question with the times the user marked it as asked. */
-export function interviewBlock(m: { interviewee: string; interviewee_role: string; questions: string[]; question_marks: { i: number; t: number }[] }): string {
+export function interviewBlock(m: { interviewee: string; interviewee_role: string; questions: string[]; question_marks: { i: number; t: number }[]; jd?: string }): string {
   const marks = m.question_marks || [];
   const qs = (m.questions || []).map((q, i) => {
     const at = marks.filter((x) => x.i === i).map((x) => `[${clock(x.t)}]`).join(", ");
     return `${i + 1}. ${at ? at + " " : ""}${q}`;
   });
-  return `\nINTERVIEWEE: ${m.interviewee || "-"}${m.interviewee_role ? ` (${m.interviewee_role})` : ""}\nQUESTIONS (with the time each was asked, when marked):\n${qs.join("\n") || "- (no list given)"}\n`;
+  const jd = (m.jd || "").trim();
+  return `\nINTERVIEWEE: ${m.interviewee || "-"}${m.interviewee_role ? ` (${m.interviewee_role})` : ""}\n${jd ? `JOB DESCRIPTION (for ${m.interviewee_role || "this job"}):\n${jd}\n` : "JOB DESCRIPTION: - (none given)\n"}QUESTIONS (with the time each was asked, when marked):\n${qs.join("\n") || "- (no list given)"}\n`;
+}
+
+/** The request for suggested interview questions from a designation and its job description. */
+export function questionsRequest(p: { designation: string; jd: string; company: string; count: number }): string {
+  return `DESIGNATION: ${p.designation || "-"}\nCOMPANY: ${p.company || "-"}\nNUMBER OF QUESTIONS: ${p.count}\n\nJOB DESCRIPTION:\n${p.jd || "- (none given: use what this designation usually does in an Indian small or medium business)"}`;
 }
 
 // ---------------------------------------------------------------- one call to Claude

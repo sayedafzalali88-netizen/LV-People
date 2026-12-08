@@ -22,7 +22,7 @@ input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--
 textarea{min-height:90px;resize:vertical}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
 button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
-button.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+button.primary,.btn.primary{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 button.danger{color:var(--bad)}
 button:disabled{opacity:.5;cursor:default}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -151,147 +151,232 @@ function route(){
   clearTimeout(pollT);
   if(rec)return;                       // never leave the recorder screen while recording
   const h=location.hash.slice(1);
-  if(h==='new')return showNew();
+  if(h==='new')return showForm('meeting');
+  if(h==='new-interview')return showForm('interview');
+  if(h.startsWith('copy/'))return showForm('interview',{copy:h.slice(5)});
+  if(h.startsWith('edit/'))return showForm(null,{edit:h.slice(5)});
   if(h.startsWith('m/'))return showMeeting(h.slice(2));
   showList();
 }
 
-// ------------------------------------------------------------ list
+// ------------------------------------------------------------ list: upcoming (planned, not started) and the rest
+let listFilter=(()=>{try{return localStorage.getItem('cm-filter')||'all'}catch(_){return 'all'}})();
+const notStarted=r=>r.status==='new'&&!r.started_at;
+const whenOf=r=>r.scheduled_at?new Date(r.scheduled_at):new Date((r.meeting_date||'2000-01-01')+'T00:00:00');
+const fmtWhen=r=>r.scheduled_at?new Date(r.scheduled_at).toLocaleString('en-IN',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}):fmtDate(r.meeting_date);
+const titleOf=r=>r.kind==='interview'?`${r.interviewee||'Interview'}${r.interviewee_role?' · '+r.interviewee_role:''}`:(r.title||'Meeting');
+const kindIcon=r=>r.kind==='interview'?'🎧 ':'📋 ';
 async function showList(){
-  app.innerHTML=`<div id="recover"></div><div class="card"><div class="bar" style="justify-content:space-between"><h2 style="margin:0">Meetings</h2><a class="btn primary" href="#new" style="background:var(--brand);color:var(--brand-ink);border-color:var(--brand)">＋ New meeting</a></div>
-    <input id="q" placeholder="Search client or title" style="margin-top:12px"><div id="list" class="list" style="margin-top:6px"><p class="muted">Loading…</p></div></div>`;
+  app.innerHTML=`<div id="recover"></div><div class="card">
+    <div class="bar" style="justify-content:space-between"><h2 style="margin:0">Meetings & interviews</h2>
+      <div class="bar"><a class="btn primary" href="#new">＋ New meeting</a><a class="btn primary" href="#new-interview">＋ New interview</a></div></div>
+    <div id="up"></div>
+    <div class="seg" id="flt" style="margin-top:16px">${[['all','All'],['meeting','Meetings'],['interview','Interviews']].map(([k,v])=>`<button data-f="${k}" class="${k===listFilter?'on':''}">${v}</button>`).join('')}</div>
+    <input id="q" placeholder="Search client, person or title" style="margin-top:10px"><div id="list" class="list" style="margin-top:6px"><p class="muted">Loading…</p></div></div>`;
   checkRecovery();
   let rows=[];
-  try{rows=must(await sb.from('meetings').select('id,client_name,title,meeting_date,status,out_lang,source,duration_sec,kind,interviewee,summary->summary->>headline').order('meeting_date',{ascending:false}).order('created_at',{ascending:false}).limit(500))}
+  try{rows=must(await sb.from('meetings').select('id,client_name,title,meeting_date,status,out_lang,source,duration_sec,kind,interviewee,interviewee_role,scheduled_at,started_at,summary->summary->>headline').order('meeting_date',{ascending:false}).order('created_at',{ascending:false}).limit(500))}
   catch(e){$('#list').innerHTML=`<div class="err">${esc(e.message)}</div>`;return}
-  const draw=()=>{const q=$('#q').value.trim().toLowerCase();const f=rows.filter(r=>!q||(r.client_name+' '+r.title).toLowerCase().includes(q));
-    $('#list').innerHTML=f.length?f.map(r=>`<div class="item" data-id="${r.id}"><div class="grow"><b>${r.kind==='interview'?'🎧 ':''}${esc(r.client_name)}${r.title?' · '+esc(r.title):''}</b>
+  const up=rows.filter(notStarted).sort((a,b)=>whenOf(a)-whenOf(b));
+  $('#up').innerHTML=up.length?`<h3>Upcoming</h3><div class="list">${up.map(r=>`<div class="item" data-id="${r.id}"><div class="grow"><b>${kindIcon(r)}${esc(titleOf(r))}</b><span class="muted small">${esc(fmtWhen(r))} · ${esc(r.client_name)}</span></div><a class="btn primary" href="#m/${r.id}">Start</a></div>`).join('')}</div>`:'';
+  const draw=()=>{const q=$('#q').value.trim().toLowerCase();
+    const f=rows.filter(r=>!notStarted(r)&&(listFilter==='all'||(r.kind||'meeting')===listFilter)&&(!q||[r.client_name,r.title,r.interviewee,r.interviewee_role].join(' ').toLowerCase().includes(q)));
+    $('#list').innerHTML=f.length?f.map(r=>`<div class="item" data-id="${r.id}"><div class="grow"><b>${kindIcon(r)}${esc(r.client_name)} · ${esc(titleOf(r))}</b>
       <span class="muted small">${fmtDate(r.meeting_date)}${r.duration_sec?' · '+clock(r.duration_sec):''}${r.headline?' · '+esc(r.headline):''}</span></div>${chip(r.status)}</div>`).join('')
-      :`<p class="muted">${rows.length?'No meeting matches.':'No meetings yet. Tap “New meeting” to record your first client discussion.'}</p>`;
-    app.querySelectorAll('.item').forEach(el=>el.onclick=()=>location.hash='m/'+el.dataset.id)};
+      :`<p class="muted">${rows.length?'Nothing here.':'Nothing yet. Tap “New meeting” or “New interview”.'}</p>`;
+    app.querySelectorAll('.item').forEach(el=>el.onclick=e=>{if(!e.target.closest('a'))location.hash='m/'+el.dataset.id})};
+  $('#flt').onclick=e=>{const b=e.target.closest('button');if(!b)return;listFilter=b.dataset.f;try{localStorage.setItem('cm-filter',listFilter)}catch(_){};$('#flt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));draw()};
   $('#q').oninput=draw;draw();
 }
 const chip=s=>`<span class="chip ${s==='done'?'done':s==='failed'?'failed':['transcribing','analysing'].includes(s)?'run':''}">${esc(STATUS[s]||s)}</span>`;
 
+// a recording on this device that was never uploaded (the page closed, or the upload failed)
 async function checkRecovery(){
   const all=await idb.all();if(!all.length)return;
   const id=all[0].meeting,mime=all[0].mime,chunks=all.filter(c=>c.meeting===id&&c.track!=='guest'),gchunks=all.filter(c=>c.meeting===id&&c.track==='guest');
-  if(gchunks.length)return recoverInterview(id,mime,chunks,gchunks);
-  const blob=new Blob(chunks.map(c=>c.blob),{type:mime}),mins=Math.max(1,Math.round((chunks.at(-1).at-chunks[0].at)/60000));
-  const box=$('#recover');if(!box)return;
-  const mt=await sb.from('meetings').select('client_name,title,meeting_date').eq('id',id).maybeSingle();
-  const which=mt.data?` of <b>${esc(mt.data.client_name)}${mt.data.title?' · '+esc(mt.data.title):''}</b> (${fmtDate(mt.data.meeting_date)})`:'';
-  box.innerHTML=`<div class="note"><b>A recording on this device was not uploaded yet</b>${which}: about ${mins} min, ${(blob.size/1048576).toFixed(1)} MB. Save a copy first, then upload it.
-    <div class="bar" style="margin-top:8px"><button class="primary" id="rcUp">Upload it now</button><button id="rcDl">Save to this device</button><button class="danger" id="rcDel">Discard</button></div></div>`;
-  $('#rcDl').onclick=()=>download(blob,'meeting-recording.'+extOf(mime));
-  $('#rcDel').onclick=async()=>{if(!confirm('Discard this recording? It cannot be brought back.'))return;await idb.clear();box.innerHTML=''};
-  $('#rcUp').onclick=async()=>{const m=await sb.from('meetings').select('id').eq('id',id).maybeSingle();
-    if(!m.data){alert('The meeting of this recording was deleted. Save it to this device instead.');return}
-    try{await uploadAndTranscribe(id,blob,mime,Math.round((chunks.at(-1).at-chunks[0].at)/1000));await idb.clear()}catch(e){showUploadFailed(id,blob,mime,null,{},e,{backup:true})}};
-}
-
-async function recoverInterview(id,mime,chunks,gchunks){
-  const box=$('#recover');if(!box)return;
-  const mic=new Blob(chunks.map(c=>c.blob),{type:mime}),guest=new Blob(gchunks.map(c=>c.blob),{type:mime});
+  const box=$('#recover');if(!box||!chunks.length)return;
+  const mic=new Blob(chunks.map(c=>c.blob),{type:mime}),guest=gchunks.length?new Blob(gchunks.map(c=>c.blob),{type:mime}):null;
   const saved=(()=>{try{return JSON.parse(localStorage.getItem('cm-iv-'+id)||'{}')}catch(_){return {}}})();
-  const mins=Math.max(1,Math.round((chunks.at(-1).at-chunks[0].at)/60000));
-  const mt=await sb.from('meetings').select('client_name,interviewee,meeting_date').eq('id',id).maybeSingle();
-  box.innerHTML=`<div class="note"><b>An interview recording on this device was not uploaded yet</b>${mt.data?`: <b>${esc(mt.data.interviewee||mt.data.client_name)}</b> (${fmtDate(mt.data.meeting_date)})`:''}, about ${mins} min. Save a copy first, then upload it.
+  const secs=Math.round((chunks.at(-1).at-chunks[0].at)/1000),mb=((mic.size+(guest?.size||0))/1048576).toFixed(1);
+  const mt=await sb.from('meetings').select('client_name,title,kind,interviewee,meeting_date').eq('id',id).maybeSingle();
+  box.innerHTML=`<div class="note"><b>A recording on this device was not uploaded yet</b>${mt.data?`: <b>${esc(mt.data.client_name)} · ${esc(titleOf(mt.data))}</b> (${fmtDate(mt.data.meeting_date)})`:''}, about ${Math.max(1,Math.round(secs/60))} min, ${mb} MB. Save a copy first, then upload it.
     <div class="bar" style="margin-top:8px"><button class="primary" id="rcUp">Upload it now</button><button id="rcDl">Save to this device</button><button class="danger" id="rcDel">Discard</button></div></div>`;
-  $('#rcDl').onclick=()=>{download(mic,'interview-your-mic.'+extOf(mime));setTimeout(()=>download(guest,'interview-meet-sound.'+extOf(mime)),800)};
+  $('#rcDl').onclick=()=>{download(mic,'recording'+(guest?'-your-mic':'')+'.'+extOf(mime));if(guest)setTimeout(()=>download(guest,'recording-meet-sound.'+extOf(mime)),800)};
   $('#rcDel').onclick=async()=>{if(!confirm('Discard this recording? It cannot be brought back.'))return;await idb.clear();box.innerHTML=''};
   $('#rcUp').onclick=async()=>{if(!mt.data){alert('The meeting of this recording was deleted. Save it to this device instead.');return}
-    const job={id,mic,guest,mime,duration:Math.round((chunks.at(-1).at-chunks[0].at)/1000),marks:saved.marks||[],offset:saved.offset||0};
-    try{await uploadInterview(job);await idb.clear()}catch(e){showInterviewUploadFailed(job,e)}};
+    const job={id,mic,guest,mime,duration:secs,marks:saved.marks||[],offset:saved.offset||0};
+    try{await uploadTracks(job);await idb.clear()}catch(e){showTracksUploadFailed(job,e)}};
 }
 
-// ------------------------------------------------------------ new meeting
-function showNew(){
-  app.innerHTML=`<div class="card"><a href="#" class="home noprint">← Meetings</a><h2 style="margin-top:10px">New meeting</h2>
-   <div class="row"><div><label>Client / company name *</label><input id="nClient" maxlength="200" required></div>
-   <div><label>Meeting title</label><input id="nTitle" maxlength="300" placeholder="e.g. First discussion, Sales review"></div></div>
-   <div class="row"><div><label>Date</label><input id="nDate" type="date"></div>
-   <div><label>Summary & plan language</label><select id="nLang">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div></div>
-   <label>Background about the client (optional: business type, size, what they want; helps the strategy)</label>
-   <textarea id="nCtx" maxlength="5000" placeholder="e.g. Textile retail, 3 stores in Indore, 45 staff. Wants to grow sales and fix staff attendance."></textarea>
-   <label>Agenda (optional: one point per line; used to measure how much of the talk stayed on the agenda)</label>
-   <textarea id="nAgenda" maxlength="3000" placeholder="e.g.
+// ------------------------------------------------------------ form: a meeting or an interview, saved for later or started now
+const LANG_OPTS=v=>Object.entries(LANGS).map(([k,x])=>`<option value="${k}" ${k===v?'selected':''}>${x}</option>`).join('');
+const qList=t=>t.split('\n').map(x=>x.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim()).filter(Boolean).slice(0,60);
+const formErr=m=>{const e=$('#nErr');if(e)e.innerHTML=m?`<div class="err">${esc(m)}</div>`:''};
+async function showForm(kind,{edit,copy}={}){
+  let m=null;
+  if(edit||copy){
+    try{m=must(await sb.from('meetings').select('*').eq('id',edit||copy).maybeSingle())}catch(e){app.innerHTML=`<div class="card"><div class="err">${esc(e.message)}</div></div>`;return}
+    if(!m){app.innerHTML='<div class="card">Not found. <a href="#">Back</a></div>';return}
+    if(edit)kind=m.kind||'meeting';
+  }
+  const iv=kind==='interview',COPY=['client_name','interviewee_role','jd','questions','out_lang','meeting_date','context','agenda'];
+  const v=(k,d='')=>m&&(edit||COPY.includes(k))?(m[k]??d):d;
+  const sd=edit&&m.scheduled_at?new Date(m.scheduled_at):null;
+  app.innerHTML=`<div class="card"><a href="#${edit?'m/'+edit:''}" class="noprint">← Back</a>
+    <h2 style="margin-top:10px">${edit?'Edit':'New'} ${iv?'interview':'meeting'}${copy?' · copy for the next candidate':''}</h2>
+    <div class="row"><div><label>${iv?'Company (client) *':'Client / company name *'}</label><input id="fClient" maxlength="200" value="${esc(v('client_name'))}"></div>
+      ${iv?`<div><label>Candidate / employee name *</label><input id="fName" maxlength="200" value="${esc(v('interviewee'))}"></div>`
+          :`<div><label>Meeting title</label><input id="fTitle" maxlength="300" value="${esc(v('title'))}" placeholder="e.g. Monthly review, First discussion"></div>`}</div>
+    <div class="row"><div><label>Date</label><input id="fDate" type="date" value="${sd?sd.toLocaleDateString('en-CA'):(v('meeting_date')||new Date().toLocaleDateString('en-CA'))}"></div>
+      <div><label>Time (optional)</label><input id="fTime" type="time" value="${sd?sd.toTimeString().slice(0,5):''}"></div></div>
+    <div class="row"><div><label>${iv?'Report':'Summary & plan'} language</label><select id="fLang">${LANG_OPTS(v('out_lang','hinglish'))}</select></div><div></div></div>
+    ${iv?`
+    <label>Designation *</label>
+    <div class="bar"><input id="fDes" list="desList" maxlength="200" value="${esc(v('interviewee_role'))}" placeholder="e.g. Store Manager" style="flex:1;min-width:200px"><datalist id="desList"></datalist>
+      <select id="fTpl" style="max-width:280px"><option value="">Load a saved designation…</option></select></div>
+    <label>Job description (JD)</label>
+    <textarea id="fJd" maxlength="20000" style="min-height:140px" placeholder="Paste the JD here, or load it from a PDF / Word file. The report checks the answers against it.">${esc(v('jd'))}</textarea>
+    <div class="bar" style="margin-top:6px"><label class="btn" style="display:inline-flex;margin:0;cursor:pointer;color:var(--ink);font-size:15px">📄 Load JD from PDF / Word<input id="fJdFile" type="file" accept=".pdf,.docx,.txt" hidden></label><span id="jdMsg" class="muted small"></span></div>
+    <label>Questions (one per line)</label>
+    <textarea id="fQs" style="min-height:170px" placeholder="Write the questions, or tap “Suggest questions from the JD”.">${esc((v('questions',[])||[]).join('\n'))}</textarea>
+    <div class="bar" style="margin-top:6px"><button type="button" id="fSuggest">✨ Suggest questions from the JD</button><button type="button" id="fTplSave">Save designation, JD & questions as a template</button></div>
+    <div id="qMsg" class="muted small" style="margin-top:4px"></div>`:`
+    <label>Background about the client (optional: business type, size, what they want; helps the strategy)</label>
+    <textarea id="fCtx" maxlength="5000" placeholder="e.g. Textile retail, 3 stores in Indore, 45 staff.">${esc(v('context'))}</textarea>
+    <label>Agenda (one point per line: the topics to discuss)</label>
+    <textarea id="fAgenda" maxlength="3000" placeholder="e.g.
 Last month sales review
-Staff attendance problem
-Diwali offer plan"></textarea>
-   <h3>How do you want to add the discussion?</h3>
-   <div class="seg" id="mode"><button data-m="rec" class="on">🎙️ Record now</button><button data-m="file">📁 Upload recording</button><button data-m="text">📝 Paste notes</button><button data-m="iv">🎧 Online interview</button></div>
-   <div id="pane"></div><div id="nErr"></div></div>`;
-  $('#nDate').value=new Date().toLocaleDateString('en-CA');
-  let mode='rec';
+Staff attendance problem">${esc(v('agenda'))}</textarea>`}
+    <div id="nErr"></div>
+    <div class="bar" style="margin-top:14px"><button class="primary" id="fStart">${edit?'Save':'Save & start now'}</button>${edit?'':'<button id="fLater">Save for later</button>'}</div></div>`;
+  const read=()=>{
+    const client=$('#fClient').value.trim();if(!client){formErr(`Please write the ${iv?'company':'client'} name.`);$('#fClient').focus();return null}
+    const date=$('#fDate').value||new Date().toLocaleDateString('en-CA'),time=$('#fTime').value;
+    const row={client_name:client,meeting_date:date,scheduled_at:time?new Date(`${date}T${time}`).toISOString():null,out_lang:$('#fLang').value};
+    if(iv){const name=$('#fName').value.trim(),des=$('#fDes').value.trim();
+      if(!name){formErr('Please write the candidate / employee name.');$('#fName').focus();return null}
+      if(!des){formErr('Please write the designation.');$('#fDes').focus();return null}
+      Object.assign(row,{interviewee:name,interviewee_role:des,jd:$('#fJd').value.trim(),questions:qList($('#fQs').value),title:'Interview: '+name})}
+    else Object.assign(row,{title:$('#fTitle').value.trim(),context:$('#fCtx').value.trim(),agenda:$('#fAgenda').value.trim()});
+    formErr('');return row};
+  const save=async btn=>{const row=read();if(!row)return null;btn.disabled=true;
+    try{if(edit){must(await sb.from('meetings').update(row).eq('id',edit),'Could not save');return edit}
+      return must(await sb.from('meetings').insert({...row,kind,source:'audio'}).select('id').single(),'Could not save').id}
+    catch(e){formErr(e.message);btn.disabled=false;return null}};
+  $('#fStart').onclick=async e=>{const id=await save(e.target);if(id)location.hash='m/'+id};
+  if($('#fLater'))$('#fLater').onclick=async e=>{const id=await save(e.target);if(id)location.hash=''};
+  if(iv)wireInterviewForm();
+}
+// designation templates (designation + JD + questions), the JD from a file, suggested questions
+async function wireInterviewForm(){
+  let tpls=[];
+  try{tpls=must(await sb.from('interview_templates').select('id,name,designation,jd,questions').order('name'))||[]}catch(_){}
+  const label=t=>t.designation||t.name;
+  const fill=()=>{$('#fTpl').innerHTML='<option value="">Load a saved designation…</option>'+tpls.map(t=>`<option value="${t.id}">${esc(label(t))}${(t.questions||[]).length?` (${t.questions.length} questions${t.jd?', JD':''})`:''}</option>`).join('');
+    $('#desList').innerHTML=tpls.map(t=>`<option value="${esc(label(t))}">`).join('')};
+  fill();
+  const use=t=>{if(($('#fJd').value.trim()||$('#fQs').value.trim())&&!confirm(`Replace the JD and questions with the saved ones for “${label(t)}”?`))return;
+    $('#fDes').value=label(t);$('#fJd').value=t.jd||'';$('#fQs').value=(t.questions||[]).join('\n');$('#qMsg').textContent=`Loaded “${label(t)}”.`};
+  $('#fTpl').onchange=()=>{const t=tpls.find(x=>x.id===$('#fTpl').value);if(t)use(t);$('#fTpl').value=''};
+  // typing a saved designation offers its JD and questions when the boxes are empty
+  $('#fDes').onchange=()=>{const t=tpls.find(x=>label(x).toLowerCase()===$('#fDes').value.trim().toLowerCase());if(t&&!$('#fJd').value.trim()&&!$('#fQs').value.trim())use(t)};
+  $('#fTplSave').onclick=async()=>{const des=$('#fDes').value.trim(),jd=$('#fJd').value.trim(),questions=qList($('#fQs').value);
+    if(!des){formErr('Write the designation first.');return}if(!jd&&!questions.length){formErr('Write the JD or the questions first.');return}
+    const old=tpls.find(x=>label(x).toLowerCase()===des.toLowerCase());
+    try{if(old){if(!confirm(`Update the saved template for “${label(old)}”?`))return;
+        Object.assign(old,must(await sb.from('interview_templates').update({name:des,designation:des,jd,questions}).eq('id',old.id).select('id,name,designation,jd,questions').single()))}
+      else tpls.push(must(await sb.from('interview_templates').insert({name:des,designation:des,jd,questions}).select('id,name,designation,jd,questions').single()));
+      fill();formErr('');$('#qMsg').textContent=`Saved as a template: “${des}”. Next time choose it from “Load a saved designation”.`}catch(e){formErr(e.message)}};
+  $('#fJdFile').onchange=async()=>{const f=$('#fJdFile').files[0];if(!f)return;const msg=$('#jdMsg');msg.innerHTML='<span class="spin"></span> Reading the file…';
+    try{const t=(await fileText(f)).replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+      if(t.length<30){msg.textContent='No text found in this file (a scanned PDF?). Paste the JD instead.';return}
+      if($('#fJd').value.trim()&&!confirm('Replace the JD in the box with the text of this file?')){msg.textContent='';return}
+      $('#fJd').value=t.slice(0,20000);msg.textContent=`Loaded from “${f.name}” ✓ Check the text.`}
+    catch(e){msg.textContent=e.message}finally{$('#fJdFile').value=''}};
+  $('#fSuggest').onclick=async e=>{const des=$('#fDes').value.trim(),jd=$('#fJd').value.trim(),msg=$('#qMsg');
+    if(!des&&!jd){formErr('Write the designation or the JD first.');return}formErr('');
+    e.target.disabled=true;msg.innerHTML='<span class="spin"></span> Writing questions from the JD… (10–30 seconds)';
+    try{const r=await callFn('suggest_questions',undefined,{designation:des,jd,company:$('#fClient').value.trim(),out_lang:$('#fLang').value,count:10});
+      const got=(r.questions||[]).filter(Boolean);if(!got.length)throw new Error('No questions came back. Try again.');
+      const box=$('#fQs');box.value=box.value.trim()&&!confirm('Replace the questions in the box? Cancel adds the new ones below them.')?box.value.trim()+'\n'+got.join('\n'):got.join('\n');
+      msg.textContent=`${got.length} questions suggested. Change or remove any of them.`}
+    catch(err){msg.textContent=err.message}finally{e.target.disabled=false}};
+}
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Could not load the file reader. Check the internet connection.'));document.head.appendChild(s)});
+async function fileText(f){
+  const ext=extName(f);
+  if(ext==='txt')return await f.text();
+  if(ext==='docx'){if(!window.mammoth)await loadScript('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');return (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+  if(ext==='pdf'){if(!window.pdfjsLib)await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+    for(let i=1;i<=Math.min(pdf.numPages,30);i++){const c=await (await pdf.getPage(i)).getTextContent();out.push(c.items.map(x=>x.str+(x.hasEOL?'\n':' ')).join(''))}
+    return out.join('\n\n')}
+  throw new Error(ext==='doc'?'Old Word files (.doc) cannot be read: save it as .docx or PDF, or paste the text.':'Choose a PDF, Word (.docx) or text file.');
+}
+
+// ------------------------------------------------------------ start screen of a planned meeting or interview
+const LANG_SEL=`<select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select>`;
+function renderStart(m){
+  const iv=m.kind==='interview',qs=m.questions||[];
+  const modes=[['face','🧑‍🤝‍🧑 Face to face'],['online','💻 Online (Google Meet)'],['file','📁 Upload recording'],...(iv?[]:[['text','📝 Paste notes']])];
+  app.innerHTML=`<div class="card">
+    <div class="bar noprint" style="justify-content:space-between"><a href="#">← Meetings</a><span class="chip">${m.scheduled_at?'Planned':'Not started'}</span></div>
+    <h2 style="margin-top:10px">${iv?'🎧 '+esc(m.interviewee):'📋 '+esc(m.title||'Meeting')}${iv&&m.interviewee_role?' · '+esc(m.interviewee_role):''}</h2>
+    <p class="muted small" style="margin:0">${esc(m.client_name)} · ${esc(fmtWhen(m))} · ${LANGS[m.out_lang]||''}</p>
+    <details class="ag"><summary>${iv?`Questions · ${qs.length}${m.jd?' · JD given':' · no JD'}`:`Agenda${m.agenda?' · '+m.agenda.split('\n').filter(Boolean).length+' points':' · not given'}`}</summary>
+      ${iv?(qs.length?`<ol style="margin:8px 0;padding-left:22px">${qs.map(q=>`<li style="margin:3px 0">${esc(q)}</li>`).join('')}</ol>`:'<p class="muted small">No questions yet: tap Edit to add them.</p>'):`<pre class="msg">${esc(m.agenda||'-')}</pre>`}</details>
+    <div class="bar noprint"><a class="btn" href="#edit/${m.id}">✏️ Edit</a>${iv?`<a class="btn" href="#copy/${m.id}">⧉ Copy for next candidate</a>`:''}<button class="danger" id="sDel">Delete</button></div>
+    <h3>How is it happening?</h3>
+    <div class="seg" id="mode">${modes.map(([k,v],i)=>`<button data-m="${k}" class="${i?'':'on'}">${v}</button>`).join('')}</div>
+    <div id="pane"></div><div id="nErr"></div></div>`;
+  let mode='face';
   const pane=()=>{
-    $('#pane').innerHTML=mode==='rec'?`
-      <div class="note">Please tell the client that the meeting is being recorded, and take their permission first.</div>
-      <div class="row"><div><label>Meeting language</label><select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select></div>
-      <div><label>People speaking (helps tell voices apart)</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div></div>
-      <div class="rec"><span class="dot" id="dot"></span><span class="timer" id="tm">00:00</span><div class="meter"><i id="lvl"></i></div>
-      <div class="bar"><button class="primary" id="bStart">● Start recording</button><button id="bPause" class="hide">Pause</button><button id="bStop" class="hide danger">■ Stop & save</button></div></div>
-      <p class="muted small">Keep this page open while recording. The phone screen stays on. If the page closes by mistake, the recording is kept on this device and offered again.</p>`
-    :mode==='file'?`
-      <div class="row"><div><label>Meeting language</label><select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select></div>
-      <div><label>People speaking</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select></div></div>
-      <label>Recording file: WhatsApp audio (.aac, .opus), call recording (.m4a, .amr, .3gp), mp3, wav, ogg, webm or mp4; up to ${MAX_MB} MB</label><input id="nFile" type="file" accept="${ACCEPT}">
-      <div class="bar" style="margin-top:12px"><button class="primary" id="bUp">Upload & make transcript</button></div>`
-    :mode==='iv'?`
-      <div class="note">For an interview on <b>Google Meet</b> from this computer: open Meet in a <b>Chrome tab</b> and put on <b>earphones</b>. When you press Start, Chrome asks what to share: choose the <b>Meet tab</b> and tick <b>“Share tab audio”</b>. Your mic and the Meet sound are recorded separately, so every line is known to be yours or theirs. Tell the person on the call that it is recorded.</div>
-      <div class="row"><div><label>Interviewee name *</label><input id="iName" maxlength="200"></div><div><label>Designation / department</label><input id="iRole" maxlength="200"></div></div>
-      <label>Questions (one per line)</label>
-      <div class="bar" style="margin-bottom:6px"><select id="iTpl" style="max-width:280px"><option value="">Load saved questions…</option></select><button type="button" id="iTplSave">Save as template</button></div>
-      <textarea id="iQs" style="min-height:160px" placeholder="e.g.
-Aap kis department mein hain aur kab se?
-Roz ka kaam kaise chalta hai?
-Sabse badi problem kya lagti hai?"></textarea>
-      <div class="row"><div><label>Interview language</label><select id="nSpLang"><option value="">Auto (Hindi / English / mixed)</option><option value="hi">Mostly Hindi</option><option value="en">Mostly English</option></select></div><div></div></div>
+    const recPanel=online=>`
+      <div class="note">${online?`On <b>Google Meet</b> from this computer: open Meet in a <b>Chrome tab</b> and put on <b>earphones</b>. When you press Start, Chrome asks what to share: choose the <b>Meet tab</b> and tick <b>“Share tab audio”</b>. Your mic and the Meet sound are recorded separately.`:`Put this phone or laptop between you, close to everyone.`} Tell everyone that it is recorded, and take their permission first.</div>
+      <div class="row"><div><label>Language spoken</label>${LANG_SEL}</div><div>${!iv&&!online?`<label>People speaking (helps tell voices apart)</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select>`:''}</div></div>
       <div id="ivRec" class="rec" style="display:block">
         <div class="bar"><span class="dot" id="dot"></span><span class="timer" id="tm">00:00</span></div>
-        <div class="row" style="margin-top:8px"><div><div class="small muted">Your mic</div><div class="meter"><i id="lvlMe"></i></div></div><div><div class="small muted">Google Meet sound</div><div class="meter"><i id="lvlMeet"></i></div></div></div>
-        <div id="ivWarn"></div>
-        <div id="ivQ" class="hide" style="margin:12px 0"></div>
-        <div class="bar" style="margin-top:10px"><button class="primary" id="bStart">● Start interview</button><button id="bPrev" class="hide">← Previous</button><button id="bNext" class="hide primary">Next question →</button><button id="bPause" class="hide">Pause</button><button id="bStop" class="hide danger">■ Stop & save</button></div>
+        <div class="row" style="margin-top:8px"><div><div class="small muted">${online?'Your mic':'Mic'}</div><div class="meter"><i id="lvlMe"></i></div></div>${online?'<div><div class="small muted">Google Meet sound</div><div class="meter"><i id="lvlMeet"></i></div></div>':'<div></div>'}</div>
+        <div id="ivWarn"></div><div id="ivQ" class="hide" style="margin:12px 0"></div>
+        <div class="bar" style="margin-top:10px"><button class="primary" id="bStart">● ${iv?'Start interview':'Start recording'}</button><button id="bPrev" class="hide">← Previous</button><button id="bNext" class="hide primary">Next question →</button><button id="bPause" class="hide">Pause</button><button id="bStop" class="hide danger">■ Stop & save</button></div>
       </div>
-      <p class="muted small">Keep this tab open until the upload ends. If it closes by mistake, the recording is kept on this computer and offered again.</p>`
-    :`<label>Paste the transcript or your meeting notes</label><textarea id="nText" style="min-height:220px" placeholder="Paste here: a call transcript, WhatsApp chat or your own notes."></textarea>
+      <p class="muted small">Keep this page open until the upload ends${online?'':'; the phone screen stays on'}. If it closes by mistake, the recording is kept on this device and offered again.</p>`;
+    $('#pane').innerHTML=mode==='face'||mode==='online'?recPanel(mode==='online')
+      :mode==='file'?`
+      <div class="row"><div><label>Language spoken</label>${LANG_SEL}</div><div>${iv?'':`<label>People speaking</label><select id="nSpk"><option value="">Not sure</option>${[2,3,4,5,6].map(n=>`<option>${n}</option>`).join('')}</select>`}</div></div>
+      <label>Recording file: WhatsApp audio (.aac, .opus), call recording (.m4a, .amr, .3gp), mp3, wav, ogg, webm or mp4; up to ${MAX_MB} MB</label><input id="nFile" type="file" accept="${ACCEPT}">
+      <div class="bar" style="margin-top:12px"><button class="primary" id="bUp">Upload & make transcript</button></div>`
+      :`<label>Paste the transcript or your meeting notes</label><textarea id="nText" style="min-height:220px" placeholder="Paste here: a call transcript, WhatsApp chat or your own notes."></textarea>
       <div class="bar" style="margin-top:12px"><button class="primary" id="bText">Make summary & plan</button></div>`;
-    if(mode==='rec')wireRecorder();
-    if(mode==='iv')wireInterview();
-    if(mode==='file')$('#bUp').onclick=doUpload;
-    if(mode==='text')$('#bText').onclick=doText;
+    if(mode==='face'||mode==='online'){
+      if(mode==='online'&&!navigator.mediaDevices?.getDisplayMedia){$('#ivWarn').innerHTML='<div class="err">Online recording works in Chrome or Edge on a laptop or computer, not on a phone.</div>';$('#bStart').disabled=true}
+      else $('#bStart').onclick=()=>startRec(m,mode==='online')}
+    if(mode==='file')$('#bUp').onclick=e=>uploadForMeeting(m,e);
+    if(mode==='text')$('#bText').onclick=e=>pasteForMeeting(m,e);
   };
   $('#mode').onclick=e=>{const b=e.target.closest('button');if(!b||rec)return;mode=b.dataset.m;$('#mode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));pane()};
+  $('#sDel').onclick=async()=>{if(!confirm(`Delete this ${iv?'interview':'meeting'}?`))return;const r=await sb.from('meetings').delete().eq('id',m.id);if(r.error){alert(r.error.message);return}location.hash=''};
   pane();
 }
-const formErr=m=>{$('#nErr').innerHTML=m?`<div class="err">${esc(m)}</div>`:''};
-function readForm(source){
-  const client=$('#nClient').value.trim();
-  if(!client){formErr('Please write the client name.');$('#nClient').focus();return null}
-  formErr('');
-  return {client_name:client,title:$('#nTitle').value.trim(),meeting_date:$('#nDate').value||new Date().toLocaleDateString('en-CA'),out_lang:$('#nLang').value,context:$('#nCtx').value.trim(),agenda:$('#nAgenda').value.trim(),source};
-}
 const sttOpts=()=>({language:$('#nSpLang')?.value||undefined,speakers:Number($('#nSpk')?.value)||undefined});
-async function createMeeting(row){return must(await sb.from('meetings').insert(row).select('id').single(),'Could not save the meeting').id}
-
-async function doText(e){
-  const row=readForm('text');if(!row)return;
+const markStarted=async m=>must(await sb.from('meetings').update({started_at:new Date().toISOString()}).eq('id',m.id),'Could not start');
+async function pasteForMeeting(m,e){
   const text=$('#nText').value.trim();if(text.length<40){formErr('Please paste a longer transcript or notes.');return}
   e.target.disabled=true;
-  try{const id=await createMeeting(row);must(await sb.from('meetings').update({transcript_text:text}).eq('id',id));await callFn('analyse',id);location.hash='m/'+id}
+  try{must(await sb.from('meetings').update({transcript_text:text,source:'text',started_at:new Date().toISOString()}).eq('id',m.id));await callFn('analyse',m.id);showMeeting(m.id)}
   catch(err){formErr(err.message);e.target.disabled=false}
 }
-async function doUpload(e){
-  const row=readForm('audio');if(!row)return;
+async function uploadForMeeting(m,e){
   const f=$('#nFile').files[0];if(!f){formErr('Please choose the recording file.');return}
   if(!AUDIO_EXT[extName(f)]&&!/^(audio|video)\//.test(f.type)){formErr('This does not look like an audio file. Choose a recording such as .aac, .m4a, .mp3, .opus or .wav.');return}
   if(f.size>MAX_MB*1048576){formErr(`This file is ${(f.size/1048576).toFixed(0)} MB. The limit is ${MAX_MB} MB: export it as mp3 / m4a at a lower quality and try again.`);return}
   e.target.disabled=true;const o=sttOpts();
-  let id;try{id=await createMeeting(row)}catch(err){formErr(err.message);e.target.disabled=false;return}
-  // the form is gone once the upload starts, so a failed upload gets its own screen with Try again
-  try{await uploadAndTranscribe(id,f,mimeOf(f),null,o,f.name)}catch(err){showUploadFailed(id,f,mimeOf(f),null,o,err,{name:f.name})}
+  try{await markStarted(m)}catch(err){formErr(err.message);e.target.disabled=false;return}
+  // the screen is replaced once the upload starts, so a failed upload gets its own screen with Try again
+  try{await uploadAndTranscribe(m.id,f,mimeOf(f),null,o,f.name)}catch(err){showUploadFailed(m.id,f,mimeOf(f),null,o,err,{name:f.name})}
 }
+
 // file types the picker shows and their proper names. Windows and phones give some audio files odd or empty types
 // (a WhatsApp .aac can come as "audio/x-hx-aac-adts" or as nothing), so the type is worked out from the extension.
 const AUDIO_EXT={aac:'audio/aac',m4a:'audio/mp4',mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',oga:'audio/ogg',opus:'audio/ogg',amr:'audio/amr','3gp':'audio/3gpp','3ga':'audio/3gpp',flac:'audio/flac',webm:'audio/webm',weba:'audio/webm',mp4:'video/mp4',mpeg:'audio/mpeg',wma:'audio/x-ms-wma'};
@@ -342,55 +427,47 @@ function showUploadFailed(id,blob,mime,duration,opts,err,{name,backup}={}){
 }
 function setProgress(t){const p=$('#progress');if(p)p.innerHTML=`<span class="spin"></span> ${esc(t)}`;else app.innerHTML=`<div class="card"><p id="progress"><span class="spin"></span> ${esc(t)}</p></div>`}
 
-// ------------------------------------------------------------ online interview (Google Meet in a Chrome tab)
-const qList=t=>t.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,60);
-async function wireInterview(){
-  // saved question lists
-  const tpl=$('#iTpl');let tpls=[];
-  try{tpls=must(await sb.from('interview_templates').select('id,name,questions').order('name'))||[]}catch(_){}
-  tpl.innerHTML='<option value="">Load saved questions…</option>'+tpls.map(t=>`<option value="${t.id}">${esc(t.name)} (${(t.questions||[]).length})</option>`).join('');
-  tpl.onchange=()=>{const t=tpls.find(x=>x.id===tpl.value);if(t)$('#iQs').value=(t.questions||[]).join('\n')};
-  $('#iTplSave').onclick=async()=>{const qs=qList($('#iQs').value);if(!qs.length){formErr('Write the questions first.');return}
-    const name=(prompt('Name for this question list, e.g. “Employee consultation”:')||'').trim().slice(0,120);if(!name)return;
-    try{const t=must(await sb.from('interview_templates').insert({name,questions:qs}).select('id,name,questions').single());tpls.push(t);
-      tpl.insertAdjacentHTML('beforeend',`<option value="${t.id}" selected>${esc(t.name)} (${qs.length})</option>`);formErr('')}catch(e){formErr(e.message)}};
-  if(!navigator.mediaDevices?.getDisplayMedia){$('#ivWarn').innerHTML='<div class="err">Online interviews work in Chrome or Edge on a laptop or computer, not on a phone.</div>';$('#bStart').disabled=true;return}
-  $('#bStart').onclick=startInterview;
-}
-async function startInterview(){
-  const row=readForm('audio');if(!row)return;
-  const who=$('#iName').value.trim();if(!who){formErr('Please write the interviewee name.');$('#iName').focus();return}
-  const questions=qList($('#iQs').value);
-  let mic,disp;
+
+// ------------------------------------------------------------ recorder (face to face: the mic; online: the mic and the shared Meet tab)
+async function startRec(m,online){
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){formErr('This browser cannot record. Use Chrome, Edge or Safari, or upload a recording.');return}
+  let mic,disp,gTracks=[];
+  const stopAll=()=>[mic,disp].forEach(st=>st&&st.getTracks().forEach(t=>t.stop()));
   try{mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-  catch(e){formErr('The microphone could not be opened. Allow microphone access for this site.');return}
-  try{disp=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',preferCurrentTab:false})}
-  catch(e){mic.getTracks().forEach(t=>t.stop());formErr('Sharing was cancelled. Press Start again, choose the Google Meet tab and tick “Share tab audio”.');return}
-  const gTracks=disp.getAudioTracks();
-  if(!gTracks.length){mic.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());formErr('No sound was shared. Press Start again, choose the Google Meet tab and tick “Share tab audio” at the bottom of the box.');return}
+  catch(e){formErr('The microphone could not be opened. Allow microphone access for this site in the browser settings.');return}
+  if(online){
+    try{disp=await navigator.mediaDevices.getDisplayMedia({video:true,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',surfaceSwitching:'include',systemAudio:'include',preferCurrentTab:false})}
+    catch(e){stopAll();formErr('Sharing was cancelled. Press Start again, choose the Google Meet tab and tick “Share tab audio”.');return}
+    gTracks=disp.getAudioTracks();
+    if(!gTracks.length){stopAll();formErr('No sound was shared. Press Start again, choose the Google Meet tab and tick “Share tab audio” at the bottom of the box.');return}
+  }
   const left=await idb.all();
-  if(left.length&&!confirm('An earlier recording that was never uploaded is still on this device. A new recording replaces it. Continue?')){mic.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());return}
+  if(left.length&&!confirm('An earlier recording that was never uploaded is still on this device. A new recording replaces it. Continue?')){stopAll();return}
   $('#bStart').disabled=true;
-  let id;try{id=await createMeeting({...row,kind:'interview',interviewee:who,interviewee_role:$('#iRole').value.trim(),questions,title:row.title||'Interview: '+who})}
-  catch(e){mic.getTracks().forEach(t=>t.stop());disp.getTracks().forEach(t=>t.stop());formErr(e.message);$('#bStart').disabled=false;return}
+  try{await markStarted(m)}catch(e){stopAll();formErr(e.message);$('#bStart').disabled=false;return}
   await idb.clear();
-  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-  const mk=(stream)=>new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:32000});
-  const mrMe=mk(mic),mrMeet=mk(new MediaStream(gTracks)),realMime=mrMe.mimeType||mime||'audio/webm';
-  rec={iv:true,id,mrs:[mrMe,mrMeet],streams:[mic,disp],chunks:{mic:[],guest:[]},mime:realMime,ms:0,since:Date.now(),t0:{},marks:questions.length?[{i:0,t:0}]:[],qi:0,questions,opts:{language:$('#nSpLang').value||undefined}};
+  const id=m.id,questions=m.kind==='interview'?(m.questions||[]):[];
+  const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+  const mk=stream=>new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:32000});
+  const mrMe=mk(mic),mrMeet=online?mk(new MediaStream(gTracks)):null,realMime=mrMe.mimeType||mime||'audio/webm';
+  rec={id,online,mrs:[mrMe,mrMeet].filter(Boolean),streams:[mic,disp].filter(Boolean),chunks:{mic:[],guest:[]},mime:realMime,ms:0,since:Date.now(),t0:{},
+    marks:questions.length?[{i:0,t:0}]:[],qi:0,questions,opts:sttOpts()};
   const r=rec,save=()=>{try{localStorage.setItem('cm-iv-'+id,JSON.stringify({marks:r.marks,offset:r.offset||0}))}catch(_){}};
   mrMe.ondataavailable=ev=>{if(ev.data?.size){r.chunks.mic.push(ev.data);idb.add(id,ev.data,realMime,'mic')}};
-  mrMeet.ondataavailable=ev=>{if(ev.data?.size){r.chunks.guest.push(ev.data);idb.add(id,ev.data,realMime,'guest')}};
-  mrMe.onstart=()=>{r.t0.mic=performance.now();if(r.t0.guest!=null){r.offset=Math.round(r.t0.guest-r.t0.mic);save()}};
-  mrMeet.onstart=()=>{r.t0.guest=performance.now();if(r.t0.mic!=null){r.offset=Math.round(r.t0.guest-r.t0.mic);save()}};
-  mrMe.start(10000);mrMeet.start(10000);save();
-  gTracks[0].onended=()=>{if(rec===r)$('#ivWarn').innerHTML='<div class="err">Sharing of the Meet sound stopped. Only your mic is recorded now. Stop & save, and start a new interview to record both again.</div>'};
-  // level meters: a silent Meet for 20 s gets a hint
-  try{const ac=new AudioContext();r.ac=ac;const meter=(stream,el)=>{const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(512);return()=>{an.getByteTimeDomainData(buf);let pk=0;for(const v of buf)pk=Math.max(pk,Math.abs(v-128));const w=Math.min(100,pk/1.1);$(el).style.width=w+'%';return w}};
-    const me=meter(mic,'#lvlMe'),meet=meter(new MediaStream(gTracks),'#lvlMeet');let heard=Date.now();
-    const tick=()=>{if(rec!==r)return;me();if(meet()>3)heard=Date.now();const w=$('#ivWarn');if(w&&!w.querySelector('.err'))w.innerHTML=Date.now()-heard>20000?'<div class="note">No sound from Google Meet for 20 seconds. Is the call on in the shared tab, with the sound on?</div>':'';requestAnimationFrame(tick)};tick()}catch(_){}
+  if(mrMeet){
+    mrMeet.ondataavailable=ev=>{if(ev.data?.size){r.chunks.guest.push(ev.data);idb.add(id,ev.data,realMime,'guest')}};
+    mrMe.onstart=()=>{r.t0.mic=performance.now();if(r.t0.guest!=null){r.offset=Math.round(r.t0.guest-r.t0.mic);save()}};
+    mrMeet.onstart=()=>{r.t0.guest=performance.now();if(r.t0.mic!=null){r.offset=Math.round(r.t0.guest-r.t0.mic);save()}};
+    gTracks[0].onended=()=>{if(rec===r)$('#ivWarn').innerHTML='<div class="err">Sharing of the Meet sound stopped. Only your mic is recorded now. Stop & save, and start again to record both.</div>'};
+  }
+  r.mrs.forEach(x=>x.start(10000));save();
+  try{r.wake=await navigator.wakeLock?.request('screen')}catch(_){}
+  // level meters; online: a silent Meet for 20 s gets a hint
+  try{const ac=new AudioContext();r.ac=ac;const meter=(stream,el)=>{const an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(512);return()=>{an.getByteTimeDomainData(buf);let pk=0;for(const v of buf)pk=Math.max(pk,Math.abs(v-128));const w=Math.min(100,pk/1.1);const e=$(el);if(e)e.style.width=w+'%';return w}};
+    const me=meter(mic,'#lvlMe'),meet=online?meter(new MediaStream(gTracks),'#lvlMeet'):null;let heard=Date.now();
+    const tick=()=>{if(rec!==r)return;me();if(meet){if(meet()>3)heard=Date.now();const w=$('#ivWarn');if(w&&!w.querySelector('.err'))w.innerHTML=Date.now()-heard>20000?'<div class="note">No sound from Google Meet for 20 seconds. Is the call on in the shared tab, with the sound on?</div>':''}requestAnimationFrame(tick)};tick()}catch(_){}
   const now=()=>(r.ms+(r.mrs[0].state==='recording'?Date.now()-r.since:0))/1000;
-  r.timer=setInterval(()=>{$('#tm').textContent=clock(now())},500);
+  r.timer=setInterval(()=>{const t=$('#tm');if(t)t.textContent=clock(now())},500);
   const showQ=()=>{const q=$('#ivQ');if(!r.questions.length){q.classList.add('hide');return}q.classList.remove('hide');
     q.innerHTML=`<div class="small muted">Question ${r.qi+1} of ${r.questions.length}</div><div style="font-size:19px;font-weight:600;margin-top:4px">${esc(r.questions[r.qi])}</div>`;
     $('#bPrev').disabled=r.qi===0;$('#bNext').disabled=r.qi>=r.questions.length-1};
@@ -398,71 +475,34 @@ async function startInterview(){
   $('#bNext').onclick=()=>go(1);$('#bPrev').onclick=()=>go(-1);
   $('#dot').classList.add('on');$('#bStart').classList.add('hide');['#bPause','#bStop'].forEach(x=>$(x).classList.remove('hide'));
   if(questions.length)['#bPrev','#bNext'].forEach(x=>$(x).classList.remove('hide'));showQ();
-  app.querySelectorAll('#nClient,#nTitle,#nDate,#nLang,#nCtx,#nAgenda,#iName,#iRole,#iQs,#iTpl,#iTplSave,#nSpLang').forEach(el=>el.disabled=true);
-  $('#bPause').onclick=()=>{if(r.mrs[0].state==='recording'){r.mrs.forEach(m=>m.state==='recording'&&m.pause());r.ms+=Date.now()-r.since;$('#bPause').textContent='Resume';$('#dot').classList.remove('on')}
-    else{r.mrs.forEach(m=>m.state==='paused'&&m.resume());r.since=Date.now();$('#bPause').textContent='Pause';$('#dot').classList.add('on')}};
+  app.querySelectorAll('#nSpLang,#nSpk,#sDel').forEach(el=>el.disabled=true);
+  $('#bPause').onclick=()=>{if(r.mrs[0].state==='recording'){r.mrs.forEach(x=>x.state==='recording'&&x.pause());r.ms+=Date.now()-r.since;$('#bPause').textContent='Resume';$('#dot').classList.remove('on')}
+    else{r.mrs.forEach(x=>x.state==='paused'&&x.resume());r.since=Date.now();$('#bPause').textContent='Pause';$('#dot').classList.add('on')}};
   $('#bStop').onclick=async()=>{$('#bStop').disabled=$('#bPause').disabled=true;if(r.mrs[0].state==='recording')r.ms+=Date.now()-r.since;
-    await Promise.all(r.mrs.map(m=>new Promise(ok=>{if(m.state==='inactive')return ok();m.onstop=ok;m.stop()})));
-    clearInterval(r.timer);r.streams.forEach(st=>st.getTracks().forEach(t=>t.stop()));try{r.ac?.close()}catch(_){}
-    const job={id,mic:new Blob(r.chunks.mic,{type:r.mime}),guest:new Blob(r.chunks.guest,{type:r.mime}),mime:r.mime,duration:r.ms/1000,marks:r.marks,offset:r.offset||0,opts:r.opts};rec=null;
-    try{await uploadInterview(job);await idb.clear();try{localStorage.removeItem('cm-iv-'+id)}catch(_){}}catch(e){showInterviewUploadFailed(job,e)}};
+    await Promise.all(r.mrs.map(x=>new Promise(ok=>{if(x.state==='inactive')return ok();x.onstop=ok;x.stop()})));
+    clearInterval(r.timer);r.streams.forEach(st=>st.getTracks().forEach(t=>t.stop()));try{r.ac?.close()}catch(_){};try{r.wake?.release()}catch(_){}
+    const job={id,mic:new Blob(r.chunks.mic,{type:r.mime}),guest:online?new Blob(r.chunks.guest,{type:r.mime}):null,mime:r.mime,duration:r.ms/1000,marks:r.marks,offset:r.offset||0,opts:r.opts};rec=null;
+    if(job.mic.size+(job.guest?.size||0)>2*MAX_MB*1048576||job.mic.size>MAX_MB*1048576){alert(`The recording is above the ${MAX_MB} MB upload limit. It is kept on this device: save it from the Meetings page.`);location.hash='';route();return}
+    try{await uploadTracks(job);await idb.clear();try{localStorage.removeItem('cm-iv-'+id)}catch(_){}}catch(e){showTracksUploadFailed(job,e)}};
 }
-async function uploadInterview(j){
-  const total=((j.mic.size+j.guest.size)/1048576).toFixed(1),ext=extOf(j.mime);
-  setProgress(`Uploading the interview (${total} MB)… Keep this page open.`);
+// uploads the mic recording (and the Meet recording of an online one), saves the question times, starts the transcript
+async function uploadTracks(j){
+  const two=!!j.guest?.size,total=((j.mic.size+(j.guest?.size||0))/1048576).toFixed(1),ext=extOf(j.mime);
+  setProgress(`Uploading the recording (${total} MB)… Keep this page open.`);
   const micPath=`${user.id}/${j.id}.${ext}`,guestPath=`${user.id}/${j.id}-guest.${ext}`;
-  await uploadFile(micPath,j.mic,j.mime,p=>setProgress(`Uploading your mic (1 of 2): ${p}%… Keep this page open.`));
-  if(j.guest.size)await uploadFile(guestPath,j.guest,j.mime,p=>setProgress(`Uploading the Meet sound (2 of 2): ${p}%… Keep this page open.`));
-  must(await sb.from('meetings').update({audio_path:micPath,guest_audio_path:j.guest.size?guestPath:null,guest_offset_ms:j.offset,question_marks:j.marks,duration_sec:Math.round(j.duration||0)}).eq('id',j.id));
+  await uploadFile(micPath,j.mic,j.mime,p=>setProgress(`Uploading ${two?'your mic (1 of 2)':'the recording'}: ${p}%… Keep this page open.`));
+  if(two)await uploadFile(guestPath,j.guest,j.mime,p=>setProgress(`Uploading the Meet sound (2 of 2): ${p}%… Keep this page open.`));
+  must(await sb.from('meetings').update({audio_path:micPath,...(two?{guest_audio_path:guestPath,guest_offset_ms:j.offset}:{}),...(j.marks?.length?{question_marks:j.marks}:{}),duration_sec:Math.round(j.duration||0)}).eq('id',j.id));
   await callFn('transcribe',j.id,j.opts||{});
   if(location.hash==='#m/'+j.id)route();else location.hash='m/'+j.id;
 }
-function showInterviewUploadFailed(j,err){
-  app.innerHTML=`<div class="card"><div class="err">The interview could not be uploaded. ${esc(err?.message||'')}</div>
-    <p>It is safe on this computer (${((j.mic.size+j.guest.size)/1048576).toFixed(1)} MB). Check the internet connection, then try again. Keep this page open.</p>
+function showTracksUploadFailed(j,err){
+  const mb=((j.mic.size+(j.guest?.size||0))/1048576).toFixed(1);
+  app.innerHTML=`<div class="card"><div class="err">The recording could not be uploaded. ${esc(err?.message||'')}</div>
+    <p>It is safe on this device (${mb} MB). Check the internet connection, then try again. Keep this page open.</p>
     <div class="bar"><button class="primary" id="upRetry">Try upload again</button><button id="upSave">Save to this device</button></div></div>`;
-  $('#upSave').onclick=()=>{download(j.mic,'interview-your-mic.'+extOf(j.mime));setTimeout(()=>download(j.guest,'interview-meet-sound.'+extOf(j.mime)),800)};
-  $('#upRetry').onclick=async()=>{try{await uploadInterview(j);await idb.clear()}catch(e){showInterviewUploadFailed(j,e)}};
-}
-
-// ------------------------------------------------------------ recorder
-function wireRecorder(){
-  $('#bStart').onclick=async()=>{
-    const row=readForm('audio');if(!row)return;
-    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){formErr('This browser cannot record. Use Chrome, Edge or Safari, or upload a recording made on your phone.');return}
-    let stream;
-    try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}
-    catch(e){formErr('The microphone could not be opened. Allow microphone access for this site in the browser settings.');return}
-    const left=await idb.all();
-    if(left.length&&!confirm('An earlier recording that was never uploaded is still on this device. A new recording replaces it. Continue?')){stream.getTracks().forEach(t=>t.stop());return}
-    $('#bStart').disabled=true;
-    let id;try{id=await createMeeting(row)}catch(e){stream.getTracks().forEach(t=>t.stop());formErr(e.message);$('#bStart').disabled=false;return}
-    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-    const mr=new MediaRecorder(stream,{...(mime?{mimeType:mime}:{}),audioBitsPerSecond:32000});
-    const chunks=[],realMime=mr.mimeType||mime||'audio/webm';
-    await idb.clear();
-    rec={mr,stream,id,chunks,mime:realMime,ms:0,since:Date.now(),opts:sttOpts(),wake:null};
-    mr.ondataavailable=ev=>{if(ev.data&&ev.data.size){chunks.push(ev.data);idb.add(id,ev.data,realMime)}};
-    mr.start(10000);
-    try{rec.wake=await navigator.wakeLock?.request('screen')}catch(_){}
-    // level meter
-    try{const ac=new AudioContext(),an=ac.createAnalyser();an.fftSize=512;ac.createMediaStreamSource(stream).connect(an);const buf=new Uint8Array(an.fftSize);rec.ac=ac;
-      const tick=()=>{if(!rec)return;an.getByteTimeDomainData(buf);let p=0;for(const v of buf)p=Math.max(p,Math.abs(v-128));$('#lvl').style.width=Math.min(100,p/1.1)+'%';requestAnimationFrame(tick)};tick()}catch(_){}
-    rec.timer=setInterval(()=>{const ms=rec.ms+(mr.state==='recording'?Date.now()-rec.since:0);$('#tm').textContent=clock(ms/1000)},500);
-    $('#dot').classList.add('on');$('#bStart').classList.add('hide');$('#bPause').classList.remove('hide');$('#bStop').classList.remove('hide');
-    app.querySelectorAll('#nClient,#nTitle,#nDate,#nLang,#nCtx,#nAgenda,#nSpLang,#nSpk').forEach(el=>el.disabled=true);
-  };
-  $('#bPause').onclick=()=>{const r=rec;if(!r)return;
-    if(r.mr.state==='recording'){r.mr.pause();r.ms+=Date.now()-r.since;$('#bPause').textContent='Resume';$('#dot').classList.remove('on')}
-    else{r.mr.resume();r.since=Date.now();$('#bPause').textContent='Pause';$('#dot').classList.add('on')}};
-  $('#bStop').onclick=()=>{const r=rec;if(!r)return;$('#bStop').disabled=$('#bPause').disabled=true;
-    if(r.mr.state==='recording')r.ms+=Date.now()-r.since;
-    r.mr.onstop=async()=>{clearInterval(r.timer);r.stream.getTracks().forEach(t=>t.stop());try{r.ac?.close()}catch(_){};try{r.wake?.release()}catch(_){}
-      const blob=new Blob(r.chunks,{type:r.mime});rec=null;
-      if(blob.size>MAX_MB*1048576){alert(`The recording is ${(blob.size/1048576).toFixed(0)} MB, above the ${MAX_MB} MB upload limit. It is kept on this device: save it from the Meetings page.`);location.hash='';route();return}
-      try{await uploadAndTranscribe(r.id,blob,r.mime,r.ms/1000,r.opts);await idb.clear()}
-      catch(e){showUploadFailed(r.id,blob,r.mime,r.ms/1000,r.opts,e,{backup:true})}};
-    r.mr.stop()};
+  $('#upSave').onclick=()=>{download(j.mic,'recording'+(j.guest?'-your-mic':'')+'.'+extOf(j.mime));if(j.guest)setTimeout(()=>download(j.guest,'recording-meet-sound.'+extOf(j.mime)),800)};
+  $('#upRetry').onclick=async()=>{try{await uploadTracks(j);await idb.clear()}catch(e){showTracksUploadFailed(j,e)}};
 }
 
 // ------------------------------------------------------------ one meeting
@@ -475,6 +515,7 @@ async function showMeeting(id,keepTab){
   if(!m){app.innerHTML='<div class="card">Meeting not found. <a href="#">Back</a></div>';return}
   if(location.hash!=='#m/'+id)return;          // the user went elsewhere meanwhile
   cur=m;
+  if(m.status==='new'&&!m.started_at)return renderStart(m);
   if(!tab||!tabsOf(m).some(t=>t[0]===tab))tab=tabsOf(m)[0][0];
   const pv=partsView(m);
   const running=m.status==='transcribing'||m.status==='analysing';
@@ -497,7 +538,7 @@ async function showMeeting(id,keepTab){
     <div class="bar noprint" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px">
       ${s?'<button id="bPrint">🖨️ Print / PDF</button><button id="bCopy">Copy as text</button>':''}
       ${s&&!running?'<button id="bRedo">↻ Make summary again</button>':''}
-      ${m.kind!=='interview'&&m.source==='audio'&&m.transcript?.length&&(!running||stale)?'<button id="bAddRec">＋ Add another recording</button>':''}
+      ${m.kind!=='interview'&&!m.guest_audio_path&&m.source==='audio'&&m.transcript?.length&&(!running||stale)?'<button id="bAddRec">＋ Add another recording</button>':''}
       <button class="danger" id="bDel" ${running&&!stale?'disabled':''}>Delete meeting</button></div>
     <div id="addRec" class="fa noprint hide"><h3>Add another recording to this meeting</h3>
       <p class="muted small" style="margin-top:0">For example the second half of the meeting, or a WhatsApp voice note about it. Its transcript is added after the current one as part ${(m.extra_audio||[]).length+2}. Then tap “Make summary & plan” so the summary covers all parts.</p>
@@ -536,7 +577,7 @@ function speakerBlock(m,closed){
       return `<div class="vbox"><div class="small"><b>${esc(voiceLabel(sp))}</b> <span class="muted">· ${n} lines</span></div>
       ${voiceSamples(segs,sp).map(i=>`<div class="smp">${playable.has(srcKey(m,segs[i]))?`<button type="button" class="play" data-i="${i}" title="Listen to this line">▶</button>`:''}<span class="muted small">${clock(segs[i].start)}</span><span>“${esc(segs[i].text.slice(0,120))}${segs[i].text.length>120?'…':''}”</span></div>`).join('')}
       <div class="bar" style="margin-top:6px"><input class="spk" data-sp="${esc(sp)}" value="${esc(m.speakers[sp]||'')}" placeholder="${m.speakers[sp]===''&&m.status==='done'?'Not sure':'Name'}" style="max-width:220px">
-      <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="Client">Client</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="">Not sure</button></div></div>`}).join('')}
+      <button type="button" class="qn" data-sp="${esc(sp)}" data-v="Me">Me</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="${esc(m.kind==='interview'?m.interviewee||'Candidate':'Client')}">${esc(m.kind==='interview'?m.interviewee||'Candidate':'Client')}</button><button type="button" class="qn" data-sp="${esc(sp)}" data-v="">Not sure</button></div></div>`}).join('')}
     <div class="bar" style="margin-top:12px"><button class="primary" id="bAnalyse">${closed?'Save names & make summary again':'✨ Make summary & plan'}</button></div>`;
   return closed?`<details class="ag noprint"><summary>Who is who · ${ids.length} voice${ids.length>1?'s':''}</summary>${body}</details>`:`<div class="fa noprint"><h3>Who is who?</h3>${body}</div>`;
 }
@@ -628,15 +669,15 @@ function planHtml(s){const P=s.plan||{};return `<h3>Quick wins (first 7 days)</h
 function followHtml(s,m){return `<pre class="msg" id="fmsg">${esc(s.follow_up_message)}</pre><div class="bar noprint"><button id="bFm">Copy message</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(s.follow_up_message||'')}">Send on WhatsApp</a></div><p class="muted small">Check the message before you send it.</p>`}
 // the meeting's recordings: the first one and any added later (part 2, 3 …), with where each starts in the transcript
 // an online interview has two: the user's mic and the call's sound (Google Meet), on one timeline
-const partsOf=m=>(m.kind==='interview'
+const partsOf=m=>(m.guest_audio_path
   ?[{key:'mic',path:m.audio_path,offset:0,label:'Your mic'},{key:'guest',path:m.guest_audio_path,offset:(m.guest_offset_ms||0)/1000,label:'Google Meet sound'}]
   :[{key:'1',part:1,path:m.audio_path,offset:0,label:'Part 1'},...(m.extra_audio||[]).map(x=>({key:String(x.part),part:x.part,path:x.path,offset:x.offset,label:'Part '+x.part}))]).filter(x=>x.path);
-const srcKey=(m,seg)=>m.kind==='interview'?(seg.track||'mic'):String(seg.part||1);
+const srcKey=(m,seg)=>m.guest_audio_path?(seg.track||'mic'):String(seg.part||1);
 const voiceLabel=sp=>{if(sp==='me')return 'You (your mic)';const g=/^guest_speaker_(\d+)$/.exec(sp);if(g)return `Meet voice ${g[1]}`;const r=/^speaker_(\d+)(?:_p(\d+))?$/.exec(sp);return r?`Voice ${r[1]}${r[2]?' (part '+r[2]+')':''}`:sp};
 function transcriptHtml(m){
   const segs=m.transcript||[];
   if(!segs.length)return `<pre class="msg">${esc(m.transcript_text)}</pre>`;
-  const parts=partsOf(m),iv=m.kind==='interview',multi=parts.length>1;let html='',at=null;
+  const parts=partsOf(m),iv=!!m.guest_audio_path,multi=parts.length>1;let html='',at=null;
   if(iv)html+=parts.map(q=>`<div class="small muted">${esc(q.label)}</div><audio class="aud" data-src="${q.key}" controls preload="none" style="width:100%;margin-bottom:8px"></audio>`).join('');
   const ls=m.line_speakers||{},changed=Object.keys(ls).length;
   if(changed)html+=`<div class="note">${changed} line${changed>1?'s have':' has'} its own name. After changes, tap “Make summary again” so the summary uses them.</div>`;
@@ -682,8 +723,16 @@ async function drawTab(){
 
 }
 function allText(m){const s=m.summary;if(m.kind==='interview')return `<h2>Interview</h2>${interviewHtml(s,m)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}`;return `<h2>Summary</h2>${summaryHtml(s)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}<h2 style="margin-top:24px">Strategy</h2>${strategyHtml(s)}<h2 style="margin-top:24px">Plan</h2>${planHtml(s)}<h2 style="margin-top:24px">Follow-up message</h2><pre class="msg">${esc(s.follow_up_message)}</pre>`}
+const FIT={good:['✅','Good','done'],partial:['🟡','Partly','partly'],weak:['❌','Weak','failed'],not_asked:['⚪','Not asked','']};
+function fitHtml(I,m){const F=I.jd_fit||[],O=I.overall||{};if(!F.length)return m.jd?'':`<p class="muted small">No JD was given, so there is no fit check. Add the JD (Edit) and tap “Make summary again”.</p>`;
+  const n=k=>F.filter(x=>x.fit===k).length;
+  return `<div class="fa"><h3>Fit for ${esc(m.interviewee_role||'the job')} <span class="chip done">✅ ${n('good')}</span><span class="chip partly">🟡 ${n('partial')}</span><span class="chip failed">❌ ${n('weak')}</span><span class="chip">⚪ ${n('not_asked')}</span></h3>
+    ${O.fit_summary?`<p><b>${esc(O.fit_summary)}</b></p>`:''}
+    <div class="tbl"><table><tr><th>Requirement (from the JD)</th><th>Fit</th><th>Evidence</th></tr>${F.map(x=>{const f=FIT[x.fit]||FIT.not_asked;
+      return `<tr><td>${esc(x.requirement)}</td><td><span class="chip ${f[2]}">${f[0]} ${f[1]}</span></td><td>${esc(x.evidence)}${(x.quotes||[]).map(q=>`<div class="muted small" style="margin-top:3px">${esc(q.time)} “${esc(q.text)}”</div>`).join('')}</td></tr>`}).join('')}</table></div>
+    <p class="muted small">A suggestion from the answers. The decision is yours.</p></div>`}
 function interviewHtml(s,m){const I=s.interview||{},O=I.overall||{},A=I.answers||[];
-  return `<p class="muted small" style="margin-top:0">${esc(m.interviewee)}${m.interviewee_role?' · '+esc(m.interviewee_role):''}</p>${O.summary?`<p>${esc(O.summary)}</p>`:''}
+  return `<p class="muted small" style="margin-top:0">${esc(m.interviewee)}${m.interviewee_role?' · '+esc(m.interviewee_role):''}</p>${O.summary?`<p>${esc(O.summary)}</p>`:''}${fitHtml(I,m)}
   ${A.map(a=>`<div class="fa"><h3>${a.q?'Q'+a.q:'Extra question'} · ${esc(a.question)}</h3><p>${esc(a.answer_summary)}</p>
     ${(a.quotes||[]).length?`<ul class="clean">${a.quotes.map(x=>`<li><span class="muted small">${esc(x.time)}</span> “${esc(x.text)}”</li>`).join('')}</ul>`:''}
     ${(a.observations||[]).length?`<b class="small">Observations</b>${li(a.observations)}`:''}</div>`).join('')||'<p class="muted">No answers found.</p>'}
@@ -692,6 +741,7 @@ function interviewHtml(s,m){const I=s.interview||{},O=I.overall||{},A=I.answers|
 function plainInterview(m){const I=m.summary.interview||{},O=I.overall||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None';
   return [`Interview: ${m.interviewee}${m.interviewee_role?' ('+m.interviewee_role+')':''} · ${m.client_name} — ${fmtDate(m.meeting_date)}`,'',O.summary||'',
     ...(I.answers||[]).map(a=>`\n${a.q?'Q'+a.q:'Extra'}: ${a.question}\n${a.answer_summary}\n${(a.quotes||[]).map(x=>`  ${x.time} “${x.text}”`).join('\n')}\n${L(a.observations)}`),
+    ...((I.jd_fit||[]).length?['\nFIT FOR '+(m.interviewee_role||'THE JOB').toUpperCase()+(O.fit_summary?'\n'+O.fit_summary:''),...I.jd_fit.map(x=>`${(FIT[x.fit]||FIT.not_asked)[0]} ${x.requirement}: ${x.evidence}`)]:[]),
     '\nSTRENGTHS\n'+L(O.strengths),'\nCONCERNS\n'+L(O.concerns),'\nTHEMES\n'+L(O.themes),'\nFOLLOW-UP QUESTIONS\n'+L(O.follow_up_questions)].join('\n')}
 function plain(m){if(m.kind==='interview')return plainInterview(m);const s=m.summary,S=s.summary||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None',P=s.plan||{};
   return [`${m.client_name}${m.title?' · '+m.title:''} — ${fmtDate(m.meeting_date)}`,'',S.headline,S.overview,
