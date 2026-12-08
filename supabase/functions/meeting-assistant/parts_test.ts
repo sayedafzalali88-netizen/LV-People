@@ -71,3 +71,17 @@ Deno.test("the parts are put together in order, with the numbers and the token t
   assertEquals([r.stats.on_agenda_pct, r.stats.positive_pct, r.stats.negative_pct], [50, 50, 50]);
   assertEquals([out.input_tokens, out.output_tokens, out.model], [50, 50, "claude-opus-5-5"]);
 });
+
+Deno.test("an interview is the interview report and the analysis, put together with its mood", () => {
+  assertEquals(partList(150, "interview"), ["interview", "analysis_1"]);
+  assertEquals(partsToRun({}, 150, false, NOW, "interview"), { reset: true, run: ["interview", "analysis_1"] });
+  const out = assemble({
+    _parts: ["interview", "analysis_1"],
+    interview: { ...done({ interview: { answers: [{ q: 1, question: "Department?", answer_summary: "Sales" }], overall: { mood: "Open" } } }), model: "claude-sonnet-5-5" },
+    analysis_1: done({ blocks: [{ from: 1, to: 1, topic: "Sales", on_agenda: "yes", tone: "neutral" }] }),
+  }, [5], "time");
+  const r = out.result as any;
+  assertEquals(r.interview.answers[0].answer_summary, "Sales");
+  assertEquals(r.analysis.tone_note, "Open");
+  assertEquals(out.model, "claude-sonnet-5-5");
+});

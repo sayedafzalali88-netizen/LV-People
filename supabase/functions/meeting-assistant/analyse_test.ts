@@ -163,3 +163,30 @@ Deno.test("the user's own notes go in only when given, marked as not said in the
   assertEquals(userMessage(base, "t").includes("NOTES OF THE USER"), false);
   assertEquals(systemPrompt("strategy", "en").includes("never mark something that is only in the notes as \"discussed\""), true);
 });
+
+import { interviewBlock, mergeTracks } from "./analyse.ts";
+
+Deno.test("interview: mic and call go on one timeline, the call starting later", () => {
+  const r = mergeTracks([{ speaker: "speaker_0", start: 1, end: 4, text: "Aapka department kya hai?" }],
+    [{ speaker: "speaker_0", start: 3, end: 8, text: "Main sales mein hun" }], 2.5);
+  assertEquals(r.map((s) => [s.speaker, s.start, s.track]), [["me", 1, "mic"], ["guest_speaker_0", 5.5, "guest"]]);
+});
+
+Deno.test("interview: the call heard again by the mic (no earphones) is dropped, own words are kept", () => {
+  const r = mergeTracks([
+    { speaker: "speaker_0", start: 0, end: 3, text: "Pichhle mahine sales kaisi rahi?" },
+    { speaker: "speaker_0", start: 10.2, end: 13.8, text: "sales thodi kam rahi Diwali ke baad" },   // echo of the call
+    { speaker: "speaker_1", start: 20, end: 22, text: "Achha, aur staff?" },
+  ], [{ speaker: "speaker_0", start: 10, end: 14, text: "Sales thodi kam rahi Diwali ke baad, customer kam aaye" }], 0);
+  assertEquals(r.map((s) => `${s.speaker}: ${s.text}`), [
+    "me: Pichhle mahine sales kaisi rahi?",
+    "guest_speaker_0: Sales thodi kam rahi Diwali ke baad, customer kam aaye",
+    "me: Achha, aur staff?",
+  ]);
+});
+
+Deno.test("interview: questions go to Claude with the times they were asked", () => {
+  const b = interviewBlock({ interviewee: "Ramesh", interviewee_role: "Sales", questions: ["Department?", "Problems?"], question_marks: [{ i: 0, t: 2 }, { i: 1, t: 95 }, { i: 1, t: 610 }] });
+  assertEquals(b, "\nINTERVIEWEE: Ramesh (Sales)\nQUESTIONS (with the time each was asked, when marked):\n1. [00:02] Department?\n2. [01:35], [10:10] Problems?\n");
+  assertEquals(systemPrompt("interview", "hi").includes("Do not give grades"), true);
+});
