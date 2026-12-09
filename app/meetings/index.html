@@ -694,6 +694,7 @@ function notesHtml(m){return `<textarea id="notes" style="min-height:200px" plac
 async function drawTab(){
   const m=cur,s=m.summary,pane=$('#pane');if(!pane)return;
   pane.innerHTML=tab==='interview'?interviewHtml(s,m):tab==='summary'?summaryHtml(s):tab==='analysis'?analysisHtml(s,m):tab==='strategy'?strategyHtml(s):tab==='plan'?planHtml(s):tab==='follow'?followHtml(s,m):tab==='notes'?notesHtml(m):transcriptHtml(m);
+  if(tab==='interview')wireJdDraft(m);
   if(tab==='follow')$('#bFm').onclick=async e=>{await navigator.clipboard.writeText(s.follow_up_message||'');e.target.textContent='Copied ✓'};
   if(tab==='notes')$('#bNotes').onclick=async()=>{const v=$('#notes').value,use=$('#notesUse').checked,changed=v!==m.notes||use!==!!m.notes_in_summary;
     const r=await sb.from('meetings').update({notes:v,notes_in_summary:use}).eq('id',m.id);
@@ -724,7 +725,31 @@ async function drawTab(){
 }
 function allText(m){const s=m.summary;if(m.kind==='interview')return `<h2>Interview</h2>${interviewHtml(s,m)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}`;return `<h2>Summary</h2>${summaryHtml(s)}<h2 style="margin-top:24px">Analysis</h2>${analysisHtml(s,m)}<h2 style="margin-top:24px">Strategy</h2>${strategyHtml(s)}<h2 style="margin-top:24px">Plan</h2>${planHtml(s)}<h2 style="margin-top:24px">Follow-up message</h2><pre class="msg">${esc(s.follow_up_message)}</pre>`}
 const FIT={good:['✅','Good','done'],partial:['🟡','Partly','partly'],weak:['❌','Weak','failed'],not_asked:['⚪','Not asked','']};
-function fitHtml(I,m){const F=I.jd_fit||[],O=I.overall||{};if(!F.length)return m.jd?'':`<p class="muted small">No JD was given, so there is no fit check. Add the JD (Edit) and tap “Make summary again”.</p>`;
+// no JD given: Claude drafts one from the interview; it can be copied or saved as the designation's template
+const hasDraft=d=>!!(d&&(d.title||(d.responsibilities||[]).length));
+function jdDraftText(d,m){const L=a=>(a||[]).map(x=>'• '+x).join('\n');
+  return [`Job description: ${d.title||m.interviewee_role||''}`,d.purpose?'\nPurpose\n'+d.purpose:'',(d.responsibilities||[]).length?'\nResponsibilities\n'+L(d.responsibilities):'',
+    (d.skills||[]).length?'\nSkills\n'+L(d.skills):'',d.experience?'\nExperience / education\n'+d.experience:''].filter(Boolean).join('\n')}
+function jdDraftHtml(d,m){if(!hasDraft(d))return '';
+  return `<div class="fa"><h3>📄 Draft JD: ${esc(d.title||m.interviewee_role||'the job')}</h3>
+    <p class="muted small">No JD was given, so this JD was made from the questions, the answers and the whole talk. Check and edit it before you use it.</p>
+    ${d.purpose?`<p>${esc(d.purpose)}</p>`:''}
+    <b class="small">Responsibilities</b>${li(d.responsibilities)}<b class="small">Skills</b>${li(d.skills)}
+    ${d.experience?`<b class="small">Experience / education</b><p>${esc(d.experience)}</p>`:''}
+    ${(d.notes||[]).length?`<b class="small">Add or check (did not come up)</b>${li(d.notes)}`:''}
+    <div class="bar noprint"><button id="bJdCopy">Copy JD</button><button id="bJdSave">Save as JD for “${esc(m.interviewee_role||d.title||'this designation')}”</button><span class="muted small" id="jdSaveMsg"></span></div></div>`}
+function wireJdDraft(m){const d=(m.summary.interview||{}).jd_draft;if(!hasDraft(d)||!$('#bJdCopy'))return;
+  $('#bJdCopy').onclick=async e=>{await navigator.clipboard.writeText(jdDraftText(d,m));e.target.textContent='Copied ✓'};
+  $('#bJdSave').onclick=async e=>{const des=(m.interviewee_role||d.title||'').trim(),msg=$('#jdSaveMsg');if(!des){msg.textContent='Write the designation first (Edit).';return}
+    e.target.disabled=true;
+    try{const jd=jdDraftText(d,m),all=must(await sb.from('interview_templates').select('id,name,designation,jd,questions'))||[];
+      const old=all.find(t=>(t.designation||t.name||'').toLowerCase()===des.toLowerCase());
+      if(old){if(old.jd&&!confirm(`“${des}” already has a saved JD. Replace it with this draft?`))return;
+        must(await sb.from('interview_templates').update({jd,...((old.questions||[]).length?{}:{questions:m.questions||[]})}).eq('id',old.id).select('id').single())}
+      else must(await sb.from('interview_templates').insert({name:des,designation:des,jd,questions:m.questions||[]}).select('id').single());
+      msg.textContent=`Saved ✓ The next “${des}” interview fills in this JD; its report then has the fit check.`}
+    catch(err){msg.textContent=err.message}finally{e.target.disabled=false}}}
+function fitHtml(I,m){const F=I.jd_fit||[],O=I.overall||{};if(!F.length)return m.jd||hasDraft(I.jd_draft)?'':`<p class="muted small">No JD was given, so there is no fit check. Add the JD (Edit) and tap “Make summary again”.</p>`;
   const n=k=>F.filter(x=>x.fit===k).length;
   return `<div class="fa"><h3>Fit for ${esc(m.interviewee_role||'the job')} <span class="chip done">✅ ${n('good')}</span><span class="chip partly">🟡 ${n('partial')}</span><span class="chip failed">❌ ${n('weak')}</span><span class="chip">⚪ ${n('not_asked')}</span></h3>
     ${O.fit_summary?`<p><b>${esc(O.fit_summary)}</b></p>`:''}
@@ -732,7 +757,7 @@ function fitHtml(I,m){const F=I.jd_fit||[],O=I.overall||{};if(!F.length)return m
       return `<tr><td>${esc(x.requirement)}</td><td><span class="chip ${f[2]}">${f[0]} ${f[1]}</span></td><td>${esc(x.evidence)}${(x.quotes||[]).map(q=>`<div class="muted small" style="margin-top:3px">${esc(q.time)} “${esc(q.text)}”</div>`).join('')}</td></tr>`}).join('')}</table></div>
     <p class="muted small">A suggestion from the answers. The decision is yours.</p></div>`}
 function interviewHtml(s,m){const I=s.interview||{},O=I.overall||{},A=I.answers||[];
-  return `<p class="muted small" style="margin-top:0">${esc(m.interviewee)}${m.interviewee_role?' · '+esc(m.interviewee_role):''}</p>${O.summary?`<p>${esc(O.summary)}</p>`:''}${fitHtml(I,m)}
+  return `<p class="muted small" style="margin-top:0">${esc(m.interviewee)}${m.interviewee_role?' · '+esc(m.interviewee_role):''}</p>${O.summary?`<p>${esc(O.summary)}</p>`:''}${fitHtml(I,m)}${jdDraftHtml(I.jd_draft,m)}
   ${A.map(a=>`<div class="fa"><h3>${a.q?'Q'+a.q:'Extra question'} · ${esc(a.question)}</h3><p>${esc(a.answer_summary)}</p>
     ${(a.quotes||[]).length?`<ul class="clean">${a.quotes.map(x=>`<li><span class="muted small">${esc(x.time)}</span> “${esc(x.text)}”</li>`).join('')}</ul>`:''}
     ${(a.observations||[]).length?`<b class="small">Observations</b>${li(a.observations)}`:''}</div>`).join('')||'<p class="muted">No answers found.</p>'}
@@ -742,7 +767,8 @@ function plainInterview(m){const I=m.summary.interview||{},O=I.overall||{},L=a=>
   return [`Interview: ${m.interviewee}${m.interviewee_role?' ('+m.interviewee_role+')':''} · ${m.client_name} — ${fmtDate(m.meeting_date)}`,'',O.summary||'',
     ...(I.answers||[]).map(a=>`\n${a.q?'Q'+a.q:'Extra'}: ${a.question}\n${a.answer_summary}\n${(a.quotes||[]).map(x=>`  ${x.time} “${x.text}”`).join('\n')}\n${L(a.observations)}`),
     ...((I.jd_fit||[]).length?['\nFIT FOR '+(m.interviewee_role||'THE JOB').toUpperCase()+(O.fit_summary?'\n'+O.fit_summary:''),...I.jd_fit.map(x=>`${(FIT[x.fit]||FIT.not_asked)[0]} ${x.requirement}: ${x.evidence}`)]:[]),
-    '\nSTRENGTHS\n'+L(O.strengths),'\nCONCERNS\n'+L(O.concerns),'\nTHEMES\n'+L(O.themes),'\nFOLLOW-UP QUESTIONS\n'+L(O.follow_up_questions)].join('\n')}
+    '\nSTRENGTHS\n'+L(O.strengths),'\nCONCERNS\n'+L(O.concerns),'\nTHEMES\n'+L(O.themes),'\nFOLLOW-UP QUESTIONS\n'+L(O.follow_up_questions),
+    ...(hasDraft(I.jd_draft)?['\nDRAFT JD (made from the interview, check before use)\n'+jdDraftText(I.jd_draft,m)]:[])].join('\n')}
 function plain(m){if(m.kind==='interview')return plainInterview(m);const s=m.summary,S=s.summary||{},L=a=>(a||[]).map(x=>'• '+x).join('\n')||'• None',P=s.plan||{};
   return [`${m.client_name}${m.title?' · '+m.title:''} — ${fmtDate(m.meeting_date)}`,'',S.headline,S.overview,
   '\nCLIENT GOALS\n'+L(S.client_goals),'\nKEY POINTS\n'+L((S.key_points||[]).map(k=>k.topic+': '+k.detail)),'\nDECISIONS\n'+L(S.decisions),
