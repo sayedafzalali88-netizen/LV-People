@@ -207,6 +207,16 @@ Deno.test("an odd fit value from Claude becomes not_asked, never a better fit", 
   assertEquals(r.jd_fit[0].fit, "not_asked");
 });
 
+Deno.test("interview without a JD: the prompt asks for a draft JD of the job, and a missing one comes back empty", () => {
+  const p = systemPrompt("interview", "hinglish");
+  assertEquals(p.includes("If NO job description is given: jd_draft"), true);
+  assertEquals(p.includes("It describes the job, not this candidate"), true);
+  const r = normalise({ jd_draft: { title: "Cashier", responsibilities: "Billing" } }, PART_SCHEMA.interview.properties.interview as S) as any;
+  assertEquals(r.jd_draft, { title: "Cashier", purpose: "", responsibilities: ["Billing"], skills: [], experience: "", notes: [] });
+  const none = normalise({}, PART_SCHEMA.interview.properties.interview as S) as any;
+  assertEquals(none.jd_draft.title, "");
+});
+
 Deno.test("suggested questions: the request carries the designation, the JD and the number", () => {
   assertEquals(questionsRequest({ designation: "Store Manager", jd: "Lead the team", company: "CMS", count: 8 }), "DESIGNATION: Store Manager\nCOMPANY: CMS\nNUMBER OF QUESTIONS: 8\n\nJOB DESCRIPTION:\nLead the team");
   const p = systemPrompt("questions", "hinglish");
