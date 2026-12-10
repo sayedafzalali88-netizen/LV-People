@@ -5757,7 +5757,7 @@ bindExtra=function(){
 /* render: the platform owner only sees the console; a suspended or expired company sees a notice */
 const _renderLic=render;
 render=function(){
-  if(state.role==='platform'&&!['licensing','kpipack','lvclients','kpilib','enquiries'].includes(state.page))state.page='licensing';
+  if(state.role==='platform'&&!['licensing','kpipack','lvclients','lvbilling','kpilib','enquiries'].includes(state.page))state.page='licensing';
   _renderLic();
   const st=licState();
   if(state.role!=='platform'&&st!=='Active'){$('#nav').innerHTML='';$('#main').innerHTML=`<div class="card empty"><div class="big">${svg('M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z')}</div><h2>${st==='Suspended'?L('This account is suspended','यह खाता निलंबित है'):L('The licence has expired','लाइसेंस की अवधि समाप्त हो गई')}</h2><p style="color:var(--muted);margin-top:6px">${L('Please contact your provider. Your data is safe.','कृपया अपने प्रदाता से संपर्क करें। आपका डेटा सुरक्षित है।')}</p></div>`}
@@ -16436,6 +16436,6 @@ function hrCatchUp(){if(!ltAll())return;try{
 </script>
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
-<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script><script src="shift2.js"></script><script src="empfmt.js"></script><script src="clientlive.js"></script><script src="sales.js"></script>
+<script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script><script src="shift2.js"></script><script src="empfmt.js"></script><script src="clientlive.js"></script><script src="sales.js"></script><script src="platbill.js"></script>
 </body>
 </html>
