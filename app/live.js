@@ -710,8 +710,10 @@ const _draw=drawLogin;
 drawLogin=function(){_draw.apply(this,arguments);const box=document.getElementById('loginForm');if(!box||LV.view!=='signin')return;
   box.querySelectorAll('.card').forEach(c=>c.remove());
   const u=document.getElementById('lgU');if(u&&!document.getElementById('lgC')){const lab=u.previousElementSibling;const wrap=document.createElement('div');
-    wrap.innerHTML=`<label>${L('Company code','कंपनी कोड')}</label><input class="inp" id="lgC" autocomplete="organization" placeholder="demo">`;
-    lab.parentNode.insertBefore(wrap,lab);try{document.getElementById('lgC').value=localStorage.getItem('lv_company')||''}catch(e){}
+    wrap.innerHTML=`<label>${L('Company code','कंपनी कोड')}</label><input class="inp" id="lgC" autocomplete="organization" autocapitalize="characters" spellcheck="false" placeholder="DEMO" style="text-transform:uppercase">`;
+    lab.parentNode.insertBefore(wrap,lab);const cc=document.getElementById('lgC');try{cc.value=(localStorage.getItem('lv_company')||'').toUpperCase()}catch(e){}
+    /* the company code is shown in capitals; sign in still uses it in small letters */
+    cc.addEventListener('input',()=>{const p=cc.selectionStart;cc.value=cc.value.toUpperCase();try{cc.setSelectionRange(p,p)}catch(e){}});
     /* the client's logo is no longer shown on the login page (removed on request) */}
   const s=box.querySelector('.sub');if(s)s.textContent=L('Company code, employee number and password. Platform admin: leave the company code empty and use the email.','कंपनी कोड, कर्मचारी नंबर और पासवर्ड। प्लेटफ़ॉर्म एडमिन: कंपनी कोड ख़ाली छोड़ें और ईमेल डालें।')};
 async function startSession(user){
@@ -775,7 +777,7 @@ function loadFailed(why){clearInterval(loadTick);
 /* only these mean the sign in itself is no good; any other error keeps the person signed in */
 const loadBadLogin=m=>/JWT|refresh token|invalid claim|This login is not active|यह लॉगिन चालू नहीं|No employee record is linked|कोई कर्मचारी रिकॉर्ड नहीं/i.test(String(m||''));
 /*LOADSCREEN-END*/
-const fail=m=>{LV.msg=m;const u=$('#lgU')&&$('#lgU').value, c=$('#lgC')&&$('#lgC').value;drawLogin();if($('#lgU'))$('#lgU').value=u||'';if($('#lgC'))$('#lgC').value=c||''};
+const fail=m=>{LV.msg=m;const u=$('#lgU')&&$('#lgU').value, c=$('#lgC')&&$('#lgC').value;drawLogin();if($('#lgU'))$('#lgU').value=u||'';if($('#lgC'))$('#lgC').value=(c||'').toUpperCase()};
 doSignin=async function(){
   const c=($('#lgC')&&$('#lgC').value||'').trim().toLowerCase(), u=($('#lgU').value||'').trim(), pw=$('#lgP').value;
   if(!u||!pw)return fail(L('Enter the user id and the password','यूज़र आईडी और पासवर्ड भरें'));
