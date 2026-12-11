@@ -152,7 +152,7 @@ function fuSave(l){const rm=((document.getElementById('slRm')||{}).value||'').tr
   (l.log=l.log||[]).push({d:T0(),tm:hhmm(),t:rm,by:meId(),kind:'visit',due:l.next||'',gps:SL.gps||null,photo:SL.photo,dist:dm,far:far?1:0,to:out==='fu'?undefined:out});l.moves=0;
   if(out==='lost'){l.stg='lost';l.lostWhy=[(document.getElementById('slWhy')||{}).value,rm].filter(Boolean).join(' · ');l.next=''}
   else{l.next=nx;if(out==='int'&&l.stg==='fu'){l.stg='int';l.req=l.req||{tot:(l.m+l.f)||1,m:l.m,f:l.f,day:0,night:0,sh:l.sh}}}
-  if(far){const e=empOf(l.fo)||{};notify([+e.mgr],`${L('Follow-up visit far from the client','क्लाइंट की जगह से दूर फ़ॉलो-अप विज़िट')}: ${l.co} · ${enm(l.fo)} · ${mDist(dm)}`,{page:'sales'},'SLFAR|'+l.id+'|'+(l.log.length))}
+  if(far){const e=empOf(l.fo)||{};(window.notifyAs||notify)([+e.mgr],`${L('Follow-up visit far from the client','क्लाइंट की जगह से दूर फ़ॉलो-अप विज़िट')}: ${l.co} · ${enm(l.fo)} · ${mDist(dm)}`,{page:'sales'},'SLFAR|'+l.id+'|'+(l.log.length))}
   audit('New Clients','Follow-up visit',l.co,out+(far?' far '+dm+'m':''));SL.photo='';SL.gps=null;SL.mode=null;
   if(out==='int'){toast(L('Saved. Now make the quotation','सेव। अब कोटेशन बनाएँ'))}else{SL.lid=null;SL.tab='fu';toast(out==='lost'?L('Saved as not interested','इंटरेस्टेड नहीं सेव'):L('Saved. Next follow-up ','सेव। अगला फ़ॉलो-अप ')+fd(nx))}
   render();scrollTo(0,0)}
@@ -163,7 +163,7 @@ function moveModal(l){openModal(`<h3 style="margin-top:0">${L('Could not go?','�
   <div class="acts"><button type="button" class="btn btn-o" data-close>${t_('cancel')}</button><button class="btn btn-p">${L('Move the date','तारीख़ बढ़ाएँ')}</button></div>`,
   (f,close)=>{const v=Object.fromEntries(new FormData(f));if(!v.nx||v.nx<T0())return toast(L('Choose a date from today','आज या बाद की तारीख़ चुनें'));
    const why=[v.why,(v.note||'').trim()].filter(Boolean).join(' · ');(l.log=l.log||[]).push({d:T0(),tm:hhmm(),t:why,by:meId(),kind:'move',due:l.next||'',to:v.nx});l.moves=(+l.moves||0)+1;l.next=v.nx;
-   if(l.moves>2){const e=empOf(l.fo)||{};notify([+e.mgr,hrId()],`${L('Follow-up date moved','फ़ॉलो-अप की तारीख़ बढ़ी')} ${l.moves}×: ${l.co} · ${enm(l.fo)}`,{page:'sales'},'SLMV|'+l.id+'|'+l.moves)}
+   if(l.moves>2){const e=empOf(l.fo)||{};(window.notifyAs||notify)([+e.mgr,hrId()],`${L('Follow-up date moved','फ़ॉलो-अप की तारीख़ बढ़ी')} ${l.moves}×: ${l.co} · ${enm(l.fo)}`,{page:'sales'},'SLMV|'+l.id+'|'+l.moves)}
    audit('New Clients','Date moved',l.co,v.nx);close();toast(L('Date moved to ','तारीख़ बढ़ी: ')+fd(v.nx));render()})}
 /* ---------- My Clients ---------- */
 const listOf=()=>SLEAD.filter(l=>isMgr()?seeLead(l)&&(!SL.fo||+l.fo===+SL.fo):+l.fo===meId());
@@ -381,7 +381,7 @@ document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev
   if('slfusave' in d){fuSave(l);return}
   if('sledit' in d){editModal(l);return}
   if('slnote' in d){const tx=((document.getElementById('slNote')||{}).value||'').trim();if(!tx)return toast(L('Write the note','नोट लिखें'));const mg=+l.fo!==meId();
-    (l.log=l.log||[]).push({d:T0(),tm:hhmm(),t:tx,by:meId(),kind:'note',mgr:mg?1:0});if(mg)notify([+l.fo],`${L('Note from','नोट')} ${enm(meId())} · ${l.co}: ${tx.slice(0,80)}`,{page:'sales'},'SLNOTE|'+l.id+'|'+l.log.length);
+    (l.log=l.log||[]).push({d:T0(),tm:hhmm(),t:tx,by:meId(),kind:'note',mgr:mg?1:0});if(mg)(window.notifyAs||notify)([+l.fo],`${L('Note from','नोट')} ${enm(meId())} · ${l.co}: ${tx.slice(0,80)}`,{page:'sales'},'SLNOTE|'+l.id+'|'+l.log.length);
     audit('New Clients','Note',l.co,'');toast(mg?L('Note added. The field officer gets a notice.','नोट जुड़ा। फ़ील्ड ऑफ़िसर को नोटिस गया।'):L('Note added','नोट जुड़ा'));render();return}
   if('slint' in d){l.stg='int';l.req=l.req||{tot:(l.m+l.f)||1,m:l.m,f:l.f,day:0,night:0,sh:l.sh};logIt(L('Marked interested','इंटरेस्टेड मार्क किया'),{to:'int'});audit('New Clients','Interested',l.co,'');render();return}
   if('slqnew' in d){const v=+(document.getElementById('slRate')||{}).value||0, g=(document.getElementById('slGst')||{}).value!=='0';if(!v)return toast(L('Write the rate','रेट लिखें'));l.q=l.q||[];l.q.push({v:l.q.length+1,rate:v,gst:g,d:T0(),by:meId()});l.stg=l.q.length>1?'neg':'quo';logIt(L('Quotation V','कोटेशन V')+l.q.length+' '+rs(v));SL.rate=SL.gst=null;audit('New Clients','Quotation',l.co,'V'+l.q.length+' '+v);toast(L('Quotation V','कोटेशन V')+l.q.length);render();return}

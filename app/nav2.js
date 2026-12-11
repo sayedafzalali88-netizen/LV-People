@@ -7,7 +7,7 @@
 (function(){
 const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* pages that are not module work: Home rows and My Space */
-const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','profile','myreq','myasset','team'];
+const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','profile','myreq','myasset','team','openpos'];
 /* the Team page is for people who have someone reporting to them (directly or below) */
 window.hasTeam=function(){try{const id=me();return !!id&&teamIds(id).size>0}catch(e){return false}};
 const canV=p=>{try{return can(p,'V')}catch(e){return false}};

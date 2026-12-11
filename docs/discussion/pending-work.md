@@ -73,9 +73,7 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
 5. **Daily Surveillance** (`daily-surveillance.md`).
    - Hourly rounds, duty handover, entry-gate register, and later incident reports. Linked to KPIs, with a summary in Running Sites.
    - Open questions: QR or GPS+photo as proof, the gate register in the app or only counts, the handover checklist.
-6. **Open Positions in My Space** (`open-positions.md`).
-   - Every employee sees open vacancies and can refer someone.
-   - Open questions: can an employee apply, is the salary range shown, referral bonus, all vacancies or chosen ones.
+6. **Open Positions in My Space:** built on 11 Dec 2026 (`open-positions.md`).
 
 ## D. Small fixes (quick)
 

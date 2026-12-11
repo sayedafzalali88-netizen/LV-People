@@ -25,7 +25,7 @@ const MS_SECS=[
   ['support','mine','My tickets','मेरे टिकट'],['support','raise','Raise a ticket','टिकट बनाएँ'],['support','track','Track a request','अनुरोध ट्रैक करें'],['support','kb','Knowledge base','नॉलेज बेस'],['support','fb','Feedback & rating','फ़ीडबैक और रेटिंग']]},
  {k:'co',n:['Company','कंपनी'],items:[
   ['engage','board','Notice board','नोटिस बोर्ड'],['engage','polls','Polls','पोल'],['engage','letters','Letters and orders','पत्र और आदेश'],['engage','more','Surveys and recognition','सर्वे और सम्मान'],
-  ['rewards','vote','Vote','वोट'],['rewards','hof','Hall of Fame','हॉल ऑफ़ फ़ेम'],['recruit','refer','Refer a candidate','उम्मीदवार रेफ़र करें'],['pms','survey','KPI surveys and polls','KPI सर्वे और पोल'],['pms','recog','Recognition','सम्मान']]},
+  ['openpos','','Open Positions','खुली वैकेंसी'],['rewards','vote','Vote','वोट'],['rewards','hof','Hall of Fame','हॉल ऑफ़ फ़ेम'],['recruit','refer','Refer a candidate','उम्मीदवार रेफ़र करें'],['pms','survey','KPI surveys and polls','KPI सर्वे और पोल'],['pms','recog','Recognition','सम्मान']]},
  {k:'me',n:['Profile','प्रोफ़ाइल'],items:[['profile','','My profile','मेरी प्रोफ़ाइल']]}
 ];
 const OTHER={k:'other',n:['Other work','और काम']};
@@ -58,6 +58,7 @@ function tiles(){const id=me(), out=[], add=(p,tv,k,v,s,warn,extra)=>{const f=fi
   try{const mk=Object.keys(PMON).sort().reverse().find(k=>PAYRUN[k]!=='draft'&&isPub(id,k));if(mk){const c=calc(empById(id),mk);add('payroll','mine',L('Last payslip','आख़िरी पे-स्लिप'),inr(c.net),MON(mk)+' · '+L('net','नेट'),false,{paym:mk})}}catch(e){}
   try{const ms=monthState(id,CUR_P), cur=KFS[id+'|'+CUR_P], pct=cur?cur.pct:ms&&ms.ready?ms.pct:null;add('pms','mine',L('My KPIs','मेरे KPI'),pct!=null?Math.round(pct)+'%':L('In progress','चल रहा है'),L('This month','इस महीने'))}catch(e){}
   try{const open=SUPT.filter(x=>(x.by===id||x.raisedBy===id)&&!/closed|resolved|cancel/i.test(x.status||''));add('support','mine',L('Open tickets','खुले टिकट'),String(open.length),open[0]?String(open[0].subject||'')+' · '+open[0].status:L('Nothing open','कुछ खुला नहीं'),open.length>0)}catch(e){}
+  try{const x=window.opTile&&opTile();if(x)add('openpos','',x.k,x.v,x.s)}catch(e){}
   try{const run=mrRows(id).filter(r=>!/approved|paid|settled|completed|done|disbursed|rejected|cancel|withdrawn|expired|stopped/i.test(r.st));add('myreq','',L('My requests','मेरी माँगें'),run.length?run.length+' '+L('running','चालू'):L('None running','कोई चालू नहीं'),run.slice(0,2).map(r=>r.what||r.type).join(', ')||L('All settled','सब निपट गईं'),run.length>0)}catch(e){}
   return out}
 

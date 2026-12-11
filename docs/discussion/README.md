@@ -7,7 +7,7 @@
 - [Running Sites / Client Live](client-live.md): क्लाइंट चलाना (बन गया; रिपोर्ट और पोर्टल बाकी)
 - [New Clients / CRM & Sales](crm-sales.md): नया क्लाइंट लाना (बन गया; [नया फ़्लो](new-clients-field-sales.md))
 - [Daily Surveillance](daily-surveillance.md): साइट पर राउंड, हैंडओवर, गेट रजिस्टर (सिर्फ़ चर्चा)
-- [Open Positions](open-positions.md): My Space में खुली वैकेंसी (सिर्फ़ चर्चा)
+- [Open Positions](open-positions.md): My Space में खुली वैकेंसी (बन गया)
 - [Client Feedback](client-feedback.md): Client Live में मासिक फ़ीडबैक (सिर्फ़ चर्चा)
 
 मॉकअप:
