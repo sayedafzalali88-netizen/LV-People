@@ -18,6 +18,6 @@ Code: `app/nav2.js`, the menu in `sbEnhance` (`app/index.html`), My Space rows i
 - On a phone the header has no room: the search box stays at the top of the menu.
 
 ## 4. My work page (`mywork`)
-- One card per module the person has, with every screen as a link. Cards are grouped like the menu (People, Time & Pay, ...).
+- One card per module the person has, in the colour of its menu group, with the module's icon. Every screen is a small tile (initials, name, red count). Cards are grouped like the menu (People, Time & Pay, ...). Style picked from three options (B, tiles): https://claude.ai/artifact/CNidBVKb2ifFb38BF8T2xE
 - Counts are the person's pending Inbox items for that module; a screen shows a count only where the Inbox item names that exact tab.
 - A screen opened from here shows "My work > Module > Screen" at the top. Hidden for a plain employee with no module of his own.
