@@ -32,12 +32,16 @@ function cards(){const mine=state.role==='employee'?myMods():null, out=[], used=
 window.myWorkCount=()=>{try{return hasWork()?cards().reduce((a,c)=>a+c.n,0):0}catch(e){return 0}};
 
 let CARDS=[];
+/* each menu group's colour, a little deeper so white icons read on it */
+const GC={people:'#1f9e8c',time:'#e08a2c',perf:'#7d5fd1',biz:'#d4685a',admin:'#4f86c6',home:'#1f9e8c',me:'#5f8f87'};
+const ini=x=>{const w=String(x||'').split(/[\s&/,-]+/).filter(z=>/^[A-Za-z\u0900-\u097F]/.test(z));return (w.length>1?w[0][0]+w[1][0]:(w[0]||'?').slice(0,1)).toUpperCase()};
+const icOf=c=>{try{const n=NAV.find(y=>y.id===c.items[0].p);return n?svg(n.ic):''}catch(e){return''}};
 function page(){CARDS=cards();const ord=['people','time','perf','biz','admin','home','me'];
   const groups=ord.map(k=>[k,CARDS.filter(c=>c.grp===k)]).filter(x=>x[1].length);
   const gname=k=>{const g=SB_G[k];if(k==='people'&&state.role==='manager')return L('My Team','मेरी टीम');return g?L(g.n[0],g.n[1]):k};
   return `<div class="page-h"><div><h1>${L('My work','मेरा काम')}</h1><p>${L('Every module you have, each screen one click away. The numbers are work waiting in your Inbox.','आपके हर मॉड्यूल की हर स्क्रीन एक क्लिक पर। संख्या = आपके Inbox में बाकी काम।')}</p></div>
    <input type="search" class="inp nw-find" id="nwFind" autocomplete="off" placeholder="${L('Search on this page','इस पेज में खोजें')}"></div>
-   ${groups.length?groups.map(([k,list])=>`<div class="nw-grp" data-nwg>${esc_(gname(k))}</div><div class="nw-cards">${list.map((c,ci)=>`<div class="card nw-card" data-nwcard><h3><span>${esc_(c.title)}</span>${c.n?`<span class="nw-n">${c.n} ${L('waiting','बाकी')}</span>`:''}</h3><ul>${c.items.map((it,ii)=>`<li data-nwgo="${CARDS.indexOf(c)}|${ii}" data-nwt="${esc_((c.title+' '+it.label+' '+it.sub).toLowerCase())}"><span>${esc_(it.label)}${it.sub?` <small>${esc_(it.sub)}</small>`:''}</span>${it.n?`<span class="nw-c">${it.n}</span>`:''}</li>`).join('')}</ul></div>`).join('')}</div>`).join('')
+   ${groups.length?groups.map(([k,list])=>`<div class="nw-grp" data-nwg style="--c:${GC[k]||GC.biz}"><i></i>${esc_(gname(k))}</div><div class="nw-cards">${list.map(c=>`<div class="card nw-card" data-nwcard style="--c:${GC[c.grp]||GC.biz}"><div class="nw-hd"><span class="nw-ic">${icOf(c)}</span><b>${esc_(c.title)}</b>${c.n?`<span class="nw-n">${c.n} ${L('waiting','बाकी')}</span>`:''}</div><div class="nw-tiles">${c.items.map((it,ii)=>`<button type="button" class="nw-t" data-nwgo="${CARDS.indexOf(c)}|${ii}" data-nwt="${esc_((c.title+' '+it.label+' '+it.sub).toLowerCase())}"><i>${esc_(ini(it.label))}</i><span>${esc_(it.label)}</span>${it.sub?`<small>${esc_(it.sub)}</small>`:''}${it.n?`<span class="nw-c">${it.n}</span>`:''}</button>`).join('')}</div></div>`).join('')}</div>`).join('')
    :`<div class="card empty"><p>${L('No module is given to you yet. Your own things are in My Space.','अभी आपको कोई मॉड्यूल नहीं दिया गया। आपकी अपनी चीज़ें My Space में हैं।')}</p></div>`}
    <p class="nw-none" id="nwNone" hidden>${L('Nothing found.','कुछ नहीं मिला।')}</p>`}
 
@@ -98,20 +102,25 @@ nav .nav-recent .nav-rc{display:flex;align-items:center;gap:8px;width:100%}
 nav .nav-recent .nav-rc .l{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 nav .nav-recent .nav-rc small{font-size:10.5px;opacity:.65;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
 .nw-find{max-width:260px;font-size:15px}
-.nw-grp{font-size:12px;color:var(--muted);font-weight:700;margin:16px 0 8px;text-transform:uppercase;letter-spacing:.03em}
+.nw-grp{font-size:12px;color:var(--muted);font-weight:700;margin:18px 0 8px;text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+.nw-grp i{width:10px;height:10px;border-radius:3px;background:var(--c)}
 .nw-grp:first-of-type{margin-top:0}
-.nw-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
-.nw-card{padding:12px 14px;margin:0}
-#main .card.nw-card h3>span:first-child{font-size:15px;font-weight:700;color:var(--text);text-transform:none;letter-spacing:0}
-#main .card.nw-card h3{font-size:15px;font-weight:700;color:var(--text);margin:0 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px;text-transform:none;letter-spacing:0}
+.nw-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+#main .card.nw-card{padding:0;margin:0;border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.nw-hd{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.nw-hd b{font-size:15.5px;flex:1;color:var(--text)}
+.nw-ic{width:32px;height:32px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--c);color:#fff}
+.nw-ic svg{width:17px;height:17px}
 .nw-n{font-size:11.5px;font-weight:700;background:var(--gold-l);color:var(--warn,#8a5d00);border-radius:99px;padding:1px 8px;white-space:nowrap}
-.nw-card ul{list-style:none;margin:0;padding:0}
-.nw-card li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px;border-top:1px solid var(--line);cursor:pointer;border-radius:6px}
-.nw-card li:first-child{border-top:0}
-.nw-card li:hover{background:var(--teal-l)}
-.nw-card li small{color:var(--muted);font-size:11.5px}
-.nw-c{font-size:11.5px;font-weight:700;background:var(--gold-l);color:var(--warn,#8a5d00);border-radius:99px;padding:0 8px}
+.nw-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+.nw-t{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:5px;font:inherit;font-size:13px;font-weight:600;text-align:left;padding:10px;border-radius:10px;border:1px solid var(--line);background:color-mix(in srgb,var(--c) 6%,var(--card));color:var(--text);cursor:pointer;min-height:70px;transition:transform .15s,box-shadow .15s,border-color .15s}
+.nw-t:hover,.nw-t:focus-visible{border-color:var(--c);box-shadow:0 4px 12px color-mix(in srgb,var(--c) 25%,transparent);transform:translateY(-1px);outline:none}
+.nw-t i{width:24px;height:24px;border-radius:7px;background:color-mix(in srgb,var(--c) 22%,var(--card));color:var(--c);display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800}
+.nw-t small{color:var(--muted);font-size:11px;font-weight:500}
+.nw-t .nw-c{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700;background:#c0392b;color:#fff;border-radius:99px;padding:0 6px}
+.nw-t[hidden]{display:none}
 .nw-none{color:var(--muted);margin-top:12px}
+@media (prefers-reduced-motion:reduce){.nw-t{transition:none}}
 @media(max-width:600px){.nw-find{max-width:none;width:100%}}`;document.head.appendChild(st);
 }catch(e){console.error('my work',e)}
 try{const _ph=placeholder;placeholder=function(P){return P==='mywork'?page():_ph.apply(this,arguments)}}catch(e){}
@@ -128,7 +137,7 @@ document.addEventListener('click',ev=>{const h=ev.target.closest('[data-nwhome]'
   const b=ev.target.closest('[data-nwgo]');if(!b||!b.closest('#main'))return;const [ci,ii]=b.dataset.nwgo.split('|').map(Number), c=CARDS[ci], it=c&&c.items[ii];if(!it)return;
   state.page=it.p;resetViews();if(it.tk)state[it.tk]=it.tv;state.msSec=null;state.msFrom={p:it.p,tk:it.tk,tv:it.tv,sec:'@work',secName:c.title,label:it.label};try{closeSb()}catch(e){}render();scrollTo(0,0)});
 document.addEventListener('input',ev=>{if(ev.target.id!=='nwFind')return;const q=ev.target.value.trim().toLowerCase();let any=false;
-  document.querySelectorAll('#main [data-nwcard]').forEach(c=>{let n=0;c.querySelectorAll('li').forEach(li=>{const ok=!q||li.dataset.nwt.includes(q);li.hidden=!ok;if(ok)n++});c.hidden=!n;if(n)any=true});
+  document.querySelectorAll('#main [data-nwcard]').forEach(c=>{let n=0;c.querySelectorAll('[data-nwgo]').forEach(li=>{const ok=!q||li.dataset.nwt.includes(q);li.hidden=!ok;if(ok)n++});c.hidden=!n;if(n)any=true});
   document.querySelectorAll('#main [data-nwg]').forEach(g=>{const n=g.nextElementSibling;g.hidden=!!n&&![...n.children].some(c=>!c.hidden)});
   const no=document.getElementById('nwNone');if(no)no.hidden=any});
 })();
