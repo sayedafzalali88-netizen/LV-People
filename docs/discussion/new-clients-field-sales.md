@@ -29,3 +29,16 @@ My Follow-ups lists follow-ups by date with their status. Every visit has the GP
 4. Duplicate: while typing the company, mobile or GSTIN, a company already in someone's list is shown.
 
 Also: overdue follow-ups send one reminder a day to the field officer. The note at the top of New Clients and Running Sites now says "Live" (their data was already saved).
+
+## Manager view (added)
+- Who sees a field officer's clients: the field officer, his reporting manager and functional manager and their managers (all levels,
+  from the employee master), HR and admin, and anyone given New Clients in an access profile (as far as its scope). The role
+  "manager" no longer sees the whole branch by itself; the mapping decides. A manager gets the module by himself when someone in his team has a client or a site.
+- Team report (in place of the Branch manager tab): today, this week, this month, last month or dates. One row per field officer:
+  visits, new clients, follow-ups done, overdue now, date moved, far from client, interested, quotation, sites made, last visit.
+  A name opens that person's clients; a red overdue number opens those follow-ups.
+- "All my team" dropdown on Clients and Follow-ups lists only the people the viewer can see.
+- Client page: a summary (visits, first and last visit, days since a visit, date moved, far from client, overdue, quotations) and the manager names.
+- Suggestions: a morning notice to each reporting and functional manager with the team's day before (opens Team report);
+  a note on the client record (the field officer gets a notice; shown as "Manager note"); Excel of the Team report and of the client list.
+- Pipeline shows only the clients the viewer can see.

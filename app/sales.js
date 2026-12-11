@@ -18,9 +18,12 @@ const enm=id=>(empOf(id)||{}).name||'';
 const brName=id=>{try{return nm('branches',id)}catch(e){return '-'}};
 const meId=()=>{try{return +me()}catch(e){return 0}};
 const isHR=()=>{try{return canBase()}catch(e){return state.role==='admin'||state.role==='hr'}};
-const myBranch=()=>{const e=empOf(meId());return e?e.branch:null};
-const isBM=()=>state.role==='manager';
-const isMgr=()=>isHR()||isBM();
+/* who sees whose work: the field officer, his reporting and functional managers and theirs (all levels), HR and admin, and anyone given New Clients in an access profile (as far as its scope) */
+const myTeam=()=>{const k=meId()+'|'+DATA.emps.length;if(myTeam.k!==k){myTeam.k=k;try{myTeam.v=teamIds(meId())}catch(e){myTeam.v=new Set()}}return myTeam.v};
+const scopeIds=()=>{try{return apScopeIds('sales')}catch(e){return null}};
+const seeFo=fo=>{if(isHR()||+fo===meId()||myTeam().has(+fo))return true;const sc=scopeIds();return !!(sc&&sc.has(+fo))};
+const isMgr=()=>isHR()||SLEAD.some(l=>+l.fo!==meId()&&seeFo(l.fo))||(window.CLCLI||[]).some(c=>c.active!==false&&+c.fo&&+c.fo!==meId()&&seeFo(c.fo));
+const mgrsOf=fo=>{const e=empOf(fo)||{};return [...new Set([e.mgr,e.fm].filter(Boolean).map(Number))]};
 const canA=()=>{try{return can('sales','A')}catch(e){return true}};
 const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -33,7 +36,7 @@ const CUR=[['none','No security','सिक्योरिटी नहीं'],
 const LOSTWHY=[['Rate is high','रेट ज़्यादा'],['Contract with another agency','दूसरी एजेंसी से कॉन्ट्रैक्ट'],['No need now','अभी ज़रूरत नहीं'],['Other','दूसरा']];
 const MVWHY=[['Client not available','क्लाइंट मौजूद नहीं'],['Client asked for a later date','क्लाइंट ने बाद में बुलाया'],['Another visit took longer','दूसरी विज़िट में देर'],['Other','दूसरा']];
 const nmOf=(list,k)=>{const x=list.find(y=>y[0]===k);return x?L(x[1],x[2]):''};
-const seeLead=l=>isHR()||+l.fo===meId()||(isBM()&&String(l.br)===String(myBranch()));
+const seeLead=l=>seeFo(l.fo);
 const canEdit=seeLead;
 window.slCanWrite=(n,d)=>!!d&&canEdit(d);
 const leadOf=id=>SLEAD.find(l=>+l.id===+id);
@@ -123,7 +126,7 @@ function goStep2(f){const v=Object.fromEntries(new FormData(f)), er=m=>{f.queryS
   SL.draft=v;SL.mode='new2';render();scrollTo(0,0)}
 function saveNew(){const v=SL.draft;if(!v)return;if(!SL.photo)return toast(L('Take the photo first','पहले फ़ोटो लें'));
   const e=empOf(meId())||{}, st=v.st==='lost'?'lost':v.st==='int'?'int':'fu';
-  const l=readDetail(v,{id:++seq,br:e.branch||'',fo:meId(),stg:st,req:null,q:[],ag:'',sent:0,at:T0(),by:meId(),temp:v.temp||'',src:v.src||'',loc:SL.gps||null,moves:0});
+  const l=readDetail(v,{id:++seq,br:e.branch||'',fo:meId(),stg:st,req:null,q:[],ag:'',sent:0,at:T0(),by:meId(),temp:v.temp||'',src:v.src||'',loc:SL.gps||null,moves:0,st0:st});
   l.next=st==='lost'?'':v.nx;l.lostWhy=st==='lost'?(v.rm||'').trim():'';
   l.log=[{d:T0(),tm:hhmm(),t:(v.rm||'').trim(),by:meId(),kind:'visit',due:'',gps:SL.gps||null,photo:SL.photo,first:1}];
   if(st==='int')l.req={tot:(l.m+l.f)||1,m:l.m,f:l.f,day:0,night:0,sh:l.sh};
@@ -164,15 +167,16 @@ function moveModal(l){openModal(`<h3 style="margin-top:0">${L('Could not go?','�
    audit('CRM & Sales','Date moved',l.co,v.nx);close();toast(L('Date moved to ','तारीख़ बढ़ी: ')+fd(v.nx));render()})}
 /* ---------- My Clients ---------- */
 const listOf=()=>SLEAD.filter(l=>isMgr()?seeLead(l)&&(!SL.fo||+l.fo===+SL.fo):+l.fo===meId());
-const foPick=()=>{if(!isMgr())return '';const fos=[...new Set(SLEAD.filter(seeLead).map(l=>+l.fo))];return `<select class="inp" data-slfo style="max-width:200px"><option value="">${L('All field officers','सभी फ़ील्ड ऑफ़िसर')}</option>${fos.map(id=>`<option value="${id}" ${+SL.fo===id?'selected':''}>${esc(enm(id)||'?')}</option>`).join('')}</select>`};
-function mineHTML(){const all=listOf(), bucket=l=>l.sent?'run':l.stg==='lost'?'lost':l.stg==='fu'?'fu':l.stg==='int'?'int':'quo';
+const foPick=()=>{if(!isMgr())return '';const fos=[...new Set(SLEAD.filter(seeLead).map(l=>+l.fo))];return `<select class="inp" data-slfo style="max-width:200px"><option value="">${isHR()?L('All field officers','सभी फ़ील्ड ऑफ़िसर'):L('All my team','मेरी पूरी टीम')}</option>${fos.map(id=>`<option value="${id}" ${+SL.fo===id?'selected':''}>${esc(enm(id)||'?')}</option>`).join('')}</select>`};
+const bucketOf=l=>l.sent?'run':l.stg==='lost'?'lost':l.stg==='fu'?'fu':l.stg==='int'?'int':'quo';
+function mineHTML(){const all=listOf(), bucket=bucketOf;
   const cnt=k=>all.filter(l=>bucket(l)===k).length, xs=all.filter(l=>SL.cf==='all'||bucket(l)===SL.cf).sort((a,b)=>lastVisit(a)<lastVisit(b)?1:lastVisit(a)>lastVisit(b)?-1:b.id-a.id);
   const k=(lab,v)=>`<div class="card slk pc-k"><small>${lab}</small><b>${v}</b></div>`;
   const chips=[['all',L('All','सब'),all.length],['fu',stgName('fu'),cnt('fu')],['int',stgName('int'),cnt('int')],['quo',L('Quotation','कोटेशन'),cnt('quo')],['run',L('Running Site','चालू साइट'),cnt('run')],['lost',stgName('lost'),cnt('lost')]];
   const nxt=l=>!open_(l)||!l.next?'—':l.next<T0()?`<span class="pill p-bad">${fd(l.next)} · ${L('overdue','ओवरड्यू')}</span>`:l.next===T0()?`<span class="pill p-warn">${L('Today','आज')}</span>`:fd(l.next);
   const cur=l=>l.cur==='agency'?(l.agency||L('Agency','एजेंसी')):l.cur==='inhouse'?L('Own guards','अपने गार्ड'):L('None','नहीं');
   return `<div class="slks">${k(L('Visited','विज़िट किए'),all.length)}${k(stgName('int'),cnt('int'))}${k(L('Quotation','कोटेशन'),cnt('quo'))}${k(L('Running Site','चालू साइट'),cnt('run'))}${k(stgName('lost'),cnt('lost'))}</div>
-  <div class="tools"><input class="inp" data-slq placeholder="${L('Search company, area, mobile','कंपनी, एरिया, मोबाइल से खोजें')}" value="${esc(SL.q)}" style="flex:1;min-width:12em">${foPick()}</div>
+  <div class="tools"><input class="inp" data-slq placeholder="${L('Search company, area, mobile','कंपनी, एरिया, मोबाइल से खोजें')}" value="${esc(SL.q)}" style="flex:1;min-width:12em">${foPick()}<button class="btn btn-o btn-s" data-slxl="clients">⬇ Excel</button></div>
   <div class="slchips" style="margin-bottom:10px">${chips.map(([k,s,n])=>`<button class="slchip ${SL.cf===k?'on':''}" data-slcf="${k}">${esc(s)} · ${n}</button>`).join('')}</div>
   <div class="card tw" style="padding:0"><table class="tbl sltbl"><thead><tr><th>${L('Company','कंपनी')}</th><th>${L('Last visit','आख़िरी विज़िट')}</th><th>${L('Stage','स्टेज')}</th><th class="slh">${L('Security now','अभी सिक्योरिटी')}</th><th class="slh">${L('Guards','गार्ड')}</th>${isMgr()?`<th class="slh">${L('Field officer','फ़ील्ड ऑफ़िसर')}</th>`:''}<th>${L('Next follow-up','अगला फ़ॉलो-अप')}</th></tr></thead><tbody>
   ${xs.map(l=>{const sv=stView(l);return `<tr data-slopen="${l.id}" data-q="${esc([l.co,l.area,l.mob,l.rep,l.agency].join(' ').toLowerCase())}" style="cursor:pointer"><td><b>${esc(l.co)}</b>${l.temp==='hot'&&open_(l)?' <span class="pill p-bad" style="font-size:10.5px">Hot</span>':''}<small>${esc(l.area||nmOf(TYP,l.typ)||'')}</small></td><td class="slnw">${fd(lastVisit(l))}</td><td><span class="pill ${sv[1]}">${esc(sv[0])}</span></td><td class="slh">${esc(cur(l))}</td><td class="slh slnw">${(l.m||0)+(l.f||0)||'—'}</td>${isMgr()?`<td class="slh">${esc(enm(l.fo))}</td>`:''}<td class="slnw">${nxt(l)}</td></tr>`}).join('')||`<tr><td colspan="7" class="slempty">${all.length?L('Nothing in this list','इस लिस्ट में कुछ नहीं'):L('No client yet. Add the first one with "Add new client".','अभी कोई क्लाइंट नहीं। "नया क्लाइंट जोड़ें" से पहला जोड़ें।')}</td></tr>`}</tbody></table></div>
@@ -194,19 +198,36 @@ function fuHTML(){const all=listOf(), t=T0(), op=all.filter(l=>open_(l)&&l.next)
   return `<div class="tools">${foPick()}</div><div class="slchips" style="margin-bottom:6px">${chips.map(([k,s,n])=>`<button class="slchip ${SL.ff===k?'on':''}" data-slff="${k}">${esc(s)} · ${n}</button>`).join('')}</div>
   ${body||`<div class="card slempty">${L('Nothing here','यहाँ कुछ नहीं')}</div>`}
   <small class="slnote">${L('Overdue: the date has passed and there was neither a visit nor a new date. A reminder goes every morning.','ओवरड्यू: तारीख़ निकल गई और न विज़िट हुई, न नई तारीख़ डाली। हर सुबह याद दिलाया जाता है।')}</small>`}
-/* ---------- the branch manager: the day of each field officer ---------- */
-function bmHTML(){const brs=isHR()?[...new Set(SLEAD.map(l=>String(l.br)))]:[String(myBranch())], br=isHR()?SL.br:String(myBranch()), t0=T0();
-  const leads=SLEAD.filter(l=>!br||String(l.br)===br), fos=[...new Set(leads.map(l=>+l.fo))];
-  const rows=fos.map(id=>{const ls=leads.filter(l=>+l.fo===id), logs=ls.flatMap(l=>(l.log||[]).filter(x=>x.d===t0).map(x=>({...x,l})));
-    const visits=logs.filter(x=>x.kind==='visit').length, done=logs.filter(x=>x.kind==='visit'&&x.due&&x.due<=t0).length, moved=logs.filter(x=>x.kind==='move').length, missed=ls.filter(l=>open_(l)&&l.next&&l.next<t0).length, dueNow=ls.filter(l=>open_(l)&&l.next===t0).length, intr=logs.filter(x=>x.to==='int').length+ls.filter(l=>l.at===t0&&l.stg==='int').length, far=logs.filter(x=>x.far).length, mv3=ls.filter(l=>open_(l)&&(+l.moves||0)>2).length;
-    return {id,visits,due:done+moved+dueNow+missed,done,moved,missed,intr,far,mv3}});
-  const sum=k=>rows.reduce((a,r)=>a+r[k],0), k=(lab,v,col)=>`<div class="card" style="padding:10px 14px;margin:0"><small style="color:var(--muted)">${lab}</small><b style="display:block;font-size:24px;${col?'color:'+col:''}">${v}</b></div>`;
-  const cols=[['visits',L('Visits','विज़िट')],['due',L('Due','बकाया')],['done',L('Done','किए')],['moved',L('Moved','बढ़ाई')],['missed',L('Missed','छूटे')],['intr',L('Interested','इंटरेस्टेड')],['far',L('Far from client','क्लाइंट से दूर')],['mv3',L('Moved 3+ times','3+ बार बढ़ी')]];
-  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin-bottom:14px">${k(L('Visits today','आज विज़िट'),sum('visits'))}${k(L('Follow-ups due','बकाया फ़ॉलो-अप'),sum('due'))}${k(L('Done','किए'),sum('done'))}${k(L('Date moved','तारीख़ बढ़ाई'),sum('moved'),'#9a6a00')}${k(L('Missed','छूटे'),sum('missed'),sum('missed')?'var(--bad)':'')}${k(L('Far from client','क्लाइंट से दूर'),sum('far'),sum('far')?'var(--bad)':'')}${k(L('New interested','नए इंटरेस्टेड'),sum('intr'))}</div>
-  <div class="card tw">${isHR()?`<div class="tools"><select class="inp" id="slBr" style="max-width:200px"><option value="">${L('All branches','सभी ब्रांच')}</option>${brs.map(b=>`<option value="${esc(b)}" ${br===b?'selected':''}>${esc(brName(b))}</option>`).join('')}</select></div>`:''}
-  <table class="tbl"><thead><tr><th>${L('Field officer','फ़ील्ड ऑफ़िसर')}</th>${cols.map(([,h])=>`<th style="text-align:right">${h}</th>`).join('')}</tr></thead><tbody>
-  ${rows.map(r=>`<tr><td><b>${esc(enm(r.id)||'?')}</b></td>${cols.map(([x])=>`<td style="text-align:right">${['missed','far','mv3'].includes(x)&&r[x]?`<span class="pill p-bad">${r[x]}</span>`:r[x]}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:18px">${L('No field work yet','अभी कोई फ़ील्ड वर्क नहीं')}</td></tr>`}</tbody></table>
-  <small style="color:var(--muted);display:block;margin-top:8px">${L('Missed: the follow-up date has passed and there was no visit or new date. Far from client: the follow-up photo was taken more than 300 m from the place of the first visit.','छूटे: फ़ॉलो-अप की तारीख़ निकल गई और न विज़िट हुई, न नई तारीख़ डाली गई। क्लाइंट से दूर: फ़ॉलो-अप की फ़ोटो पहली विज़िट की जगह से 300 m से ज़्यादा दूर ली गई।')}</small></div>`}
+/* ---------- team report: the work of each field officer in a period ---------- */
+function perRange(){const t=T0(), d=new Date(t+'T00:00:00'), p=SL.per||'month';
+  if(p==='today')return [t,t];if(p==='week'){const k=(d.getDay()+6)%7;return [ad(t,-k),t]}
+  if(p==='prev'){const y=+t.slice(0,4), m=+t.slice(5,7), py=m===1?y-1:y, pm=m===1?12:m-1, last=new Date(py,pm,0).getDate();return [`${py}-${String(pm).padStart(2,'0')}-01`,`${py}-${String(pm).padStart(2,'0')}-${String(last).padStart(2,'0')}`]}
+  if(p==='custom'&&SL.pf&&SL.pt)return SL.pf<=SL.pt?[SL.pf,SL.pt]:[SL.pt,SL.pf];return [t.slice(0,8)+'01',t]}
+function teamRows(){const [a,b]=perRange(), inP=d=>!!d&&d>=a&&d<=b, t=T0();
+  const leads=SLEAD.filter(l=>seeLead(l)&&(!isHR()||!SL.br||String(l.br)===SL.br)), fos=[...new Set(leads.map(l=>+l.fo))];
+  return fos.map(id=>{const ls=leads.filter(l=>+l.fo===id), logs=ls.flatMap(l=>(l.log||[]).filter(x=>inP(x.d)));
+    const vis=logs.filter(x=>x.kind==='visit'), lastV=ls.flatMap(l=>visits(l).map(x=>x.d)).sort().pop()||'';
+    return {id,br:(empOf(id)||{}).branch,visits:vis.length,nw:ls.filter(l=>inP(l.at)).length,fu:vis.filter(x=>!x.first).length,od:ls.filter(l=>open_(l)&&l.next&&l.next<t).length,mv:logs.filter(x=>x.kind==='move').length,far:vis.filter(x=>x.far).length,
+      intr:logs.filter(x=>x.to==='int').length+ls.filter(l=>inP(l.at)&&l.st0==='int').length,quo:ls.filter(l=>(l.q||[]).some(q=>inP(q.d))).length,site:ls.filter(l=>l.sent&&inP(l.sentAt||l.won)).length,last:lastV}}).sort((x,y)=>y.visits-x.visits||y.od-x.od)}
+const TCOLS=()=>[['visits',L('Visits','विज़िट')],['nw',L('New clients','नए क्लाइंट')],['fu',L('Follow-ups done','फ़ॉलो-अप किए')],['od',L('Overdue now','अभी ओवरड्यू')],['mv',L('Date moved','तारीख़ बढ़ाई')],['far',L('Far from client','क्लाइंट से दूर')],['intr',L('Interested','इंटरेस्टेड')],['quo',L('Quotation','कोटेशन')],['site',L('Sites made','साइट बनी')]];
+function teamHTML(){const rows=teamRows(), [a,b]=perRange(), sum=k=>rows.reduce((x,r)=>x+r[k],0), cols=TCOLS();
+  const brs=isHR()?[...new Set(SLEAD.map(l=>String(l.br)))]:[];
+  const per=[['today',L('Today','आज')],['week',L('This week','इस हफ़्ते')],['month',L('This month','इस महीने')],['prev',L('Last month','पिछला महीना')],['custom',L('Dates','तारीख़')]];
+  return `<div class="tools"><div class="slchips">${per.map(([k,s])=>`<button class="slchip ${(SL.per||'month')===k?'on':''}" data-slper="${k}">${s}</button>`).join('')}</div>
+   ${(SL.per==='custom')?`<input class="inp" type="date" data-slpf value="${esc(SL.pf||a)}" style="width:auto"><span>–</span><input class="inp" type="date" data-slpt value="${esc(SL.pt||b)}" style="width:auto">`:`<small style="color:var(--muted)">${fd(a)} – ${fd(b)}</small>`}
+   ${isHR()?`<select class="inp" id="slBr" style="max-width:200px"><option value="">${L('All branches','सभी ब्रांच')}</option>${brs.map(x=>`<option value="${esc(x)}" ${SL.br===x?'selected':''}>${esc(brName(x))}</option>`).join('')}</select>`:''}
+   <button class="btn btn-o btn-s" data-slxl="team" style="margin-left:auto">⬇ Excel</button></div>
+  <div class="slks">${cols.map(([k,s])=>`<div class="card slk pc-k"><small>${s}</small><b style="${['od','far'].includes(k)&&sum(k)?'color:var(--bad)':''}">${sum(k)}</b></div>`).join('')}</div>
+  <div class="card tw" style="padding:0"><table class="tbl sltbl"><thead><tr><th>${L('Field officer','फ़ील्ड ऑफ़िसर')}</th>${cols.map(([,h])=>`<th style="text-align:right">${h}</th>`).join('')}<th>${L('Last visit','आख़िरी विज़िट')}</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b data-slgofo="${r.id}" style="cursor:pointer;color:var(--teal)">${esc(enm(r.id)||'?')}</b><small>${esc(brName(r.br))}</small></td>${cols.map(([x])=>`<td style="text-align:right">${x==='od'&&r[x]?`<button class="pill p-bad" style="border:0;cursor:pointer" data-slgood="${r.id}">${r[x]}</button>`:x==='far'&&r[x]?`<span class="pill p-bad">${r[x]}</span>`:r[x]}</td>`).join('')}<td class="slnw">${fd(r.last)}</td></tr>`).join('')||`<tr><td colspan="11" class="slempty">${L('No field work yet','अभी कोई फ़ील्ड वर्क नहीं')}</td></tr>`}</tbody></table></div>
+  <small class="slnote">${L('Click a name to see the clients of that person, or a red overdue number to see those follow-ups. Overdue is as of today; the other numbers are for the dates above. Far from client: the follow-up photo was taken more than 300 m from the place of the first visit.','नाम पर क्लिक करें तो उसके क्लाइंट दिखेंगे, लाल ओवरड्यू नंबर पर उसके वो फ़ॉलो-अप। ओवरड्यू आज तक का है; बाकी नंबर ऊपर की तारीख़ों के हैं। क्लाइंट से दूर: फ़ॉलो-अप की फ़ोटो पहली विज़िट की जगह से 300 m से ज़्यादा दूर ली गई।')}</small>`}
+/* ---------- Excel ---------- */
+function toXl(kind){if(typeof xlsxLib!=='function')return toast(L('Excel is not available','Excel उपलब्ध नहीं'));
+  xlsxLib().then(()=>{let aoa, name;
+    if(kind==='team'){const [a,b]=perRange(), cols=TCOLS();aoa=[[L('Field officer','फ़ील्ड ऑफ़िसर'),L('Branch','ब्रांच'),...cols.map(c=>c[1]),L('Last visit','आख़िरी विज़िट')],...teamRows().map(r=>[enm(r.id),brName(r.br),...cols.map(c=>r[c[0]]),r.last])];name=`Team-report-${a}-to-${b}.xlsx`}
+    else{const xs=listOf().filter(l=>SL.cf==='all'||bucketOf(l)===SL.cf);aoa=[[L('Company','कंपनी'),L('Area','एरिया'),L('Type','प्रकार'),L('Field officer','फ़ील्ड ऑफ़िसर'),L('Stage','स्टेज'),L('First visit','पहली विज़िट'),L('Last visit','आख़िरी विज़िट'),L('Visits','विज़िट'),L('Date moved','तारीख़ बढ़ी'),L('Next follow-up','अगला फ़ॉलो-अप'),L('Days overdue','दिन ओवरड्यू'),L('Met','मिले'),L('Mobile','मोबाइल'),'GSTIN',L('Security now','अभी सिक्योरिटी'),L('Guards needed','गार्ड चाहिए'),L('Latest rate','आख़िरी रेट')],
+      ...xs.map(l=>[l.co,l.area||'',nmOf(TYP,l.typ),enm(l.fo),stView(l)[0],l.at||'',lastVisit(l),visits(l).length,(l.log||[]).filter(x=>x.kind==='move').length,open_(l)?l.next||'':'',open_(l)&&l.next&&l.next<T0()?days(l.next,T0()):'',[l.rep,l.desig].filter(Boolean).join(', '),l.mob||'',l.gst||'',l.cur==='agency'?(l.agency||'Agency'):l.cur==='inhouse'?'Own guards':'None',(+l.m||0)+(+l.f||0),(lastQ(l)||{}).rate||''])];name=`Clients-${T0()}.xlsx`}
+    const ws=XLSX.utils.aoa_to_sheet(aoa);ws['!cols']=aoa[0].map((h,i)=>({wch:i===0?28:14}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,kind==='team'?'Team report':'Clients');XLSX.writeFile(wb,name);audit('CRM & Sales','Excel',kind,'')}).catch(()=>toast(L('The Excel library could not load','Excel लाइब्रेरी लोड नहीं हुई')))}
 /* ---------- pipeline ---------- */
 function pipeHTML(){const ls=SLEAD.filter(seeLead), lost=ls.filter(l=>l.stg==='lost');
   return `<div style="display:grid;grid-template-columns:repeat(5,minmax(160px,1fr));gap:10px;overflow-x:auto;padding-bottom:6px">${STG.map(([k])=>{const xs=ls.filter(l=>l.stg===k);return `<div class="card" style="margin:0;min-height:160px;padding:10px"><div style="display:flex;justify-content:space-between"><b style="font-size:13px">${esc(stgName(k))}</b><span class="pill">${xs.length}</span></div>${xs.map(l=>`<div data-slopen="${l.id}" style="border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-top:6px;font-size:12px;cursor:pointer;background:var(--bg)"><b style="display:block;font-size:13px">${esc(l.co)}</b>${esc(brName(l.br))} · ${esc(enm(l.fo))}${l.req?`<br>${l.req.tot} ${L('guards','गार्ड')}`:''}</div>`).join('')}</div>`}).join('')}</div>
@@ -215,6 +236,10 @@ function pipeHTML(){const ls=SLEAD.filter(seeLead), lost=ls.filter(l=>l.stg==='l
 const cRemOf=ce=>{const m=/^(\d{4})-(\d{2})/.exec(ce||'');if(!m)return '';const y=+m[1], mo=+m[2];return mo===1?`${y-1}-12-01`:`${y}-${String(mo-1).padStart(2,'0')}-01`};
 function pathHTML(l){const steps=[[L('Visit','विज़िट'),1],[L('Follow-up','फ़ॉलो-अप'),l.stg!=='fu'||visits(l).length>1],[stgName('int'),['int','quo','neg','won'].includes(l.stg)],[L('Quotation','कोटेशन'),!!l.ag],[L('Final','फ़ाइनल'),l.ag==='signed'],[L('Deployment date','डिप्लॉयमेंट तारीख़'),!!l.dep],[L('Running Site','चालू साइट'),!!l.sent]];
   const now=steps.findIndex(s=>!s[1]);return `<div class="slpath${l.stg==='lost'?' lost':''}">${steps.map(([s,d],i)=>`<span class="${d?'done':i===now?'now':''}">${esc(s)}${d?' ✓':''}</span>`).join('')}</div>`}
+/* the life of a client at a glance, for a manager who asks the field officer about it */
+function bioHTML(l){const v=visits(l), mv=(l.log||[]).filter(x=>x.kind==='move').length, far=v.filter(x=>x.far).length, lastV=v.length?v[v.length-1].d:'', since=lastV?days(lastV,T0()):null, od=open_(l)&&l.next&&l.next<T0()?days(l.next,T0()):0;
+  const k=(a,b,bad)=>`<div class="${bad?'bad':''}">${a}<b>${b}</b></div>`;
+  return `<div class="slbio">${k(L('Visits','कुल विज़िट'),v.length)}${k(L('First visit','पहली विज़िट'),fd(l.at))}${k(L('Last visit','आख़िरी विज़िट'),fd(lastV))}${k(L('Days since a visit','दिन से विज़िट नहीं'),since==null?'—':since,open_(l)&&since>15)}${k(L('Date moved','तारीख़ बढ़ी'),mv+'×',mv>2)}${k(L('Far from client','क्लाइंट से दूर'),far,far>0)}${k(L('Overdue','ओवरड्यू'),od?od+' '+L('days','दिन'):'—',od>0)}${l.q&&l.q.length?k(L('Quotations','कोटेशन'),l.q.length+' · '+rs(lastQ(l).rate)):''}</div>`}
 function leadHTML(){const l=leadOf(SL.lid);if(!l||!seeLead(l)){SL.lid=null;SL.mode=null;return tabsHTML()}
   if(SL.mode==='fuv'&&canEdit(l)&&open_(l))return fuvHTML(l);
   const E=canEdit(l), r=l.req||{tot:(l.m+l.f)||1,m:l.m,f:l.f,day:0,night:0,sh:l.sh}, q=lastQ(l), rate=SL.rate!=null?SL.rate:(q?q.rate:0), gst=SL.gst!=null?SL.gst:(q?q.gst!==false:true), base=r.tot*rate, sv=stView(l);
@@ -222,8 +247,8 @@ function leadHTML(){const l=leadOf(SL.lid);if(!l||!seeLead(l)){SL.lid=null;SL.mo
   const cur=l.cur==='agency'?(l.agency||L('Agency','एजेंसी'))+(l.curRate?' · '+rs(l.curRate):'')+(l.curN?' · '+l.curN+' '+L('guards','गार्ड'):''):l.cur==='inhouse'?L('Own guards','अपने गार्ड'):L('None','नहीं');
   const need=[(+l.m||0)&&l.m+' M',(+l.f||0)&&l.f+' F',(+l.sup||0)&&l.sup+' '+L('supervisor','सुपरवाइज़र'),(+l.gun||0)&&l.gun+' '+L('gunman','गनमैन')].filter(Boolean).join(' · ')||'—';
   return `<button class="btn btn-o btn-s" data-slback style="margin-bottom:10px">← ${isMgr()?L('Clients','क्लाइंट'):L('My Clients','मेरे क्लाइंट')}</button>
-  <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:22px">${esc(l.co)}</h1><small style="color:var(--muted)">${esc([nmOf(TYP,l.typ),l.area,brName(l.br)].filter(Boolean).join(' · '))} · ${L('Field officer','फ़ील्ड ऑफ़िसर')}: ${esc(enm(l.fo))} · ${L('first visit','पहली विज़िट')} ${fd(l.at)}</small></div><div>${l.temp&&open_(l)?`<span class="pill ${l.temp==='hot'?'p-bad':l.temp==='warm'?'p-warn':'sl-m'}">${esc(nmOf(TEMP,l.temp))}</span> `:''}<span class="pill ${sv[1]}">${esc(sv[0])}</span></div></div>
-   ${pathHTML(l)}
+  <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:22px">${esc(l.co)}</h1><small style="color:var(--muted)">${esc([nmOf(TYP,l.typ),l.area,brName(l.br)].filter(Boolean).join(' · '))} · ${L('Field officer','फ़ील्ड ऑफ़िसर')}: ${esc(enm(l.fo))}${mgrsOf(l.fo).length?' · '+L('Manager','मैनेजर')+': '+esc(mgrsOf(l.fo).map(enm).filter(Boolean).join(', ')):''}</small></div><div>${l.temp&&open_(l)?`<span class="pill ${l.temp==='hot'?'p-bad':l.temp==='warm'?'p-warn':'sl-m'}">${esc(nmOf(TEMP,l.temp))}</span> `:''}<span class="pill ${sv[1]}">${esc(sv[0])}</span></div></div>
+   ${pathHTML(l)}${bioHTML(l)}
    ${E&&open_(l)?`<div class="tools" style="margin:0"><button class="btn btn-p" data-slfuv="${l.id}">${L('Start follow-up visit','फ़ॉलो-अप विज़िट शुरू करें')}</button>${l.next?`<button class="btn btn-o" data-slmv="${l.id}">${L('Move date','तारीख़ बढ़ाएँ')} (${fd(l.next)})</button>`:''}</div>`:''}</div>
   <div class="slg"><div style="min-width:0">
    <div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><h3 style="margin:0">${L('Details for the quotation','कोटेशन के लिए डिटेल')}</h3>${E?`<button class="btn btn-o btn-s" data-sledit>${L('Change details','डिटेल बदलें')}</button>`:''}</div><small style="color:var(--muted)">${L('Filled from the visit. What is missing is in red.','विज़िट से भरी हुई। जो कम है वो लाल में।')}</small>
@@ -240,7 +265,9 @@ function leadHTML(){const l=leadOf(SL.lid);if(!l||!seeLead(l)){SL.lid=null;SL.mo
     :`<p class="pill p-ok" style="display:block;white-space:normal">${L('Agreement signed. The client is won.','एग्रीमेंट साइन। क्लाइंट जीत लिया।')}</p><div class="tools"><button class="btn btn-o" data-slagr>${L('Open the agreement','एग्रीमेंट खोलें')}</button>${l.sent?`<span>${L('Deployment','डिप्लॉयमेंट')}: <b>${fd(l.dep)}</b></span><button class="btn btn-o" data-slgocl="${l.sent}">${L('Open in Running Sites →','चालू साइट में खोलें →')}</button>`:E&&typeof clAddClient==='function'?`<label style="margin:0">${L('Deployment date','डिप्लॉयमेंट तारीख़')} *<input class="inp" type="date" id="slDep" value="${esc(l.dep||'')}" style="width:auto"></label><button class="btn btn-p" data-slsend>${L('Send to Running Sites →','चालू साइट में भेजें →')}</button>`:''}</div>${l.sent?'':`<small style="color:var(--muted)">${L('The client goes to the Running Sites of the same field officer: the requirement becomes the strength, the final rate the billing rate and the deployment date the start. There the field officer maps the guards.','क्लाइंट इसी फ़ील्ड ऑफ़िसर की चालू साइट में जाएगा: ज़रूरत स्वीकृत संख्या, फ़ाइनल रेट बिलिंग रेट और डिप्लॉयमेंट तारीख़ शुरुआत बनेगी। वहाँ फ़ील्ड ऑफ़िसर गार्ड मैप करेगा।')}</small>`}`}</div>`:''}
    ${E&&open_(l)?`<div class="card"><button class="btn btn-o btn-d btn-s" data-sllost>${L('Mark not interested','इंटरेस्टेड नहीं मार्क करें')}</button></div>`:''}
    ${E&&l.stg==='lost'?`<div class="card"><small style="color:var(--muted)">${esc(l.lostWhy||'')}</small><br><button class="btn btn-p btn-s" data-slreopen>${L('Open again','दोबारा खोलें')}</button></div>`:''}
-  </div><div class="card" style="min-width:0"><h3 style="margin:0 0 10px">${L('Visit record','विज़िट का रिकॉर्ड')}</h3>${(l.log||[]).slice().reverse().map(x=>`<div class="sltl ${x.kind==='move'?'mv':x.kind==='visit'?'':'nt'}"><b>${fd(x.d)}${x.tm?' '+x.tm:''}</b> <small>· ${x.kind==='visit'?(x.first?L('First visit','पहली विज़िट'):L('Follow-up','फ़ॉलो-अप')):x.kind==='move'?L('Date moved to ','तारीख़ बढ़ी: ')+fd(x.to):L('Note','नोट')} · ${esc(enm(x.by))}${x.kind==='visit'?(x.dist!=null?` · <span style="${x.far?'color:var(--bad);font-weight:600':''}">${mDist(x.dist)} ${x.far?'⚠':'✓'}</span>`:x.gps?' · '+L('location saved','लोकेशन सेव'):''):''}${x.gps?' · '+mapA(x.gps):''}</small><br>${esc(x.t||'')}${x.photo?`<br><img src="${esc(x.photo)}" alt="" class="slth" data-slimg>`:''}</div>`).join('')}</div></div>`}
+  </div><div class="card" style="min-width:0"><h3 style="margin:0 0 10px">${L('Visit record','विज़िट का रिकॉर्ड')} <small style="color:var(--muted);font-weight:400;font-size:12px">${L('newest first','नया ऊपर')}</small></h3>
+   ${E?`<div class="slnotebox"><textarea class="inp" id="slNote" rows="2" maxlength="500" placeholder="${esc(+l.fo===meId()?L('Write a note','नोट लिखें'):L('Note for','नोट')+' '+enm(l.fo)+L(' (they get a notice)',' (उन्हें नोटिस जाएगा)'))}"></textarea><button class="btn btn-o btn-s" data-slnote>${L('Add note','नोट जोड़ें')}</button></div>`:''}
+   ${(l.log||[]).slice().reverse().map(x=>`<div class="sltl ${x.kind==='move'?'mv':x.kind==='visit'?'':x.mgr?'mg':'nt'}"><b>${fd(x.d)}${x.tm?' '+x.tm:''}</b> <small>· ${x.kind==='visit'?(x.first?L('First visit','पहली विज़िट'):L('Follow-up','फ़ॉलो-अप')):x.kind==='move'?L('Date moved to ','तारीख़ बढ़ी: ')+fd(x.to):x.mgr?L('Manager note','मैनेजर का नोट'):L('Note','नोट')} · ${esc(x.by?enm(x.by):L('System','सिस्टम'))}${x.kind==='visit'?(x.dist!=null?` · <span style="${x.far?'color:var(--bad);font-weight:600':''}">${mDist(x.dist)} ${x.far?'⚠':'✓'}</span>`:x.gps?' · '+L('location saved','लोकेशन सेव'):''):''}${x.gps?' · '+mapA(x.gps):''}</small><br>${esc(x.t||'')}${x.photo?`<br><img src="${esc(x.photo)}" alt="" class="slth" data-slimg>`:''}</div>`).join('')}</div></div>`}
 function editModal(l){openModal(`<h3 style="margin-top:0">${L('Change details','डिटेल बदलें')} · ${esc(l.co)}</h3><div id="slDup"></div>${detailHTML(l)}<div id="slE" class="slerr"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t_('cancel')}</button><button class="btn btn-p">${t_('save')}</button></div>`,
   (f,close)=>{const v=Object.fromEntries(new FormData(f)), e=needErr(v);if(e){const x=f.querySelector('#slE');if(x)x.textContent=e;return}readDetail(v,l);audit('CRM & Sales','Details',l.co,'');close();toast(t_('saved'));render()});
   setTimeout(()=>{const m=document.querySelector('.modal');if(m){m.classList.add('slmodal');m.dataset.sllead=l.id}},0)}
@@ -257,13 +284,20 @@ function sweep(){const t=T0(), key=t+'|'+SLEAD.length+'|'+meId();if(sweep.k===ke
     (l.log=l.log||[]).push({d:t,tm:hhmm(),t:`${L('The present agency contract ends in','अभी की एजेंसी का कॉन्ट्रैक्ट ख़त्म')} ${fm(l.cEnd)}. ${L('Follow-up made by itself.','फ़ॉलो-अप अपने आप बना।')}`,by:0,kind:'note'});
     notify([+l.fo],`${L('Agency contract ends','एजेंसी कॉन्ट्रैक्ट ख़त्म')} ${fm(l.cEnd)}: ${l.co}. ${L('Visit them now.','अभी विज़िट करें।')}`,{page:'sales'},'SLCE|'+l.id+'|'+l.cEnd);n++});
   const by={};SLEAD.forEach(l=>{if(open_(l)&&l.next&&l.next<t&&(+l.fo===meId()||isHR()))(by[l.fo]=by[l.fo]||[]).push(l.co)});
-  Object.keys(by).forEach(fo=>{const xs=by[fo];notify([+fo],`${L('Follow-ups overdue','ओवरड्यू फ़ॉलो-अप')} (${xs.length}): ${xs.slice(0,4).join(', ')}${xs.length>4?' …':''}`,{page:'sales'},'SLOD|'+t);n++});return n}
+  Object.keys(by).forEach(fo=>{const xs=by[fo];notify([+fo],`${L('Follow-ups overdue','ओवरड्यू फ़ॉलो-अप')} (${xs.length}): ${xs.slice(0,4).join(', ')}${xs.length>4?' …':''}`,{page:'sales'},'SLOD|'+t);n++});
+  /* every morning each reporting and functional manager gets the day before of the team */
+  const y=ad(t,-1), mgrs=new Set();SLEAD.forEach(l=>mgrsOf(l.fo).forEach(m=>mgrs.add(m)));
+  mgrs.forEach(m=>{let team;try{team=teamIds(m)}catch(e){return}const ls=SLEAD.filter(l=>team.has(+l.fo));if(!ls.length)return;const lg=ls.flatMap(l=>(l.log||[]).filter(x=>x.d===y));
+    const v=lg.filter(x=>x.kind==='visit').length, mv=lg.filter(x=>x.kind==='move'), far=lg.filter(x=>x.far).length, od=ls.filter(l=>open_(l)&&l.next&&l.next<t).length;if(!v&&!mv.length&&!od)return;
+    const mvBy={};mv.forEach(x=>{mvBy[x.by]=(mvBy[x.by]||0)+1});const top=Object.keys(mvBy).sort((a,b)=>mvBy[b]-mvBy[a])[0];
+    notify([m],`${L('Team yesterday','टीम कल')}: ${v} ${L('visits','विज़िट')}, ${od} ${L('overdue','ओवरड्यू')}${mv.length?`, ${mv.length} ${L('dates moved','तारीख़ बढ़ीं')}${top?` (${enm(top)} ${mvBy[top]})`:''}`:''}${far?`, ${far} ${L('far from client','क्लाइंट से दूर')}`:''}`,{page:'sales',tab:'team'},'SLDAY|'+t);n++});return n}
 /* ---------- tabs and page ---------- */
 function tabsHTML(){const od=listOf().filter(l=>open_(l)&&l.next&&l.next<T0()).length;
-  const tabs=[['mine',isMgr()?L('Clients','क्लाइंट'):L('My Clients','मेरे क्लाइंट')],['fu',(isMgr()?L('Follow-ups','फ़ॉलो-अप'):L('My Follow-ups','मेरे फ़ॉलो-अप'))+(od?` <i class="slbad">${od}</i>`:'')],...(isMgr()?[['bm',L('Branch manager','ब्रांच मैनेजर')],['pipe',L('Pipeline','पाइपलाइन')]]:[])];if(!tabs.some(x=>x[0]===SL.tab))SL.tab='mine';
+  const tabs=[['mine',isMgr()?L('Clients','क्लाइंट'):L('My Clients','मेरे क्लाइंट')],['fu',(isMgr()?L('Follow-ups','फ़ॉलो-अप'):L('My Follow-ups','मेरे फ़ॉलो-अप'))+(od?` <i class="slbad">${od}</i>`:'')],...(isMgr()?[['team',L('Team report','टीम रिपोर्ट')],['pipe',L('Pipeline','पाइपलाइन')]]:[])];if(!tabs.some(x=>x[0]===SL.tab))SL.tab='mine';
   return `<div class="page-h"><div><h1>${L('New Clients','नए क्लाइंट')}</h1><p>${L('Visits, follow-ups, quotation and agreement. A final client goes to Running Sites.','विज़िट, फ़ॉलो-अप, कोटेशन और एग्रीमेंट। फ़ाइनल क्लाइंट चालू साइट में जाता है।')}</p></div>${canA()?`<button class="btn btn-p" data-slnew>+ ${L('Add new client','नया क्लाइंट जोड़ें')}</button>`:''}</div>
-  <div class="sltabs"><div class="tabs" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button data-sltab="${k}" class="${SL.tab===k?'on':''}">${l}</button>`).join('')}</div></div>${SL.tab==='bm'?bmHTML():SL.tab==='pipe'?pipeHTML():SL.tab==='fu'?fuHTML():mineHTML()}`}
+  <div class="sltabs"><div class="tabs" style="margin-bottom:14px">${tabs.map(([k,l])=>`<button data-sltab="${k}" class="${SL.tab===k?'on':''}">${l}</button>`).join('')}</div></div>${SL.tab==='team'?teamHTML():SL.tab==='pipe'?pipeHTML():SL.tab==='fu'?fuHTML():mineHTML()}`}
 function page(){try{sweep()}catch(e){console.warn('sales sweep',e)}
+  if(state.sltab){SL.tab=state.sltab;SL.lid=null;SL.mode=null;delete state.sltab}
   if(SL.mode==='new1'||SL.mode==='new2'){if(!canA()){SL.mode=null}else{if(SL.mode==='new1'&&!SL.gps&&!SL.gpsErr)setTimeout(takeGps,50);return SL.mode==='new2'?photoHTML():newHTML()}}
   if(SL.lid){if(SL.mode==='fuv'&&!SL.gps&&!SL.gpsErr)setTimeout(takeGps,50);return leadHTML()}return tabsHTML()}
 try{
@@ -271,11 +305,11 @@ try{
   PAGEMOD.sales='sales';if(LIC&&LIC.mods&&!('sales' in LIC.mods))LIC.mods.sales=true;
   PAGES.push('sales');RIGHTS.admin.sales=['V','A','E','X'];RIGHTS.hr.sales=['V','A','E','X'];RIGHTS.manager.sales=['V','A','E'];RIGHTS.employee.sales=[];Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].sales)RIGHTS[r].sales=[]});
   /* an employee named as the field officer of a lead, or of a running site, gets New Clients by himself (no access profile needed) */
-  try{AP_GIVEN.sales=a=>['V','A','E'].includes(a)&&(SLEAD.some(l=>+l.fo===meId())||(window.CLCLI||[]).some(c=>c.active!==false&&+c.fo===meId()))}catch(e){}
+  try{AP_GIVEN.sales=a=>['V','A','E'].includes(a)&&(SLEAD.some(l=>+l.fo===meId()||myTeam().has(+l.fo))||(window.CLCLI||[]).some(c=>c.active!==false&&(+c.fo===meId()||myTeam().has(+c.fo))))}catch(e){}
   NAV.push({id:'sales',ic:'M3 3v18h18M7 15l4-4 3 3 5-6',roles:[],day:'—',built:true});
   {const g=NAVMODS.find(x=>x.h&&x.h[0]==='Clients & Sites');if(g)g.ids.unshift('sales');else NAVMODS.push({h:['Clients & Sites','क्लाइंट और साइट'],ids:['sales']})}
   Object.assign(T.en,{sales:'New Clients'});Object.assign(T.hi,{sales:'नए क्लाइंट'});
-  PAGEFN.sales=()=>page();
+  PAGEFN.sales=()=>page();try{TABKEY.sales='sltab'}catch(e){}
   try{if(!DATASTORES.includes('SLEAD'))DATASTORES.push('SLEAD');if(!EMPSTORES.includes('SLEAD'))EMPSTORES.push('SLEAD')}catch(e){}
   try{if(!MODLIST.includes('sales'))MODLIST.push('sales')}catch(e){}
   try{SCHEDJOBS.push(['Follow-ups overdue and agency contracts ending','ओवरड्यू फ़ॉलो-अप और ख़त्म होते एजेंसी कॉन्ट्रैक्ट',()=>{sweep.k=null;return sweep()||0}])}catch(e){}
@@ -298,6 +332,8 @@ try{
 .slkv{display:grid;grid-template-columns:repeat(auto-fit,minmax(12em,1fr));gap:6px;margin-top:8px}.slkv div{background:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted)}.slkv b{display:block;color:var(--text,inherit);font-size:13.5px;overflow-wrap:anywhere}.slkv .miss{background:var(--bad-l)}.slkv .miss b{color:var(--bad)}
 .sltl{border-left:2px solid var(--teal);padding:0 0 12px 12px;font-size:13px;overflow-wrap:anywhere}.sltl.mv{border-left-color:var(--warn)}.sltl.nt{border-left-color:var(--line)}.sltl small{color:var(--muted)}.slth{max-width:160px;max-height:130px;border-radius:7px;margin-top:5px;cursor:zoom-in}
 .slmodal{max-width:860px!important}
+.slbio{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:6px;margin:0 0 12px}.slbio div{background:var(--bg);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--muted)}.slbio b{display:block;font-size:16px;color:var(--text,inherit)}.slbio .bad{background:var(--bad-l)}.slbio .bad b{color:var(--bad)}
+.slnotebox{display:flex;gap:8px;align-items:flex-end;margin-bottom:12px}.slnotebox textarea{flex:1}.sltl.mg{border-left-color:#185fa5;background:#e6f1fb55;border-radius:0 8px 8px 0;padding-top:4px}
 @media(max-width:700px){.slks{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.slk{padding:7px 10px!important}.slk b{font-size:18px}.slh{display:none}.slfu{grid-template-columns:46px minmax(0,1fr)}.sla{grid-column:1/-1;justify-content:flex-start}}`;document.head.appendChild(st);
 }catch(e){console.error('sales module',e)}
 try{const _ph=placeholder;placeholder=function(P){return P==='sales'?page():_ph.apply(this,arguments)}}catch(e){}
@@ -310,6 +346,7 @@ const modalLead=el=>{const m=el.closest&&el.closest('.slmodal');return m?leadOf(
 document.addEventListener('change',async ev=>{if(state.page!=='sales')return;const t=ev.target;keep();
   if(t.id==='slBr'){SL.br=t.value;render();return}
   if(t.matches('[data-slfo]')){SL.fo=t.value;render();return}
+  if(t.matches('[data-slpf],[data-slpt]')){SL[t.matches('[data-slpf]')?'pf':'pt']=t.value;render();return}
   if(t.matches('[data-slph]')&&t.files[0]){const l=SL.mode==='fuv'?leadOf(SL.lid):null;try{SL.photo=await stampPhoto(t.files[0],l?l.co:(SL.draft||{}).co);const p=document.getElementById('slPrev');if(p)p.outerHTML=`<img id="slPrev" src="${SL.photo}" alt="">`;document.querySelectorAll('[data-slsave],[data-slfusave]').forEach(b=>b.disabled=false);toast(L('Photo added','फ़ोटो जुड़ी'))}catch(e){toast(e.message)}t.value='';return}
   if(t.name==='slOut'){const lost=t.value==='lost', a=document.getElementById('slNxW'), b=document.getElementById('slWhyW');if(a)a.hidden=lost;if(b)b.hidden=!lost;return}
   if(t.id==='slRate'||t.id==='slGst'){SL.rate=+(document.getElementById('slRate')||{}).value||0;SL.gst=(document.getElementById('slGst')||{}).value!=='0';render()}});
@@ -319,7 +356,7 @@ document.addEventListener('input',ev=>{if(state.page!=='sales')return;const t=ev
 document.addEventListener('submit',ev=>{if(state.page!=='sales')return;const f=ev.target;
   if(f.id==='slNew'){ev.preventDefault();goStep2(f)}
   if(f.id==='slReq'){ev.preventDefault();const l=leadOf(SL.lid);if(!l||!canEdit(l))return;const v=Object.fromEntries(new FormData(f));l.req={tot:Math.max(0,+v.tot||0),m:+v.m||0,f:+v.f||0,day:+v.day||0,night:+v.night||0,sh:+v.sh||8};audit('CRM & Sales','Requirement',l.co,l.req.tot+' guards');toast(t_('saved'));render()}});
-document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev.target.closest('[data-sltab],[data-slopen],[data-slback],[data-slint],[data-slqnew],[data-slqok],[data-slagr],[data-slsign],[data-slsend],[data-slgocl],[data-sllost],[data-slreopen],[data-slnew],[data-slcancel],[data-slstep1],[data-slsave],[data-slgps],[data-slnx],[data-slcf],[data-slff],[data-slfuv],[data-slmv],[data-slfusave],[data-sledit],[data-slimg]');if(!b)return;const d=b.dataset;
+document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev.target.closest('[data-sltab],[data-slopen],[data-slback],[data-slint],[data-slqnew],[data-slqok],[data-slagr],[data-slsign],[data-slsend],[data-slgocl],[data-sllost],[data-slreopen],[data-slnew],[data-slcancel],[data-slstep1],[data-slsave],[data-slgps],[data-slnx],[data-slcf],[data-slff],[data-slfuv],[data-slmv],[data-slfusave],[data-sledit],[data-slimg],[data-slper],[data-slgofo],[data-slgood],[data-slxl],[data-slnote]');if(!b)return;const d=b.dataset;
   if(d.slnx){const f=b.closest('form,.card,.modal')||document, i=f.querySelector('[name=nx],#slNx');if(i)i.value=ad(T0(),+d.slnx);[...b.parentNode.children].forEach(x=>x.classList.toggle('on',x===b));keep();return}
   if('slgps' in d){takeGps();return}
   if('slimg' in d){try{const w=window.open('','_blank');if(w)w.document.write(`<img src="${b.src}" style="max-width:100%">`)}catch(e){}return}
@@ -327,6 +364,10 @@ document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev
   if(d.sltab){SL.tab=d.sltab;render();return}
   if(d.slcf){SL.cf=d.slcf;render();return}
   if(d.slff){SL.ff=d.slff;render();return}
+  if(d.slper){SL.per=d.slper;if(d.slper==='custom'&&!SL.pf){const r=perRange();SL.pf=r[0];SL.pt=r[1]}render();return}
+  if(d.slgofo){SL.fo=d.slgofo;SL.tab='mine';SL.cf='all';render();scrollTo(0,0);return}
+  if(d.slgood){SL.fo=d.slgood;SL.tab='fu';SL.ff='od';render();scrollTo(0,0);return}
+  if(d.slxl){toXl(d.slxl);return}
   if('slnew' in d){SL.mode='new1';SL.draft=null;SL.photo='';SL.gps=null;SL.gpsErr='';render();scrollTo(0,0);return}
   if('slcancel' in d){const wasFu=SL.mode==='fuv';SL.mode=null;SL.draft=null;SL.photo='';if(!wasFu)SL.lid=null;render();scrollTo(0,0);return}
   if('slstep1' in d){SL.mode='new1';render();scrollTo(0,0);return}
@@ -339,6 +380,9 @@ document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev
   const l=leadOf(SL.lid);if(!l||!canEdit(l))return;const logIt=(t,x={})=>{(l.log=l.log||[]).push({d:T0(),tm:hhmm(),t,by:meId(),kind:'note',...x})};
   if('slfusave' in d){fuSave(l);return}
   if('sledit' in d){editModal(l);return}
+  if('slnote' in d){const tx=((document.getElementById('slNote')||{}).value||'').trim();if(!tx)return toast(L('Write the note','नोट लिखें'));const mg=+l.fo!==meId();
+    (l.log=l.log||[]).push({d:T0(),tm:hhmm(),t:tx,by:meId(),kind:'note',mgr:mg?1:0});if(mg)notify([+l.fo],`${L('Note from','नोट')} ${enm(meId())} · ${l.co}: ${tx.slice(0,80)}`,{page:'sales'},'SLNOTE|'+l.id+'|'+l.log.length);
+    audit('CRM & Sales','Note',l.co,'');toast(mg?L('Note added. The field officer gets a notice.','नोट जुड़ा। फ़ील्ड ऑफ़िसर को नोटिस गया।'):L('Note added','नोट जुड़ा'));render();return}
   if('slint' in d){l.stg='int';l.req=l.req||{tot:(l.m+l.f)||1,m:l.m,f:l.f,day:0,night:0,sh:l.sh};logIt(L('Marked interested','इंटरेस्टेड मार्क किया'),{to:'int'});audit('CRM & Sales','Interested',l.co,'');render();return}
   if('slqnew' in d){const v=+(document.getElementById('slRate')||{}).value||0, g=(document.getElementById('slGst')||{}).value!=='0';if(!v)return toast(L('Write the rate','रेट लिखें'));l.q=l.q||[];l.q.push({v:l.q.length+1,rate:v,gst:g,d:T0(),by:meId()});l.stg=l.q.length>1?'neg':'quo';logIt(L('Quotation V','कोटेशन V')+l.q.length+' '+rs(v));SL.rate=SL.gst=null;audit('CRM & Sales','Quotation',l.co,'V'+l.q.length+' '+v);toast(L('Quotation V','कोटेशन V')+l.q.length);render();return}
   if('slqok' in d){const v=+(document.getElementById('slRate')||{}).value||0, g=(document.getElementById('slGst')||{}).value!=='0', q=lastQ(l);if(v&&(v!==q.rate||g!==(q.gst!==false))){l.q.push({v:l.q.length+1,rate:v,gst:g,d:T0(),by:meId()})}l.ag='made';logIt(L('Quotation final ','कोटेशन फ़ाइनल ')+rs(lastQ(l).rate)+'. '+L('Agreement made.','एग्रीमेंट बना।'));SL.rate=SL.gst=null;audit('CRM & Sales','Quotation approved',l.co,'V'+lastQ(l).v);toast(L('Approved. Agreement made','अप्रूव। एग्रीमेंट बना'));render();return}
@@ -346,7 +390,7 @@ document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev
   if('slsign' in d){l.ag='signed';l.stg='won';l.won=T0();l.next='';logIt(L('Agreement signed. Client won.','एग्रीमेंट साइन। क्लाइंट जीता।'));audit('CRM & Sales','Won',l.co,'');toast(L('Client won. Now give the deployment date.','क्लाइंट जीत लिया। अब डिप्लॉयमेंट तारीख़ दें।'));render();return}
   if('slsend' in d){if(l.sent)return;const dep=(document.getElementById('slDep')||{}).value||'';if(!dep)return toast(L('Give the deployment date','डिप्लॉयमेंट तारीख़ दें'));
     const q=lastQ(l)||{}, r=l.req||{};const c=clAddClient({name:l.co,branch:l.br,fo:l.fo,str:+r.tot||(l.m+l.f)||1,rate:+q.rate||0,gst:q.gst!==false,person:l.rep,mobile:l.mob,address:[l.addr||l.area,l.pin].filter(Boolean).join(' '),lead:l.id});
-    c.start=dep;if(l.gst)c.gstin=l.gst;l.dep=dep;l.sent=c.id;logIt(L('Sent to Running Sites. Deployment ','चालू साइट में भेजा। डिप्लॉयमेंट ')+fd(dep));audit('CRM & Sales','Sent to Running Sites',l.co,dep);toast(l.co+' '+L('is now in Running Sites','अब चालू साइट में'));render();return}
+    c.start=dep;if(l.gst)c.gstin=l.gst;l.dep=dep;l.sent=c.id;l.sentAt=T0();logIt(L('Sent to Running Sites. Deployment ','चालू साइट में भेजा। डिप्लॉयमेंट ')+fd(dep));audit('CRM & Sales','Sent to Running Sites',l.co,dep);toast(l.co+' '+L('is now in Running Sites','अब चालू साइट में'));render();return}
   if('sllost' in d){openModal(`<h3 style="margin-top:0">${L('Not interested','इंटरेस्टेड नहीं')} · ${esc(l.co)}</h3><label>${L('Reason','कारण')}</label><select class="inp" name="why">${LOSTWHY.map(x=>`<option>${esc(L(x[0],x[1]))}</option>`).join('')}</select><label>${L('Note','नोट')}</label><textarea class="inp" name="note" rows="2"></textarea>${l.cEnd?'':`<label>${L('Their agency contract ends (if known)','उनकी एजेंसी का कॉन्ट्रैक्ट कब ख़त्म (अगर पता हो)')}</label><input class="inp" type="month" name="cEnd">`}<div class="acts"><button type="button" class="btn btn-o" data-close>${t_('cancel')}</button><button class="btn btn-p">${L('Mark not interested','इंटरेस्टेड नहीं मार्क करें')}</button></div>`,
     (f,close)=>{const v=Object.fromEntries(new FormData(f));l.stg='lost';l.lostWhy=[v.why,(v.note||'').trim()].filter(Boolean).join(' · ');l.next='';if(v.cEnd){l.cEnd=v.cEnd;l._cEnd=v.cEnd;l.cRemDone=false}logIt(L('Not interested: ','इंटरेस्टेड नहीं: ')+l.lostWhy);audit('CRM & Sales','Lost',l.co,l.lostWhy);close();render()});return}
   if('slreopen' in d){l.stg=(l.q||[]).length?((l.q.length>1)?'neg':'quo'):l.req?'int':'fu';l.next=ad(T0(),7);logIt(L('Opened again','दोबारा खोली'));render();return}});
