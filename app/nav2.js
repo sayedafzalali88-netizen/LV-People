@@ -11,13 +11,11 @@ const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywor
 /* the Team page is for people who have someone reporting to them (directly or below) */
 window.hasTeam=function(){try{const id=me();return !!id&&teamIds(id).size>0}catch(e){return false}};
 const canV=p=>{try{return can(p,'V')}catch(e){return false}};
-/* Clients & Sites in Home, under Reports: for a person named as the field officer of a lead or a running site, or given these pages by an access profile.
-   Admin and HR keep it in the Business group. */
+/* Clients & Sites in Home, under Reports, for everybody who has it (Admin, HR, manager, or an employee named as field officer / given it by an access profile).
+   It is the main work of whoever has it, so it is not hidden in the Business group. */
 const CSP=['sales','clientlive'];
 window.CSP=CSP;
-window.csMapped=function(){try{if(!['manager','employee'].includes(state.role))return false;const id=+me();if(!id||!CSP.some(canV))return false;
-  if((window.SLEAD||[]).some(l=>+l.fo===id)||(window.CLCLI||[]).some(c=>c.active!==false&&+c.fo===id))return true;
-  return !!(SRC.aprof&&SRC.aprof.length)&&CSP.some(p=>{const g=apIdx().pages[p];return !!g&&g.acts.has('V')})}catch(e){return false}};
+window.csMapped=function(){try{return state.role!=='platform'&&CSP.some(canV)}catch(e){return false}};
 
 /* a plain employee's own modules: pages he can open that a plain employee does not get by default (an access profile, or work given by name) */
 window.myMods=function(){if(state.role!=='employee')return[];const cs=csMapped();return NAV.map(n=>n.id).filter(p=>!SKIP.includes(p)&&!(cs&&CSP.includes(p))&&canV(p)&&!((RIGHTS.employee||{})[p]||[]).includes('V'))};
