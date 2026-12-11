@@ -15705,7 +15705,7 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
       /* My Space holds my profile, requests and assets, and for a plain employee every module's "my" part: those menu rows are kept (for search) but not shown */
       const pgs=(()=>{const k=el.dataset.ng;if(!k)return[pp];const G=NAVMODS.find(x=>(x.h?x.h[0]:x.ids[0])===k);return G?G.ids:[pp]})(), own=EMP&&window.myMods&&myMods().some(p=>pgs.includes(p));
       if(own)g='mods';
-      const hide=MSH&&(['profile','myreq','myasset'].includes(pp)||(pp==='mywork'&&window.hasWork&&!hasWork())||(EMP&&!['home','me','mods'].includes(g)));blocks.push({g,els:[el],hide})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
+      const hide=MSH&&(['profile','myreq','myasset'].includes(pp)||(pp==='mywork'&&window.hasWork&&!hasWork())||(pp==='team'&&window.hasTeam&&!hasTeam())||(EMP&&!['home','me','mods'].includes(g)));blocks.push({g,els:[el],hide})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
   blocks.forEach((x,i)=>x.i=i);blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
   const keep={};blocks.forEach(x=>{if(x.els.some(el=>el.classList.contains('own')||el.classList.contains('on')||el.classList.contains('hov')))keep[x.g]=1});
   if(state._navPg!==state.page){state._navPg=state.page;state.navG=null}
@@ -15721,7 +15721,7 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
   if(pins.length){pd.innerHTML=`<div class="nav-grp" style="cursor:default"><span><i style="background:#E9C54A"></i>${L('Pinned','पिन किए')}</span></div>`+pins.map((x,i)=>`<button data-pi="${i}" class="nav-pin"><span><span style="color:#E9C54A;margin-right:6px">★</span>${esc(x.label)}</span></button>`).join('');
     pd.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const x=pins[+b.dataset.pi];sbGo(x.p,x.tk,x.tv)})}
   let last='';blocks.forEach(x=>{if(x.hide){x.els.forEach(el=>{nav.appendChild(el);el.style.display='none'});return}const hd=!EMP||x.g==='more'||MSH, fix=['me','home','mods'].includes(x.g), shut=hd&&x.g!==act&&!fix, cnt=blocks.filter(y=>!y.hide&&y.g===x.g&&y.els[0].matches('.nav-h,button:not(.sub)')).length;
-    if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=x.g==='people'&&state.role==='manager'?['My Team','मेरी टीम']:SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}${shut&&cnt?`<b class="cnt">· ${cnt}</b>`:''}</span>${fix?'':`<span class="car">${shut?'▸':'▾'}</span>`}`;
+    if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}${shut&&cnt?`<b class="cnt">· ${cnt}</b>`:''}</span>${fix?'':`<span class="car">${shut?'▸':'▾'}</span>`}`;
       if(x.g==='me'||x.g==='home'||x.g==='mods')lab.style.cursor='default';else lab.onclick=()=>{state.navG=shut?x.g:'-';render()};nav.appendChild(lab)}
     x.els.forEach(el=>{nav.appendChild(el);if(shut)el.style.display='none';
       if(el.matches('.nav-h')&&!el.classList.contains('sbm')){el.classList.add('sbm');const pg=(el.dataset.first||'').split('|')[0], n=NAV.find(y=>y.id===pg), l=el.querySelector('span');

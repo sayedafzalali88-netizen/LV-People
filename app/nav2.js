@@ -7,7 +7,9 @@
 (function(){
 const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* pages that are not module work: Home rows and My Space */
-const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','profile','myreq','myasset'];
+const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','profile','myreq','myasset','team'];
+/* the Team page is for people who have someone reporting to them (directly or below) */
+window.hasTeam=function(){try{const id=me();return !!id&&teamIds(id).size>0}catch(e){return false}};
 const canV=p=>{try{return can(p,'V')}catch(e){return false}};
 
 /* a plain employee's own modules: pages he can open that a plain employee does not get by default (an access profile, or work given by name) */
@@ -87,6 +89,9 @@ try{
   PAGES.push('mywork');Object.keys(RIGHTS).forEach(r=>RIGHTS[r].mywork=r==='platform'?[]:['V']);
   NAV.push({id:'mywork',ic:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',roles:[],day:'—',built:true});
   {const g=NAVMODS[0];if(g&&!g.ids.includes('mywork')){const i=g.ids.indexOf('inbox');g.ids.splice(i<0?0:i+1,0,'mywork')}}
+  /* Team sits in Home, right under Reports */
+  {const g=NAVMODS[0];if(g&&g.ids.includes('team')&&g.ids.includes('reports')){g.ids.splice(g.ids.indexOf('team'),1);g.ids.splice(g.ids.indexOf('reports')+1,0,'team')}}
+  SB_PG.team='home';
   SB_PG.mywork='home';SB_G.mods={n:['My modules','मेरे मॉड्यूल'],c:'#E9C54A'};
   if(!SB_ORDER.includes('mods'))SB_ORDER.splice(SB_ORDER.indexOf('me')+1,0,'mods');if(!SB_ORDER_EMP.includes('mods'))SB_ORDER_EMP.splice(SB_ORDER_EMP.indexOf('me')+1,0,'mods');
   Object.assign(T.en,{mywork:'My work'});Object.assign(T.hi,{mywork:'मेरा काम'});

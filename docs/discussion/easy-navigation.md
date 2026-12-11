@@ -28,3 +28,4 @@ Code: `app/nav2.js`, the menu in `sbEnhance` (`app/index.html`), My Space rows i
 - A plain employee's My Space sections show right under the My Space row.
 - Home and My modules have no ▾ arrow because they never close. Only groups that open and close have the arrow.
 - A closed group shows how many modules it has, for example "People · 5".
+- Team is in Home, right under Reports, and shows only to a person who has someone reporting to them (directly or below). It is no longer under People, and the manager's People group is called People (not "My Team").
