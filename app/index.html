@@ -1196,7 +1196,7 @@ const can=(p,a)=>modPageOn(p)&&((RIGHTS[state.role][p]||[]).includes(a)||apHas(p
 
 /* data scope: a manager's team = direct and indirect reportees through the reporting and functional chains */
 function teamIds(id){const out=new Set(),q=[id];while(q.length){const x=q.pop();DATA.emps.forEach(e=>{if((e.mgr==x||e.fm==x)&&e.id!==id&&!out.has(e.id)){out.add(e.id);q.push(e.id)}})}return out}
-function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return act;const ids=new Set();if(state.role==='manager')teamIds(me()).forEach(i=>ids.add(i));const ex=apScopeIds(apKey(state.page));if(ex)ex.forEach(i=>ids.add(i));return ids.size?act.filter(e=>ids.has(e.id)):[]}
+function scope(){const act=DATA.emps.filter(e=>e.active);if(canManage())return act;const ids=new Set();if(state.role==='manager'||(state.role==='employee'&&state.page==='team'))teamIds(me()).forEach(i=>ids.add(i));const ex=apScopeIds(apKey(state.page));if(ex)ex.forEach(i=>ids.add(i));return ids.size?act.filter(e=>ids.has(e.id)):[]}
 function pendingFor(){
   if(!can('leave','P'))return [];
   return [...LEAVES.filter(l=>l.st==='pending'&&canAct(l.emp)).map(l=>({...l,kind:'L',key:'L'+l.id})),

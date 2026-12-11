@@ -30,7 +30,7 @@ const MS_SECS=[
 ];
 const OTHER={k:'other',n:['Other work','और काम']};
 /* pages that are not "my" work: they stay on the menu (Home) or are My Space itself */
-const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck'];
+const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','team'];
 const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* where an item opens for this person, or null when the module is off or the person may not see it */

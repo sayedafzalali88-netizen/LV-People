@@ -92,6 +92,8 @@ try{
   /* Team sits in Home, right under Reports */
   {const g=NAVMODS[0];if(g&&g.ids.includes('team')&&g.ids.includes('reports')){g.ids.splice(g.ids.indexOf('team'),1);g.ids.splice(g.ids.indexOf('reports')+1,0,'team')}}
   SB_PG.team='home';
+  /* an employee-role person with people reporting to them also gets the Team page */
+  try{AP_GIVEN.team=a=>a==='V'&&window.hasTeam()}catch(e){}
   SB_PG.mywork='home';SB_G.mods={n:['My modules','मेरे मॉड्यूल'],c:'#E9C54A'};
   if(!SB_ORDER.includes('mods'))SB_ORDER.splice(SB_ORDER.indexOf('me')+1,0,'mods');if(!SB_ORDER_EMP.includes('mods'))SB_ORDER_EMP.splice(SB_ORDER_EMP.indexOf('me')+1,0,'mods');
   Object.assign(T.en,{mywork:'My work'});Object.assign(T.hi,{mywork:'मेरा काम'});
