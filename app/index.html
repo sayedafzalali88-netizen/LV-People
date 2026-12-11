@@ -15690,22 +15690,26 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
   /* groups and coloured icons */
   nav.querySelectorAll('.nav-grp').forEach(x=>x.remove());
   const EMP=state.role==='employee', ORD=EMP?SB_ORDER_EMP:SB_ORDER;
+  const MSH=typeof window.msSide==='function'&&can('myspace','V');
   const pgOf=el=>el.dataset.p||(el.dataset.first||'').split('|')[0];
   /* every module heading with the rows under it is one block; each block goes to the group of the kind of work */
   const blocks=[];[...nav.children].forEach(el=>{if(el.classList.contains('nav-pins'))return;const top=el.matches('.nav-h')||(el.tagName==='BUTTON'&&!el.classList.contains('sub'));
-    if(top){let g=SB_PG[pgOf(el)]||'biz';if(EMP&&['people','biz','admin'].includes(g))g='more';blocks.push({g,els:[el]})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
+    if(top){const pp=pgOf(el);let g=SB_PG[pp]||'biz';if(EMP&&['people','biz','admin'].includes(g))g='more';
+      /* My Space holds my profile, requests and assets, and for a plain employee every module's "my" part: those menu rows are kept (for search) but not shown */
+      const hide=MSH&&(['profile','myreq','myasset'].includes(pp)||(EMP&&!['home','me'].includes(g)));blocks.push({g,els:[el],hide})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
   blocks.forEach((x,i)=>x.i=i);blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
   const keep={};blocks.forEach(x=>{if(x.els.some(el=>el.classList.contains('own')||el.classList.contains('on')||el.classList.contains('hov')))keep[x.g]=1});
   if(state._navPg!==state.page){state._navPg=state.page;state.navG=null}
   const act=state.navG!=null?state.navG:(Object.keys(keep)[0]||'');
-  /* My Space also gets the quick doors to my own attendance, leave and payslip, for people whose menu is built around other work */
-  if(!EMP){[['attendance','My attendance','मेरी हाज़िरी'],['leave','My leaves','मेरी छुट्टियाँ'],['payroll','My payslip','मेरी पे-स्लिप']].forEach(([p,lab,hi])=>{const f=sbFind(p,lab);if(!f)return;const b=document.createElement('button');b.dataset.p=p;if(f.tk){b.dataset.tk=f.tk;b.dataset.tv=f.tv}b.className='nav-me';b.innerHTML=`<span>${L(lab,hi)}</span>`;b.onclick=()=>sbGo(p,f.tk,f.tv);blocks.push({g:'me',els:[b],i:99})});blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
+  /* My Space: one row per section of My Space; without it, the old quick doors to my attendance, leave and payslip */
+  if(MSH){window.msSide().forEach(b=>blocks.push({g:'me',els:[b],i:99}));blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
+  else if(!EMP){[['attendance','My attendance','मेरी हाज़िरी'],['leave','My leaves','मेरी छुट्टियाँ'],['payroll','My payslip','मेरी पे-स्लिप']].forEach(([p,lab,hi])=>{const f=sbFind(p,lab);if(!f)return;const b=document.createElement('button');b.dataset.p=p;if(f.tk){b.dataset.tk=f.tk;b.dataset.tv=f.tv}b.className='nav-me';b.innerHTML=`<span>${L(lab,hi)}</span>`;b.onclick=()=>sbGo(p,f.tk,f.tv);blocks.push({g:'me',els:[b],i:99})});blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
   /* pinned pages, at the top */
   const pins=sbPins().filter(x=>{try{return can(x.p,'V')}catch(e){return false}});
   const pd=document.createElement('div');pd.className='nav-pins';nav.appendChild(pd);
   if(pins.length){pd.innerHTML=`<div class="nav-grp" style="cursor:default"><span><i style="background:#E9C54A"></i>${L('Pinned','पिन किए')}</span></div>`+pins.map((x,i)=>`<button data-pi="${i}" class="nav-pin"><span><span style="color:#E9C54A;margin-right:6px">★</span>${esc(x.label)}</span></button>`).join('');
     pd.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const x=pins[+b.dataset.pi];sbGo(x.p,x.tk,x.tv)})}
-  let last='';blocks.forEach(x=>{const hd=!EMP||x.g==='more', shut=hd&&x.g!==act&&x.g!=='me'&&x.g!=='home';
+  let last='';blocks.forEach(x=>{if(x.hide){x.els.forEach(el=>{nav.appendChild(el);el.style.display='none'});return}const hd=!EMP||x.g==='more'||MSH, shut=hd&&x.g!==act&&x.g!=='me'&&x.g!=='home';
     if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=x.g==='people'&&state.role==='manager'?['My Team','मेरी टीम']:SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}</span><span class="car">${shut?'▸':'▾'}</span>`;
       if(x.g==='me'||x.g==='home')lab.style.cursor='default';else lab.onclick=()=>{state.navG=shut?x.g:'-';render()};nav.appendChild(lab)}
     x.els.forEach(el=>{nav.appendChild(el);if(shut)el.style.display='none';
@@ -16437,5 +16441,6 @@ function hrCatchUp(){if(!ltAll())return;try{
 <script src="guide/g0.js"></script><script src="guide/g1.js"></script><script src="guide/g2.js"></script><script src="guide/g3.js"></script><script src="guide/g4.js"></script><script src="guide/g5.js"></script><script src="guide/g6.js"></script><script src="guide/g7.js"></script><script src="guide/g8.js"></script><script src="guide/g9.js"></script>
 <script src="live.js"></script>
 <script src="kpiguide.js"></script><script src="policy.js"></script><script src="orgimport.js"></script><script src="paygroup.js"></script><script src="salary.js"></script><script src="setupmove.js"></script><script src="smartsearch.js"></script><script src="counsel.js"></script><script src="advsetup.js"></script><script src="shift2.js"></script><script src="empfmt.js"></script><script src="clientlive.js"></script><script src="sales.js"></script><script src="platbill.js"></script>
+<script src="myspace.js"></script>
 </body>
 </html>
