@@ -91,7 +91,7 @@ try{
   PAGES.push('myspace');Object.keys(RIGHTS).forEach(r=>RIGHTS[r].myspace=r==='platform'?[]:['V']);
   NAV.push({id:'myspace',ic:'M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2zM9 22V12h6v10',roles:[],day:'—',built:true});
   {const g=NAVMODS[0];if(g&&!g.ids.includes('myspace')){const i=g.ids.indexOf('inbox');g.ids.splice(i<0?0:i+1,0,'myspace')}}
-  SB_PG.myspace='me';
+  SB_PG.myspace='home';
   Object.assign(T.en,{myspace:'My Space'});Object.assign(T.hi,{myspace:'मेरी जगह'});
   const st=document.createElement('style');st.textContent=`
 .ms-find{max-width:280px;font-size:15px}

@@ -21,3 +21,10 @@ Code: `app/nav2.js`, the menu in `sbEnhance` (`app/index.html`), My Space rows i
 - One card per module the person has, in the colour of its menu group, with the module's icon. Every screen is a small tile (initials, name, red count). Cards are grouped like the menu (People, Time & Pay, ...). Style picked from three options (B, tiles): https://claude.ai/artifact/CNidBVKb2ifFb38BF8T2xE
 - Counts are the person's pending Inbox items for that module; a screen shows a count only where the Inbox item names that exact tab.
 - A screen opened from here shows "My work > Module > Screen" at the top. Hidden for a plain employee with no module of his own.
+
+## Left menu in one sequence (Dec 2026)
+
+- "My Space" is no longer a separate heading. It is one row in Home, after My Work: Dashboard → Cockpit → Analytics → Inbox → My Work → My Space → Reports.
+- A plain employee's My Space sections show right under the My Space row.
+- Home and My modules have no ▾ arrow because they never close. Only groups that open and close have the arrow.
+- A closed group shows how many modules it has, for example "People · 5".

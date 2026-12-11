@@ -15665,6 +15665,7 @@ nav .nav-grp{display:flex;align-items:center;justify-content:space-between;font-
 nav .nav-grp i{width:7px;height:7px;border-radius:50%;margin-right:7px;flex:none}
 nav .nav-grp span:first-child{display:flex;align-items:center;opacity:.8}
 nav .nav-grp .car{font-size:10px;opacity:.6}
+nav .nav-grp .cnt{font-weight:500;letter-spacing:0;margin-left:6px;opacity:.75}
 nav .nav-h.sbm{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:500;opacity:1;color:var(--sb-t);padding:7px 10px;border-radius:9px;margin:1px 0;gap:9px}
 nav .nav-h.sbm:hover,nav .nav-h.sbm.hov{background:var(--sb-h,var(--teal-l));color:#fff}
 nav .nav-h.sbm.own{background:var(--sb-h,var(--teal-l));color:#fff}
@@ -15712,15 +15713,15 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
   /* My Space: one row per section of My Space; without it, the old quick doors to my attendance, leave and payslip */
   /* 8 modules or fewer: no groups to open, the modules are listed straight under "My modules" */
   {const mb=blocks.filter(x=>!x.hide&&!['home','me'].includes(x.g));if(mb.length&&mb.length<=8)mb.forEach(x=>x.g='mods')}
-  if(MSH){window.msSide().forEach(b=>blocks.push({g:'me',els:[b],i:99}));blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
+  if(MSH){const mr=blocks.find(x=>pgOf(x.els[0])==='myspace'), at=mr?mr.i:99, g0=mr?mr.g:'me';window.msSide().forEach((b,k)=>blocks.push({g:g0,els:[b],i:at+(k+1)/100}));blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
   else if(!EMP){[['attendance','My attendance','मेरी हाज़िरी'],['leave','My leaves','मेरी छुट्टियाँ'],['payroll','My payslip','मेरी पे-स्लिप']].forEach(([p,lab,hi])=>{const f=sbFind(p,lab);if(!f)return;const b=document.createElement('button');b.dataset.p=p;if(f.tk){b.dataset.tk=f.tk;b.dataset.tv=f.tv}b.className='nav-me';b.innerHTML=`<span>${L(lab,hi)}</span>`;b.onclick=()=>sbGo(p,f.tk,f.tv);blocks.push({g:'me',els:[b],i:99})});blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i)}
   /* pinned pages, at the top */
   const pins=sbPins().filter(x=>{try{return can(x.p,'V')}catch(e){return false}});
   const pd=document.createElement('div');pd.className='nav-pins';nav.appendChild(pd);
   if(pins.length){pd.innerHTML=`<div class="nav-grp" style="cursor:default"><span><i style="background:#E9C54A"></i>${L('Pinned','पिन किए')}</span></div>`+pins.map((x,i)=>`<button data-pi="${i}" class="nav-pin"><span><span style="color:#E9C54A;margin-right:6px">★</span>${esc(x.label)}</span></button>`).join('');
     pd.querySelectorAll('[data-pi]').forEach(b=>b.onclick=()=>{const x=pins[+b.dataset.pi];sbGo(x.p,x.tk,x.tv)})}
-  let last='';blocks.forEach(x=>{if(x.hide){x.els.forEach(el=>{nav.appendChild(el);el.style.display='none'});return}const hd=!EMP||x.g==='more'||MSH, shut=hd&&x.g!==act&&x.g!=='me'&&x.g!=='home'&&x.g!=='mods';
-    if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=x.g==='people'&&state.role==='manager'?['My Team','मेरी टीम']:SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}</span><span class="car">${shut?'▸':'▾'}</span>`;
+  let last='';blocks.forEach(x=>{if(x.hide){x.els.forEach(el=>{nav.appendChild(el);el.style.display='none'});return}const hd=!EMP||x.g==='more'||MSH, fix=['me','home','mods'].includes(x.g), shut=hd&&x.g!==act&&!fix, cnt=blocks.filter(y=>!y.hide&&y.g===x.g&&y.els[0].matches('.nav-h,button:not(.sub)')).length;
+    if(hd&&x.g!==last){last=x.g;const lab=document.createElement('div');lab.className='nav-grp';lab.dataset.g=x.g;const nm=x.g==='people'&&state.role==='manager'?['My Team','मेरी टीम']:SB_G[x.g].n;lab.innerHTML=`<span><i style="background:${SB_G[x.g].c}"></i>${L(nm[0],nm[1])}${shut&&cnt?`<b class="cnt">· ${cnt}</b>`:''}</span>${fix?'':`<span class="car">${shut?'▸':'▾'}</span>`}`;
       if(x.g==='me'||x.g==='home'||x.g==='mods')lab.style.cursor='default';else lab.onclick=()=>{state.navG=shut?x.g:'-';render()};nav.appendChild(lab)}
     x.els.forEach(el=>{nav.appendChild(el);if(shut)el.style.display='none';
       if(el.matches('.nav-h')&&!el.classList.contains('sbm')){el.classList.add('sbm');const pg=(el.dataset.first||'').split('|')[0], n=NAV.find(y=>y.id===pg), l=el.querySelector('span');
