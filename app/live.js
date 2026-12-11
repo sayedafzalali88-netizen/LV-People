@@ -680,7 +680,7 @@ async function pullPortal(){if(!isHRrole())return;
 LIVE.pullPortal=pullPortal;
 window.addEventListener('hashchange',joinBoot);
 /* ---------- the note at the top of each page ---------- */
-const LIVE_PAGES=['setupck','dashboard','myspace','employees','profile','setup','org','workforce','cockpit','attendance','attreq','leave','timeoffice','payroll','myreq','team','pms','decision','assets','myasset','support','inbox','recruit','expense','exits','training','marketing','crm','library','engage','bizdata','stock','import','analytics','reports','settings','policies'];
+const LIVE_PAGES=['setupck','sales','clientlive','dashboard','myspace','employees','profile','setup','org','workforce','cockpit','attendance','attreq','leave','timeoffice','payroll','myreq','team','pms','decision','assets','myasset','support','inbox','recruit','expense','exits','training','marketing','crm','library','engage','bizdata','stock','import','analytics','reports','settings','policies'];
 function note(){const m=document.getElementById('main');if(!m||!LIVE.on||LIVE.platform)return;let n=document.getElementById('liveNote');
   const live=LIVE_PAGES.includes(state.page);
   const txt=live?L('Live: the data on this page is saved in the database.','लाइव: इस पेज का डेटा डेटाबेस में सेव होता है।')
