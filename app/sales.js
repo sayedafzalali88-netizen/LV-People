@@ -106,6 +106,8 @@ try{
   MODS.push({id:'sales',name:['New Clients','नए क्लाइंट'],desc:['Field visits, follow-ups, quotation and agreement for new clients','नए क्लाइंट के लिए फ़ील्ड विज़िट, फ़ॉलो-अप, कोटेशन और एग्रीमेंट'],pages:['sales'],needs:[]});
   PAGEMOD.sales='sales';if(LIC&&LIC.mods&&!('sales' in LIC.mods))LIC.mods.sales=true;
   PAGES.push('sales');RIGHTS.admin.sales=['V','A','E','X'];RIGHTS.hr.sales=['V','A','E','X'];RIGHTS.manager.sales=['V','A','E'];RIGHTS.employee.sales=[];Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].sales)RIGHTS[r].sales=[]});
+  /* an employee named as the field officer of a lead, or of a running site, gets New Clients by himself (no access profile needed) */
+  try{AP_GIVEN.sales=a=>['V','A','E'].includes(a)&&(SLEAD.some(l=>+l.fo===meId())||(window.CLCLI||[]).some(c=>c.active!==false&&+c.fo===meId()))}catch(e){}
   NAV.push({id:'sales',ic:'M3 3v18h18M7 15l4-4 3 3 5-6',roles:[],day:'—',built:true});
   {const g=NAVMODS.find(x=>x.h&&x.h[0]==='Clients & Sites');if(g)g.ids.unshift('sales');else NAVMODS.push({h:['Clients & Sites','क्लाइंट और साइट'],ids:['sales']})}
   Object.assign(T.en,{sales:'New Clients'});Object.assign(T.hi,{sales:'नए क्लाइंट'});
