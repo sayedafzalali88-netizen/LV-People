@@ -4,7 +4,7 @@
    a new mapping closes the old one the day before, except a fixed period over a permanent one,
    which only pauses it; when the fixed period ends the person goes back to the old client by itself.
    The field officer gets an Inbox notice 3 days before a fixed period ends, and again when it has ended.
-   Attendance, billing and payments come in the next part. */
+   Attendance, billing and payments of each client are in sitebill.js. */
 var CLCLI=[], CLMAP=[];
 (function(){
 try{const st=document.createElement('style');st.textContent='.clg{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:14px;align-items:start}@media(max-width:900px){.clg{grid-template-columns:minmax(0,1fr)}}';document.head.appendChild(st)}catch(e){}
@@ -15,6 +15,10 @@ const rs=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
 const brName=id=>{try{return nm('branches',id)}catch(e){return '-'}};
 const empOf=id=>DATA.emps.find(e=>+e.id===+id);
 const cliOf=id=>CLCLI.find(c=>+c.id===+id);
+/* TDS rate: older clients saved true (= 2%) */
+const tdsOf=c=>c.tds===true?2:(+c.tds||0);window.clTdsOf=tdsOf;
+/* the short code in the invoice number: set on the client, or the first letters of its name */
+const clCode=c=>(c.code||String(c.name||'').split(/\s+/).filter(Boolean).map(w=>w[0]).join('').replace(/[^A-Za-z0-9]/g,'').slice(0,4)||'CL').toUpperCase();window.clCode=clCode;
 /* ---------- the mapping rules ---------- */
 const mEnd=m=>[m.to,m.end].filter(Boolean).sort()[0]||'';
 const paused=(m,d)=>CLMAP.some(x=>+x.back===+m.id&&x.from<=d&&(!mEnd(x)||d<=mEnd(x)));
@@ -31,6 +35,7 @@ const myBranch=()=>{const e=empOf(meId());return e?e.branch:null};
 const seeCli=c=>isHR()||+c.fo===meId()||(state.role==='manager'&&c.active!==false&&String(c.branch)===String(myBranch()));
 const myClients=()=>CLCLI.filter(seeCli);
 const canMap=c=>isHR()||+c.fo===meId()||(state.role==='manager'&&String(c.branch)===String(myBranch()));
+window.clSeeCli=seeCli;window.clCanMap=canMap;window.clIsHR=isHR;
 window.clCanWrite=(n,d)=>{const c=n==='CLMAP'?cliOf(d&&d.cl):null;return !!c&&canMap(c)};
 /* ---------- notices to the field officer, and the end of a fixed period ---------- */
 function sweep(){const t=T0();if(sweep.day===t&&sweep.n===CLMAP.length)return;sweep.day=t;sweep.n=CLMAP.length;
@@ -39,7 +44,7 @@ function sweep(){const t=T0();if(sweep.day===t&&sweep.n===CLMAP.length)return;sw
     if(left<0){const b=m.back&&CLMAP.find(x=>+x.id===+m.back), bc=b&&!b.end&&cliOf(b.cl);
       notify([+c.fo],`${L('Fixed mapping ended','तय अवधि की मैपिंग ख़त्म हुई')} ${fd(m.to)}: ${e.name} · ${c.name}${bc?'. '+L('Back to','वापस')+' '+bc.name:''}`,{page:'clientlive'},'CLEND|'+m.id)}})}
 /* ---------- state ---------- */
-const CL={v:'dash',cid:null,q:'',br:'',eq:'',pick:null,pt:'P',un:null,ext:null,tab:'map'};
+const CL={v:'dash',cid:null,q:'',br:'',eq:'',pick:null,pt:'P',un:null,ext:null,tab:'map'};window.clState=CL;
 /* ---------- dashboard ---------- */
 function haal(c){const n=mapsOn(c.id).length, d=n-(+c.str||0);return d<0?`<span class="pill p-bad">${-d} ${L('short','कम')}</span>`:d>0?`<span class="pill p-warn">${d} ${L('extra','ज़्यादा')}</span>`:`<span class="pill p-ok">${L('Full','पूरा')}</span>`}
 function dashHTML(){const cs=myClients().filter(c=>c.active!==false), td=T0();
@@ -56,11 +61,11 @@ function dashHTML(){const cs=myClients().filter(c=>c.active!==false), td=T0();
     <table class="tbl"><thead><tr><th>${L('Client','क्लाइंट')}</th><th>${L('Branch','ब्रांच')}</th><th>${L('Field officer','फ़ील्ड ऑफ़िसर')}</th><th style="text-align:right">${L('Strength','संख्या')}</th><th style="text-align:right">${L('Mapped','मैप्ड')}</th><th>${t_('status')}</th></tr></thead><tbody>
     ${list.map(c=>`<tr data-clopen="${c.id}" style="cursor:pointer;${c.active===false?'opacity:.55':''}"><td><b>${esc(c.name)}</b>${c.active===false?` <span class="pill p-bad">${L('Closed','बंद')}</span>`:''}</td><td>${esc(brName(c.branch))}</td><td>${esc((empOf(c.fo)||{}).name||'—')}</td><td style="text-align:right">${+c.str||0}</td><td style="text-align:right">${mapsOn(c.id).length}</td><td>${c.active===false?'—':haal(c)}</td></tr>`).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px">${CLCLI.length?L('No client found','कोई क्लाइंट नहीं मिला'):L('No client yet. Add one, or send one from New Clients.','अभी कोई क्लाइंट नहीं। नया बनाएँ, या नए क्लाइंट से भेजें।')}</td></tr>`}</tbody></table></div>
    <div style="min-width:0"><div class="card"><h3 style="margin:0 0 8px">${L('Clients by branch','ब्रांच-वार क्लाइंट')}</h3>${brs.map(b=>{const n=cs.filter(c=>String(c.branch)===b).length, g=cs.filter(c=>String(c.branch)===b).reduce((a,c)=>a+(+c.str||0),0);return `<div data-clbr="${esc(b)}" style="display:grid;grid-template-columns:7em 1fr 2.5em;gap:8px;align-items:center;padding:4px 0;cursor:pointer;font-size:13px"><span>${esc(brName(b))}</span><span style="height:12px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${n/mx*100}%;background:var(--teal)"></i></span><b style="text-align:right">${n}</b></div><small style="color:var(--muted);display:block;margin:-3px 0 4px 7.6em">${g} ${L('guards','गार्ड')}</small>`}).join('')||`<small style="color:var(--muted)">—</small>`}</div>
-   <div class="card"><h3 style="margin:0 0 8px">${L('Ending soon','जल्द ख़त्म')}</h3>${ending.map(m=>{const e=empOf(m.emp)||{}, c=cliOf(m.cl)||{};return `<div data-clopen="${c.id}" style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px"><span><b>${esc(e.name||'')}</b><br><small style="color:var(--muted)">${esc(c.name||'')} · ${fd(m.to)}</small></span><span class="pill p-warn">${dd(td,m.to)} ${L('days','दिन')}</span></div>`}).join('')||`<small style="color:var(--muted)">${L('Nothing ends in the next 7 days','अगले 7 दिन में कुछ ख़त्म नहीं')}</small>`}</div></div></div>`}
+   <div class="card"><h3 style="margin:0 0 8px">${L('Ending soon','जल्द ख़त्म')}</h3>${ending.map(m=>{const e=empOf(m.emp)||{}, c=cliOf(m.cl)||{};return `<div data-clopen="${c.id}" style="display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line);cursor:pointer;font-size:13px"><span><b>${esc(e.name||'')}</b><br><small style="color:var(--muted)">${esc(c.name||'')} · ${fd(m.to)}</small></span><span class="pill p-warn">${dd(td,m.to)} ${L('days','दिन')}</span></div>`}).join('')||`<small style="color:var(--muted)">${L('Nothing ends in the next 7 days','अगले 7 दिन में कुछ ख़त्म नहीं')}</small>`}</div></div></div>${window.clDashBill?clDashBill(cs):''}`}
 /* ---------- one client ---------- */
 function viewHTML(){const c=cliOf(CL.cid);if(!c||!seeCli(c)){CL.v='dash';return dashHTML()}
   const n=mapsOn(c.id).length, E=canMap(c), om=openMaps(c.id), t=T0();
-  const tabs=[['map',L('Mapped employees','मैप्ड कर्मचारी')],['set',L('Client settings','क्लाइंट सेटिंग')],['att',L('Attendance','अटेंडेंस')],['bill',L('Billing','बिलिंग')]];
+  const tabs=[['map',L('Mapped employees','मैप्ड कर्मचारी')],['set',L('Client settings','क्लाइंट सेटिंग')],['att',L('Attendance','अटेंडेंस')],['bill',L('Billing','बिलिंग')],['pay',L('Payments','पेमेंट')]];
   let body='';
   if(CL.tab==='map'){const q=CL.eq.trim().toLowerCase(), hits=q?DATA.emps.filter(x=>x.active!==false&&(x.name+' '+x.code).toLowerCase().includes(q)&&!mapsOn(c.id).some(m=>+m.emp===+x.id)).slice(0,8):[];
    const pk=CL.pick&&empOf(CL.pick), pc=pk&&curMap(pk.id);
@@ -78,6 +83,7 @@ function viewHTML(){const c=cliOf(CL.cid);if(!c||!seeCli(c)){CL.v='dash';return 
       ${pc?`<p class="pill p-warn" style="display:block;white-space:normal;margin:8px 0">${L('Now at','अभी')} <b>${esc((cliOf(pc.cl)||{}).name||'')}</b> (${pc.type==='P'?L('permanent','स्थायी'):L('fixed period','तय अवधि')}). ${CL.pt==='F'&&pc.type==='P'?L('That mapping pauses and the person goes back there when this period ends.','वह मैपिंग रुकेगी और यह अवधि ख़त्म होने पर कर्मचारी वहीं लौटेगा।'):L('That mapping closes the day before "From". One person, one site a day.','वह मैपिंग "कब से" के एक दिन पहले बंद होगी। एक दिन, एक साइट।')}</p>`:''}
       <button class="btn btn-p" data-clmapok>${L('Map','मैप करें')}</button></div>`:''}</div>`:''}</div>`}
   else if(CL.tab==='set')body=setHTML(c);
+  else if(window.clTabBody)body=clTabBody(CL.tab,c);
   else body=`<div class="card" style="text-align:center;color:var(--muted);padding:28px">${L('This comes in the next part: attendance of the mapped people from Time Office, the monthly bill, payments and reports.','यह अगले हिस्से में आएगा: मैप्ड लोगों की टाइम ऑफ़िस से अटेंडेंस, महीने का बिल, पेमेंट और रिपोर्ट।')}</div>`;
   return `<button class="btn btn-o btn-s" data-clback style="margin-bottom:10px">← ${L('Client list','क्लाइंट लिस्ट')}</button>
   <div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h1 style="margin:0;font-size:22px">${esc(c.name)}</h1><small style="color:var(--muted)">${esc(brName(c.branch))} · ${L('Field officer','फ़ील्ड ऑफ़िसर')}: ${esc((empOf(c.fo)||{}).name||'—')}${c.sites?' · '+c.sites+' '+L('site','साइट'):''}</small></div><div>${c.active===false?`<span class="pill p-bad">${L('Closed','बंद')}</span>`:haal(c)}</div></div>
@@ -94,8 +100,14 @@ function setHTML(c){const E=isHR(), dis=E?'':'disabled';
    <div><label>${L('Rate / guard / month (₹)','रेट / गार्ड / माह (₹)')}</label><input class="inp" type="number" min="0" name="rate" value="${+c.rate||0}" ${dis}></div>
    <div><label>GST</label><select class="inp" name="gst" ${dis}><option value="1" ${c.gst?'selected':''}>18%</option><option value="0" ${c.gst?'':'selected'}>${L('Without GST','बिना GST')}</option></select></div>
    <div><label>${L('Cut pay for absence','अनुपस्थिति पर कटौती')}</label><select class="inp" name="abs" ${dis}><option value="1" ${c.abs!==false?'selected':''}>${L('Yes','हाँ')}</option><option value="0" ${c.abs===false?'selected':''}>${L('No','नहीं')}</option></select></div>
-   <div><label>${L('Day divisor','दिन का भाजक')}</label><select class="inp" name="div" ${dis}><option value="actual" ${c.div!=='30'?'selected':''}>${L('Actual days of the month','महीने के असली दिन')}</option><option value="30" ${c.div==='30'?'selected':''}>30</option></select></div>
-   <div><label>TDS</label><select class="inp" name="tds" ${dis}><option value="0" ${c.tds?'':'selected'}>${L('No','नहीं')}</option><option value="1" ${c.tds?'selected':''}>${L('Yes','हाँ')}</option></select></div>
+   <div><label>${L('Day divisor','दिन का भाजक')}</label><select class="inp" name="div" ${dis}><option value="actual" ${!['30','26'].includes(c.div)?'selected':''}>${L('Actual days of the month','महीने के असली दिन')}</option><option value="30" ${c.div==='30'?'selected':''}>30</option><option value="26" ${c.div==='26'?'selected':''}>26</option></select></div>
+   <div><label>${L('TDS (the client cuts)','TDS (क्लाइंट काटेगा)')}</label><select class="inp" name="tds" ${dis}>${[[0,L('No','नहीं')],[1,'1%'],[2,'2%']].map(([v,l])=>`<option value="${v}" ${tdsOf(c)===v?'selected':''}>${l}</option>`).join('')}</select></div>
+   <div><label>${L('Bill extra duty','एक्स्ट्रा ड्यूटी का बिल')}</label><select class="inp" name="ext" ${dis}><option value="1" ${c.ext!==false?'selected':''}>${L('Yes, at the same rate','हाँ, इसी रेट पर')}</option><option value="0" ${c.ext===false?'selected':''}>${L('No','नहीं')}</option></select></div>
+   <div><label>${L('Payment terms (days)','पेमेंट की मियाद (दिन)')}</label><input class="inp" type="number" min="0" name="terms" value="${c.terms==null?30:+c.terms}" ${dis}></div>
+   <div><label>${L('Billing from','बिलिंग कब से')}</label><input class="inp" type="date" name="start" value="${esc(c.start||c.from||'')}" ${dis}></div>
+   <div><label>${L('Short code (invoice no.)','छोटा कोड (इनवॉइस नं.)')}</label><input class="inp" name="code" maxlength="6" placeholder="${esc(clCode(c))}" value="${esc(c.code||'')}" ${dis}></div>
+   <div><label>${L('Client GSTIN','क्लाइंट GSTIN')}</label><input class="inp" name="gstin" maxlength="15" value="${esc(c.gstin||'')}" ${dis}></div>
+   <div><label>${L('GST type','GST का प्रकार')}</label><select class="inp" name="igst" ${dis}><option value="0" ${c.igst?'':'selected'}>${L('Same state: CGST + SGST','एक ही राज्य: CGST + SGST')}</option><option value="1" ${c.igst?'selected':''}>${L('Other state: IGST','दूसरा राज्य: IGST')}</option></select></div>
    <div><label>${L('Sites','साइट')}</label><input class="inp" type="number" min="1" name="sites" value="${+c.sites||1}" ${dis}></div>
    <div><label>${L('Contact person','संपर्क व्यक्ति')}</label><input class="inp" name="person" value="${esc(c.person||'')}" ${dis}></div>
    <div><label>${L('Mobile','मोबाइल')}</label><input class="inp" name="mobile" value="${esc(c.mobile||'')}" ${dis}></div>
@@ -104,12 +116,12 @@ function setHTML(c){const E=isHR(), dis=E?'':'disabled';
    ${c.lead?`<small style="color:var(--muted)">${L('Came from New Clients','नए क्लाइंट से आया')}</small>`:''}<div id="clSetE" style="color:var(--bad);font-size:12px"></div>
    ${E?`<div class="acts"><button class="btn btn-p">${t_('save')}</button></div>`:`<small style="color:var(--muted)">${L('Only Admin and HR change the client settings.','क्लाइंट सेटिंग सिर्फ़ Admin और HR बदलते हैं।')}</small>`}</form>`}
 function readSet(f,c){const v=Object.fromEntries(new FormData(f));if(!(v.name||'').trim())return L('Client name is needed','क्लाइंट का नाम ज़रूरी है');if(!v.branch)return L('Choose the branch','ब्रांच चुनें');
-  Object.assign(c,{name:v.name.trim(),branch:+v.branch||v.branch,fo:+v.fo||0,str:Math.max(0,+v.str||0),rate:Math.max(0,+v.rate||0),gst:v.gst==='1',abs:v.abs!=='0',div:v.div==='30'?'30':'actual',tds:v.tds==='1',sites:Math.max(1,+v.sites||1),person:(v.person||'').trim(),mobile:(v.mobile||'').trim(),address:(v.address||'').trim(),active:v.active!=='0'});return ''}
-function newClient(){const c={id:0,name:'',branch:(DATA.branches[0]||{}).id,fo:0,str:1,rate:0,gst:true,abs:true,div:'actual',tds:false,sites:1,active:true};
+  Object.assign(c,{name:v.name.trim(),branch:+v.branch||v.branch,fo:+v.fo||0,str:Math.max(0,+v.str||0),rate:Math.max(0,+v.rate||0),gst:v.gst==='1',abs:v.abs!=='0',div:['30','26'].includes(v.div)?v.div:'actual',tds:+v.tds||0,ext:v.ext!=='0',terms:Math.max(0,+v.terms||0),start:v.start||'',code:(v.code||'').trim().toUpperCase(),gstin:(v.gstin||'').trim().toUpperCase(),igst:v.igst==='1',sites:Math.max(1,+v.sites||1),person:(v.person||'').trim(),mobile:(v.mobile||'').trim(),address:(v.address||'').trim(),active:v.active!=='0'});return ''}
+function newClient(){const c={id:0,name:'',branch:(DATA.branches[0]||{}).id,fo:0,str:1,rate:0,gst:true,abs:true,div:'actual',tds:0,ext:true,terms:30,start:T0(),sites:1,active:true};
   const bg=openModal(`<h3 style="margin-top:0">${L('New client','नया क्लाइंट')}</h3>${setHTML(c).replace(/^<form class="card" id="clSet">/,'').replace(/<\/form>$/,'')}`,
    (f,close)=>{const er=readSet(f,c);if(er)return f.querySelector('#clSetE').textContent=er;c.id=++seq;c.from=T0();c.by=meId();CLCLI.push(c);audit('Client Live','Client created',c.name,'');close();CL.v='view';CL.cid=c.id;CL.tab='map';toast(t_('saved'));render()});
   const m=bg&&bg.querySelector('.modal');if(m)m.style.maxWidth='760px'}
-window.clAddClient=function(o){const c={id:++seq,name:o.name,branch:o.branch,fo:+o.fo||0,str:+o.str||0,rate:+o.rate||0,gst:o.gst!==false,abs:true,div:'actual',tds:false,sites:+o.sites||1,person:o.person||'',mobile:o.mobile||'',address:o.address||'',active:true,from:T0(),by:meId(),lead:o.lead||0};CLCLI.push(c);audit('Client Live','Client from CRM',c.name,'');return c};
+window.clAddClient=function(o){const c={id:++seq,name:o.name,branch:o.branch,fo:+o.fo||0,str:+o.str||0,rate:+o.rate||0,gst:o.gst!==false,abs:true,div:'actual',tds:0,ext:true,terms:30,start:T0(),sites:+o.sites||1,person:o.person||'',mobile:o.mobile||'',address:o.address||'',active:true,from:T0(),by:meId(),lead:o.lead||0};CLCLI.push(c);audit('Client Live','Client from CRM',c.name,'');return c};
 window.clOpen=function(id){CL.v='view';CL.cid=+id;CL.tab='map';state.page='clientlive';render()};
 /* ---------- mapping actions ---------- */
 function doMap(c){const from=(document.getElementById('clPf')||{}).value||T0(), to=CL.pt==='F'?((document.getElementById('clPt')||{}).value||''):'';
@@ -122,7 +134,7 @@ function doMap(c){const from=(document.getElementById('clPf')||{}).value||T0(), 
     else{cur.end=prev;if(backM&&!backM.end)backM.end=prev}}
   CLMAP.push(nm_);audit('Client Live','Mapped',(empOf(eid)||{}).name+' → '+c.name,CL.pt==='F'?from+' to '+to:'Permanent from '+from);toast(L('Mapped','मैप हो गया'));CL.pick=null;CL.eq='';render()}
 /* ---------- the page and its clicks ---------- */
-function page(){sweep();return CL.v==='view'?viewHTML():dashHTML()}
+function page(){sweep();try{window.clBillSweep&&clBillSweep()}catch(e){}return CL.v==='view'?viewHTML():dashHTML()}
 try{
   MODS.push({id:'clientlive',name:['Running Sites','चालू साइट'],desc:['Running client sites: strength, deployment (mapping) of employees, billing','चालू क्लाइंट साइट: स्वीकृत संख्या, कर्मचारियों की तैनाती (मैपिंग), बिलिंग'],pages:['clientlive'],needs:[]});
   PAGEMOD.clientlive='clientlive';if(LIC&&LIC.mods&&!('clientlive' in LIC.mods))LIC.mods.clientlive=true;

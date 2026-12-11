@@ -1,0 +1,273 @@
+/* Running Sites: the attendance of each client site, the monthly bill and the payments.
+   Attendance: a guard counts for a client on the days he is mapped there. His duty comes from Time Office (P = 1, half day = 0.5);
+   the field officer can mark P or A himself where there is no machine (a click on the day, or "Today" on the phone).
+   A relief guard who covers someone's off or absence adds a duty (R); an extra guard the client asked for is an extra duty (X).
+   A day counts at most the strength: duty done = sum of min(strength, guards present + relief) over the days.
+   The field officer submits the month, HR locks it. The bill is made only from a locked month (its numbers are frozen at the lock).
+   Bill: contract (strength x rate; pro-rata when billing starts in the month) - short duties x (rate / divisor) + extra duties x (rate / divisor),
+   then GST 18% (CGST + SGST, or IGST), then the TDS the client cuts. The number is given at approval: CODE/BRANCH/FY/0001, one series per branch and year.
+   Payments: each payment (with the TDS cut) goes to the oldest open bills first. Sent bills not paid by the due date remind the field officer and HR. */
+var CLDUTY=[], CLMON=[], CLBILL=[], CLPAY=[];
+(function(){
+const T0=()=>TODAY_S, ad=(d,n)=>addD(d,n);
+const dd=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const fd=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?`${m[3]}/${m[2]}/${m[1].slice(2)}`:'—'};
+const r2=n=>Math.round((+n||0)*100)/100;
+const rs=n=>'₹'+Math.round(+n||0).toLocaleString('en-IN');
+const rs2=n=>'₹'+(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const e_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0'), p4=n=>String(n).padStart(4,'0');
+const empOf=id=>DATA.emps.find(e=>+e.id===+id);
+const cliOf=id=>CLCLI.find(c=>+c.id===+id);
+const brName=id=>{try{return nm('branches',id)}catch(e){return ''}};
+const meId=()=>{try{return +me()}catch(e){return 0}};
+const isHR=()=>window.clIsHR?clIsHR():['admin','hr'].includes(state.role);
+const canMap=c=>!!c&&(window.clCanMap?clCanMap(c):isHR());
+const seeCli=c=>!!c&&(window.clSeeCli?clSeeCli(c):isHR());
+const mapsOn=(cid,d)=>window.clMapsOn?clMapsOn(cid,d):[];
+const tdsOf=c=>window.clTdsOf?clTdsOf(c):(c.tds===true?2:(+c.tds||0));
+const codeOf=c=>window.clCode?clCode(c):'CL';
+const dmo=mk=>monthDays(mk);
+const mkName=mk=>{try{return mkP(mk)}catch(e){return mk}};
+const prevMk=mk=>{const y=+mk.slice(0,4), m=+mk.slice(5,7);return m===1?`${y-1}-12`:`${y}-${p2(m-1)}`};
+const mkList=()=>{const out=[];let m=curMk();for(let i=0;i<13;i++){out.push(m);m=prevMk(m)}return out};
+const S={amk:null,bmk:null,rq:'',rk:'R',rd:''};
+const wdN=d=>['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(d+'T00:00:00Z').getUTCDay()];
+
+/* ---------- the month of a client: open, submitted or locked ---------- */
+const monOf=(cid,mk)=>CLMON.find(x=>+x.cl===+cid&&x.mk===mk);
+const stOf=(cid,mk)=>{const m=monOf(cid,mk);return m&&m.st?m.st:'open'};
+const stPill=st=>st==='lock'?`<span class="pill p-ok">${L('Locked','लॉक')}</span>`:st==='sub'?`<span class="pill p-teal">${L('Submitted','सबमिट')}</span>`:`<span class="pill">${L('Open','खुला')}</span>`;
+
+/* ---------- the duty count of a client in a month ---------- */
+const manOf=(cid,eid,d)=>CLDUTY.find(x=>+x.cl===+cid&&+x.emp===+eid&&x.d===d&&(x.k==='P'||x.k==='A'));
+function calc(c,mk){
+  const first=mk+'-01', last=mk+'-'+p2(dmo(mk)), st0=c.start||c.from||first, from=st0>first?st0:first, to=last<T0()?last:T0();
+  const dates=[];for(let d=from;d<=to;d=ad(d,1))dates.push(d);
+  const full=dmo(mk), bdays=from<=last?dd(from,last)+1:0, str=+c.str||0;
+  const mapDay={}, ids=[];dates.forEach(d=>{const s=new Set();mapsOn(c.id,d).forEach(m=>{s.add(+m.emp);if(!ids.includes(+m.emp))ids.push(+m.emp)});mapDay[d]=s});
+  const emps=ids.map(empOf).filter(Boolean);
+  let g={rows:[],has:[]};try{if(emps.length&&dates.length)g=agGrid(emps,dates[0],dates[dates.length-1])}catch(e){}
+  const day={};dates.forEach(d=>day[d]={v:0,r:0,x:0});
+  const rows=emps.map((e,i)=>{let duty=0,ab=0;const cells=dates.map((d,j)=>{if(!mapDay[d].has(+e.id))return{on:false};
+      const tc=(g.rows[i]&&g.rows[i].cells[j])||{c:''}, man=manOf(c.id,e.id,d), on=man&&!man.off, code=on?man.k:tc.c, v=code==='P'?1:code==='HD'?.5:0;
+      day[d].v+=v;duty+=v;if(code==='A')ab++;return{on:true,code,man:!!on,v,d}});
+    return{e,cells,duty,ab}});
+  const act=k=>CLDUTY.filter(x=>!x.off&&x.k===k&&+x.cl===+c.id&&x.d>=from&&x.d<=to);
+  const grp=k=>{const m={};act(k).forEach(x=>{(m[x.emp]=m[x.emp]||{e:empOf(x.emp)||{id:x.emp,name:'?',code:''},days:{},n:0,ids:[]});m[x.emp].days[x.d]=(m[x.emp].days[x.d]||0)+1;m[x.emp].n++;m[x.emp].ids.push(x.id);day[x.d][k==='R'?'r':'x']++});return Object.values(m)};
+  const relief=grp('R'), extra=grp('X');
+  let done=0, ex=0;dates.forEach(d=>{done+=Math.min(str,day[d].v+day[d].r);ex+=day[d].x});done=r2(done);
+  const req=str*dates.length;
+  return{mk,dates,rows,relief,extra,req,done,short:r2(Math.max(0,req-done)),extra_:ex,str,bdays,full,partial:bdays<full,has:g.has||[],day}}
+const snapOf=K=>({req:K.req,done:K.done,short:K.short,extra:K.extra_,str:K.str,bdays:K.bdays,full:K.full,days:K.dates.length,at:T0(),
+  rows:K.rows.map(r=>({emp:+r.e.id,name:r.e.name,code:r.e.code,duty:r.duty,ab:r.ab})),
+  relief:K.relief.map(r=>({emp:+r.e.id,name:r.e.name,code:r.e.code,n:r.n})),extraRows:K.extra.map(r=>({emp:+r.e.id,name:r.e.name,code:r.e.code,n:r.n}))});
+
+/* ---------- the bill from the frozen month ---------- */
+function billCalc(c,sn){const rate=+c.rate||0, div=c.div==='30'?30:c.div==='26'?26:sn.full, per=div?rate/div:0;
+  const contract=sn.bdays<sn.full?sn.str*per*sn.bdays:sn.str*rate, cut=c.abs!==false, ext=c.ext!==false;
+  const shortAmt=cut?sn.short*per:0, extraAmt=ext?sn.extra*per:0, taxable=r2(contract-shortAmt+extraAmt), gst=c.gst?r2(taxable*.18):0, total=Math.round(taxable+gst), tr=tdsOf(c), tds=Math.round(taxable*tr/100);
+  return{rate,div,per:r2(per),str:sn.str,bdays:sn.bdays,full:sn.full,contract:r2(contract),short:sn.short,shortAmt:r2(shortAmt),cut,extra:sn.extra,extraAmt:r2(extraAmt),ext,taxable,gstOn:!!c.gst,igst:!!c.igst,gst,total,tdsRate:tr,tds,net:total-tds}}
+const billsOf=cid=>CLBILL.filter(b=>+b.cl===+cid);
+const curBill=(cid,mk)=>CLBILL.find(b=>+b.cl===+cid&&b.mk===mk&&b.st!=='old');
+const fyOf=d=>{const y=+d.slice(0,4), m=+d.slice(5,7), s=m>=4?y:y-1;return `${String(s).slice(2)}-${String(s+1).slice(2)}`};
+const brCode=c=>(brName(c.branch)||'BR').replace(/[^A-Za-z]/g,'').slice(0,3).toUpperCase()||'BR';
+function nextNo(c,date){const br=brCode(c), fy=fyOf(date), mid=`/${br}/${fy}/`;let n=0;
+  CLBILL.forEach(b=>{if(b.no&&b.no.includes(mid)){const k=+(/(\d+)$/.exec(b.no)||[])[1]||0;if(k>n)n=k}});return `${codeOf(c)}${mid}${p4(n+1)}`}
+/* payments go to the oldest open bills first; what is left over is an advance */
+function allocs(cid){const out={adv:0}, bs=billsOf(cid).filter(b=>b.st==='appr'||b.st==='sent').sort((a,b)=>a.mk<b.mk?-1:a.mk>b.mk?1:a.id-b.id), left=bs.map(b=>({b,o:b.calc.total}));
+  CLPAY.filter(p=>+p.cl===+cid).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.id-b.id).forEach(p=>{let v=(+p.amt||0)+(+p.tds||0);left.forEach(x=>{if(v<=0||x.o<=0)return;const u=Math.min(v,x.o);x.o-=u;v-=u;out[x.b.id]=(out[x.b.id]||0)+u});out.adv+=v});
+  return out}
+const outOf=(b,al)=>b.st==='appr'||b.st==='sent'?Math.max(0,r2(b.calc.total-((al||allocs(b.cl))[b.id]||0))):0;
+function bStat(b,al){if(b.st==='old')return['old',L('Replaced','बदला गया'),''];if(b.st==='draft')return['draft',L('Draft','ड्राफ़्ट'),'p-warn'];
+  const o=outOf(b,al);if(o<=0)return['paid',L('Paid','मिल गया'),'p-ok'];const got=b.calc.total-o;
+  if(b.st==='sent'&&b.due&&b.due<T0())return['due',got>0?L('Overdue · part paid','बकाया · कुछ मिला'):L('Overdue','बकाया'),'p-bad'];
+  if(got>0)return['part',L('Part paid','कुछ मिला'),'p-teal'];return b.st==='sent'?['sent',L('Sent','भेजा'),'p-teal']:['appr',L('Approved','मंज़ूर'),'p-teal']}
+
+/* ---------- Attendance tab ---------- */
+function attHTML(c){const ms=mkList(), mk=ms.includes(S.amk)?S.amk:curMk(), st=stOf(c.id,mk), mon=monOf(c.id,mk), H=isHR();
+  const E=canMap(c)&&(st==='open'||(st==='sub'&&H)), K=calc(c,mk), past=mk<curMk();
+  const k=(lab,v,sub,col)=>`<div class="card pc-k" style="padding:10px 14px;margin:0;border-top:3px solid ${col||'var(--teal)'}"><small style="color:var(--muted)">${lab}</small><b style="display:block;font-size:22px;line-height:1.2">${v}</b><small style="color:var(--muted)">${sub||''}</small></div>`;
+  const sn=mon&&mon.snap, moved=st==='lock'&&sn&&(sn.done!==K.done||sn.extra!==K.extra_||sn.req!==K.req);
+  const cls=x=>!x.on?'sb-x':x.code==='P'?'sb-p':x.code==='HD'?'sb-h':x.code==='A'?'sb-a':x.code==='WO'||x.code==='H'?'sb-w':x.code==='LV'||x.code==='LWP'?'sb-l':'sb-n';
+  const txt=x=>!x.on?'–':x.code==='WO'?'WO':x.code||'·';
+  const head=`<tr><th class="n">${L('Guard','गार्ड')}</th>${K.dates.map(d=>`<th class="${d===T0()?'sb-td':''}">${+d.slice(8)}<br><small>${wdN(d)}</small></th>`).join('')}<th>${L('Duty','ड्यूटी')}</th><th>A</th></tr>`;
+  const body=K.rows.map(r=>`<tr><td class="n"><b>${e_(r.e.name)}</b><small>${e_(r.e.code||'')}</small></td>${r.cells.map(x=>`<td class="${cls(x)}${x.man?' sb-m':''}${x.on&&x.d===T0()?' sb-td':''}"${E&&x.on?` data-clcell="${r.e.id}|${x.d}" title="${L('Click: P → A → as per Time Office','क्लिक: P → A → टाइम ऑफ़िस के अनुसार')}"`:''}>${txt(x)}</td>`).join('')}<td><b>${r.duty}</b></td><td>${r.ab||''}</td></tr>`).join('')
+   +K.relief.map(r=>`<tr><td class="n"><b>${e_(r.e.name)}</b><small>${L('Relief','रिलीवर')} · ${e_(r.e.code||'')}</small></td>${K.dates.map(d=>`<td class="${r.days[d]?'sb-r':'sb-x'}">${r.days[d]?'R':'·'}</td>`).join('')}<td><b>${r.n}</b></td><td></td></tr>`).join('')
+   +K.extra.map(r=>`<tr><td class="n"><b>${e_(r.e.name)}</b><small>${L('Extra duty','एक्स्ट्रा ड्यूटी')} · ${e_(r.e.code||'')}</small></td>${K.dates.map(d=>`<td class="${r.days[d]?'sb-d':'sb-x'}">${r.days[d]?'X':'·'}</td>`).join('')}<td><b>${r.n}</b></td><td></td></tr>`).join('')
+   +`<tr class="sb-tot"><td class="n">${L('Counted','गिनी गई')}</td>${K.dates.map(d=>{const v=Math.min(K.str,K.day[d].v+K.day[d].r);return `<td class="${v<K.str?'sb-a':''}">${v}</td>`}).join('')}<td>${K.done}</td><td></td></tr>`;
+  const today=E&&mk===curMk()?mapsOn(c.id,T0()).map(m=>empOf(m.emp)).filter(Boolean):[];
+  const entries=CLDUTY.filter(x=>!x.off&&(x.k==='R'||x.k==='X')&&+x.cl===+c.id&&x.d.slice(0,7)===mk).sort((a,b)=>a.d<b.d?1:-1);
+  const note=(()=>{try{return agNote({has:K.has})}catch(e){return ''}})();
+  return `<div class="tools"><select class="inp" data-clamk style="max-width:170px">${ms.map(m=>`<option value="${m}" ${m===mk?'selected':''}>${mkName(m)}</option>`).join('')}</select>${stPill(st)}
+   ${mon&&mon.subBy&&st!=='open'?`<small style="color:var(--muted)">${L('Submitted by','सबमिट')}: ${e_((empOf(mon.subBy)||{}).name||'')} · ${fd(mon.subAt)}</small>`:''}<span class="grow"></span>
+   ${st==='open'&&canMap(c)&&past?`<button class="btn btn-p btn-s" data-clsub>${L('Submit month','महीना सबमिट करें')}</button>`:''}
+   ${H&&st!=='lock'&&past?`<button class="btn btn-p btn-s" data-cllock>${L('Lock for billing','बिलिंग के लिए लॉक करें')}</button>`:''}
+   ${H&&st!=='open'?`<button class="btn btn-o btn-s" data-clunlock>${st==='sub'?L('Send back','वापस भेजें'):L('Unlock','अनलॉक')}</button>`:''}</div>
+  ${!past?`<small style="color:var(--muted);display:block;margin:-4px 0 8px">${L('Days up to today. The month is submitted and locked after it ends.','आज तक के दिन। महीना ख़त्म होने के बाद सबमिट और लॉक होगा।')}</small>`:''}
+  ${moved?`<p class="pill p-warn" style="display:block;white-space:normal;margin:0 0 10px">${L(`Attendance changed after the lock (locked: ${sn.done} duty, now: ${K.done}). The bill uses the locked numbers; unlock and lock again to use the new ones.`,`लॉक के बाद अटेंडेंस बदली (लॉक: ${sn.done} ड्यूटी, अब: ${K.done})। बिल लॉक वाली संख्या से बनेगा; नई संख्या के लिए अनलॉक करके फिर लॉक करें।`)}</p>`:''}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:12px">
+   ${k(L('Duty needed','ज़रूरी ड्यूटी'),K.req,`${K.str} × ${K.dates.length} ${L('days','दिन')}`)}${k(L('Duty done','हुई ड्यूटी'),K.done,L('with relief','रिलीवर समेत'),'var(--ok)')}${k(L('Short','कम'),K.short,L('nobody came','कोई नहीं आया'),K.short?'var(--bad)':'var(--line)')}${k(L('Extra duty','एक्स्ट्रा ड्यूटी'),K.extra_,L('client asked','क्लाइंट ने माँगी'),'#c98a1b')}</div>
+  ${K.rows.length||K.relief.length||K.extra.length?`<div class="card tw" style="overflow:auto;padding:0"><table class="tbl sb-g"><thead>${head}</thead><tbody>${body}</tbody></table></div>`:`<div class="card" style="text-align:center;color:var(--muted);padding:22px">${K.dates.length?L('Nobody was mapped to this client in this month.','इस महीने इस क्लाइंट पर कोई मैप नहीं था।'):L('Billing of this client starts after this month.','इस क्लाइंट की बिलिंग इस महीने के बाद शुरू होती है।')}</div>`}
+  <div class="sb-lg"><span><b class="sb-p">P</b> ${L('present','हाज़िर')}</span><span><b class="sb-h">HD</b> ${L('half day','आधा दिन')}</span><span><b class="sb-a">A</b> ${L('absent','ग़ैर-हाज़िर')}</span><span><b class="sb-w">WO/H</b> ${L('off / holiday','छुट्टी')}</span><span><b class="sb-l">LV</b> ${L('leave','अवकाश')}</span><span><b class="sb-r">R</b> ${L('relief','रिलीवर')}</span><span><b class="sb-d">X</b> ${L('extra duty','एक्स्ट्रा')}</span><span><b class="sb-m" style="padding:0 4px">P</b> ${L('marked by the field officer','फ़ील्ड ऑफ़िसर ने लगाया')}</span>${note?`<span>${e_(note)}</span>`:''}</div>
+  ${today.length?`<div class="card" style="margin-top:12px"><b>${L("Today's attendance","आज की हाज़िरी")}</b> <small style="color:var(--muted)">${L('Where there is no machine. Your location is saved with the mark.','जहाँ मशीन नहीं है। हाज़िरी के साथ आपकी लोकेशन सेव होती है।')}</small>
+   <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:8px">${today.map(e=>{const m=manOf(c.id,e.id,T0()), v=m&&!m.off?m.k:'';return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>${e_(e.name)}</b><br><small style="color:var(--muted)">${e_(e.code||'')}</small></span><span style="display:flex;gap:4px"><button class="btn btn-s ${v==='P'?'btn-p':'btn-o'}" data-clmk="${e.id}|P">P</button><button class="btn btn-s ${v==='A'?'btn-d btn-p':'btn-o'}" data-clmk="${e.id}|A">A</button></span></div>`}).join('')}</div></div>`:''}
+  ${E&&K.dates.length?`<div class="card" style="margin-top:12px"><b>${L('Add relief or extra duty','रिलीवर या एक्स्ट्रा ड्यूटी जोड़ें')}</b>
+   <div class="tools" style="margin-top:8px;align-items:flex-end"><label style="margin:0;flex:1;min-width:200px">${L('Employee','कर्मचारी')}<input class="inp" id="clRq" list="clRl" placeholder="${L('Name or code','नाम या कोड')}" value="${e_(S.rq)}" style="width:100%"><datalist id="clRl">${DATA.emps.filter(x=>x.active!==false).slice(0,3000).map(x=>`<option value="${e_(x.name)} (${e_(x.code||x.id)})">`).join('')}</datalist></label>
+    <label style="margin:0">${L('Date','तारीख़')}<input class="inp" type="date" id="clRd" min="${K.dates[0]}" max="${K.dates[K.dates.length-1]}" value="${K.dates.includes(S.rd)?S.rd:K.dates[K.dates.length-1]}"></label>
+    <label style="margin:0">${L('Type','प्रकार')}<select class="inp" id="clRk"><option value="R" ${S.rk==='R'?'selected':''}>${L('Relief (covers someone)','रिलीवर (किसी की जगह)')}</option><option value="X" ${S.rk==='X'?'selected':''}>${L('Extra duty (client asked)','एक्स्ट्रा ड्यूटी (क्लाइंट ने माँगी)')}</option></select></label>
+    <button class="btn btn-p btn-s" data-cladd>${L('Add','जोड़ें')}</button></div>
+   ${entries.length?`<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px">${entries.map(x=>`<span class="pill" style="display:inline-flex;gap:6px;align-items:center">${fd(x.d)} · ${x.k==='R'?'R':'X'} · ${e_((empOf(x.emp)||{}).name||'?')}<button type="button" data-cldel="${x.id}" title="${L('Remove','हटाएँ')}" style="border:0;background:none;cursor:pointer;color:var(--bad);font-size:14px;line-height:1">×</button></span>`).join('')}</div>`:''}</div>`:''}`}
+
+/* ---------- Billing tab ---------- */
+function linesHTML(x,c){const pc=x.per;return `<table class="tbl sb-b"><tbody>
+  <tr><td>${L('Contract','कॉन्ट्रैक्ट')}: ${x.str} × ${rs(x.rate)}${x.bdays<x.full?` × ${x.bdays}/${x.div} ${L('days (pro-rata)','दिन (अनुपात में)')}`:''}</td><td>${rs2(x.contract)}</td></tr>
+  <tr><td>${L('Short duty','कम ड्यूटी')}: ${x.short} × ${rs2(pc)}<small>${x.cut?L('1 duty = rate ÷ ','1 ड्यूटी = रेट ÷ ')+x.div:L('no cut for absence','अनुपस्थिति पर कटौती नहीं')}</small></td><td class="sb-neg">${x.cut&&x.shortAmt?'− '+rs2(x.shortAmt):'₹0.00'}</td></tr>
+  <tr><td>${L('Extra duty','एक्स्ट्रा ड्यूटी')}: ${x.extra} × ${rs2(pc)}<small>${x.ext?L('client asked','क्लाइंट ने माँगी'):L('not billed','बिल नहीं होगी')}</small></td><td>${x.ext&&x.extraAmt?'+ '+rs2(x.extraAmt):'₹0.00'}</td></tr>
+  <tr class="sb-s"><td>${L('Taxable amount','टैक्स योग्य रकम')}</td><td>${rs2(x.taxable)}</td></tr>
+  <tr><td>${x.gstOn?(x.igst?'IGST 18%':'CGST 9% + SGST 9%'):L('GST: none','GST: नहीं')}</td><td>${rs2(x.gst)}</td></tr>
+  <tr class="sb-s"><td>${L('Invoice total','इनवॉइस कुल')} <small>${L('rounded','राउंड')}</small></td><td>${rs(x.total)}</td></tr>
+  <tr><td>TDS ${x.tdsRate?x.tdsRate+'%':'—'}<small>${L('the client cuts it (on the taxable amount)','क्लाइंट काटेगा (टैक्स योग्य रकम पर)')}</small></td><td class="sb-neg">${x.tds?'− '+rs(x.tds):'₹0'}</td></tr>
+  <tr class="sb-n2"><td>${L('We should get','हमें मिलना चाहिए')}</td><td>${rs(x.net)}</td></tr></tbody></table>`}
+function billHTML(c){const ms=mkList().filter(m=>m<curMk()), mk=ms.includes(S.bmk)?S.bmk:ms[0], st=stOf(c.id,mk), mon=monOf(c.id,mk), H=isHR(), b=curBill(c.id,mk), al=allocs(c.id);
+  let main='';
+  if(b){const s=bStat(b,al);main=`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><b>${b.no?e_(b.no):L('Draft: the number comes on approval','ड्राफ़्ट: नंबर मंज़ूरी पर मिलेगा')}${b.ver>1?` <small style="color:var(--muted)">v${b.ver}</small>`:''} · ${mkName(b.mk)}</b><span class="pill ${s[2]}">${s[1]}</span></div>
+     <small style="color:var(--muted)">${b.date?L('Invoice date','इनवॉइस तारीख़')+' '+fd(b.date):''}${b.due?' · '+L('Due','देय')+' '+fd(b.due):''}${b.st!=='draft'?' · '+L('Received','मिला')+' '+rs(b.calc.total-outOf(b,al)):''}</small>
+     ${linesHTML(b.calc,c)}
+     <div class="tools" style="margin-top:10px">${H&&b.st==='draft'?`<button class="btn btn-p btn-s" data-clbapp="${b.id}">${L('Approve','मंज़ूर करें')}</button><button class="btn btn-o btn-s btn-d" data-clbdel="${b.id}">${L('Delete draft','ड्राफ़्ट हटाएँ')}</button>`:''}${H&&b.st==='appr'?`<button class="btn btn-p btn-s" data-clbsent="${b.id}">${L('Mark as sent','भेजा गया')}</button>`:''}
+      ${b.st!=='draft'||H?`<button class="btn btn-o btn-s" data-clbpdf="${b.id}">${L('Invoice PDF','इनवॉइस PDF')}</button><button class="btn btn-o btn-s" data-clbann="${b.id}">${L('Duty annexure','ड्यूटी अनुलग्नक')}</button>`:''}${b.st==='sent'&&outOf(b,al)>0?`<button class="btn btn-o btn-s" data-cltab="pay">${L('Record payment →','पेमेंट दर्ज करें →')}</button>`:''}</div></div>`}
+  else if(st==='lock'&&mon&&mon.snap){const x=billCalc(c,mon.snap);main=`<div class="card"><b>${L('Bill preview','बिल का पूर्वावलोकन')} · ${mkName(mk)}</b> <small style="color:var(--muted)">${L('from the locked attendance','लॉक हुई अटेंडेंस से')}</small>${linesHTML(x,c)}${H?`<div class="tools" style="margin-top:10px"><button class="btn btn-p" data-clbmake>${L('Make the bill','बिल बनाएँ')}</button></div>`:''}</div>`}
+  else main=`<div class="card" style="text-align:center;color:var(--muted);padding:24px">${L(`The attendance of ${mkName(mk)} is ${st==='sub'?'submitted but not locked':'not locked yet'}. The bill is made from locked attendance.`,`${mkName(mk)} की अटेंडेंस ${st==='sub'?'सबमिट है पर लॉक नहीं':'अभी लॉक नहीं'}। बिल लॉक हुई अटेंडेंस से बनता है।`)}<br><button class="btn btn-o btn-s" style="margin-top:10px" data-clgoatt="${mk}">${L('Open attendance','अटेंडेंस खोलें')}</button></div>`;
+  const all=billsOf(c.id).sort((a,b)=>a.mk<b.mk?1:a.mk>b.mk?-1:b.id-a.id);
+  const rules=[[L('Rate','रेट'),rs(c.rate)],[L('Day divisor','दिन का भाजक'),c.div==='30'?'30':c.div==='26'?'26':L('actual days','असली दिन')],[L('Cut for absence','अनुपस्थिति पर कटौती'),c.abs!==false?L('Yes','हाँ'):L('No','नहीं')],[L('Bill extra duty','एक्स्ट्रा ड्यूटी का बिल'),c.ext!==false?L('Yes','हाँ'):L('No','नहीं')],['GST',c.gst?(c.igst?'IGST 18%':'CGST+SGST 18%'):L('No','नहीं')],['TDS',tdsOf(c)?tdsOf(c)+'%':L('No','नहीं')],[L('Payment terms','पेमेंट की मियाद'),(c.terms==null?30:+c.terms)+' '+L('days','दिन')]];
+  return `<div class="tools"><select class="inp" data-clbmk style="max-width:170px">${ms.map(m=>`<option value="${m}" ${m===mk?'selected':''}>${mkName(m)}</option>`).join('')}</select>${stPill(st)}</div>
+  <div class="clg"><div style="min-width:0">${main}</div>
+   <div style="min-width:0"><div class="card"><h3 style="margin:0 0 6px">${L('Rules of this client','इस क्लाइंट के नियम')}</h3>${rules.map(([a,v])=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line);font-size:13px"><span style="color:var(--muted)">${a}</span><b>${v}</b></div>`).join('')}${H?`<button class="btn btn-o btn-s" style="margin-top:8px" data-cltab="set">${L('Change in Client settings','क्लाइंट सेटिंग में बदलें')}</button>`:''}</div>
+   <div class="card"><h3 style="margin:0 0 6px">${L('All bills','सभी बिल')}</h3>${all.map(x=>{const s=bStat(x,al);return `<div data-clbgo="${x.mk}" style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px;cursor:pointer;${x.st==='old'?'opacity:.55;text-decoration:line-through':''}"><span><b>${e_(x.no||L('Draft','ड्राफ़्ट'))}</b>${x.ver>1?' v'+x.ver:''}<br><small style="color:var(--muted)">${mkName(x.mk)} · ${rs(x.calc.total)}</small></span><span class="pill ${s[2]}" style="align-self:flex-start;white-space:nowrap">${s[1]}</span></div>`}).join('')||`<small style="color:var(--muted)">${L('No bill yet','अभी कोई बिल नहीं')}</small>`}</div></div></div>`}
+
+/* ---------- Payments tab ---------- */
+function payHTML(c){const H=isHR(), al=allocs(c.id), bs=billsOf(c.id).filter(b=>b.st==='appr'||b.st==='sent').sort((a,b)=>a.mk<b.mk?1:-1), ps=CLPAY.filter(p=>+p.cl===+c.id).sort((a,b)=>a.d<b.d?1:-1);
+  const fy=fyOf(T0()), inFy=b=>fyOf(b.date||b.mk+'-01')===fy, billed=bs.filter(inFy).reduce((a,b)=>a+b.calc.total,0), got=ps.filter(p=>fyOf(p.d)===fy).reduce((a,p)=>a+(+p.amt||0)+(+p.tds||0),0);
+  const out=bs.reduce((a,b)=>a+outOf(b,al),0), open=bs.filter(b=>outOf(b,al)>0), oldest=open.length?Math.max(...open.map(b=>dd(b.date||T0(),T0()))):0;
+  const k=(lab,v,sub,col)=>`<div class="card pc-k" style="padding:10px 14px;margin:0;border-top:3px solid ${col||'var(--teal)'}"><small style="color:var(--muted)">${lab}</small><b style="display:block;font-size:22px;line-height:1.2">${v}</b><small style="color:var(--muted)">${sub||''}</small></div>`;
+  return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:12px">${k(L('Billed this year','इस साल का बिल'),rs(billed),'FY '+fy)}${k(L('Received','मिला'),rs(got),L('with TDS','TDS समेत'),'var(--ok)')}${k(L('Outstanding','बकाया'),rs(out),open.length+' '+L('bills','बिल'),out?'var(--bad)':'var(--line)')}${k(L('Oldest unpaid','सबसे पुराना बकाया'),open.length?oldest+' '+L('days','दिन'):'—','', oldest>60?'var(--bad)':'#c98a1b')}${al.adv>0?k(L('Advance','एडवांस'),rs(al.adv),L('not adjusted yet','अभी समायोजित नहीं'),'var(--ok)'):''}</div>
+  <div class="card tw" style="overflow:auto"><table class="tbl"><thead><tr><th>${L('Invoice','इनवॉइस')}</th><th>${L('Month','महीना')}</th><th style="text-align:right">${L('Total','कुल')}</th><th style="text-align:right">TDS</th><th style="text-align:right">${L('Received','मिला')}</th><th style="text-align:right">${L('Outstanding','बकाया')}</th><th>${L('Due','देय')}</th><th>${t_('status')}</th></tr></thead><tbody>
+   ${bs.map(b=>{const s=bStat(b,al), o=outOf(b,al);return `<tr><td>${e_(b.no||'—')}</td><td>${mkName(b.mk)}</td><td style="text-align:right">${rs(b.calc.total)}</td><td style="text-align:right">${b.calc.tds?rs(b.calc.tds):'—'}</td><td style="text-align:right">${rs(b.calc.total-o)}</td><td style="text-align:right"><b>${rs(o)}</b></td><td>${b.due?fd(b.due):'—'}</td><td><span class="pill ${s[2]}">${s[1]}</span></td></tr>`}).join('')||`<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px">${L('No approved bill yet','अभी कोई मंज़ूर बिल नहीं')}</td></tr>`}</tbody></table></div>
+  ${H?`<div class="card" style="margin-top:12px"><b>${L('Record a payment','पेमेंट दर्ज करें')}</b>
+   <div class="tools" style="margin-top:8px;align-items:flex-end"><label style="margin:0">${L('Date','तारीख़')}<input class="inp" type="date" id="clPd" value="${T0()}"></label><label style="margin:0">${L('Amount received (₹)','मिली रकम (₹)')}<input class="inp" type="number" min="0" id="clPa"></label><label style="margin:0">${L('TDS cut (₹)','काटा गया TDS (₹)')}<input class="inp" type="number" min="0" id="clPt2" value="0"></label><label style="margin:0">${L('Mode','माध्यम')}<select class="inp" id="clPm"><option>NEFT / RTGS</option><option>Cheque</option><option>UPI</option><option>Cash</option></select></label><label style="margin:0;flex:1;min-width:150px">${L('UTR / cheque no.','UTR / चेक नं.')}<input class="inp" id="clPr" style="width:100%"></label><button class="btn btn-p btn-s" data-clpay>${t_('save')}</button></div>
+   <small style="color:var(--muted)">${L('A payment goes to the oldest bills first. Enter the TDS the client cut, so the bill closes in full.','पेमेंट पहले सबसे पुराने बिल में जुड़ती है। क्लाइंट ने जो TDS काटा वह भी लिखें, ताकि बिल पूरा बंद हो।')}</small></div>`:''}
+  <div class="card" style="margin-top:12px"><h3 style="margin:0 0 6px">${L('Payments received','मिली पेमेंट')}</h3>${ps.map(p=>`<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px;align-items:center"><span><b>${rs(p.amt)}</b>${+p.tds?` + TDS ${rs(p.tds)}`:''} · ${e_(p.mode||'')}${p.ref?' · '+e_(p.ref):''}<br><small style="color:var(--muted)">${fd(p.d)} · ${e_((empOf(p.by)||{}).name||'')}</small></span>${H?`<button class="btn btn-o btn-s btn-d" data-clpdel="${p.id}">${L('Delete','हटाएँ')}</button>`:''}</div>`).join('')||`<small style="color:var(--muted)">${L('No payment yet','अभी कोई पेमेंट नहीं')}</small>`}</div>`}
+
+/* ---------- the dashboard: billing of all clients ---------- */
+window.clDashBill=function(cs){if(!cs||!cs.length)return'';const mk=prevMk(curMk());let tot=0;const age=[0,0,0];
+  const rows=cs.map(c=>{const al=allocs(c.id), bs=billsOf(c.id).filter(b=>b.st==='appr'||b.st==='sent');let o=0;bs.forEach(b=>{const v=outOf(b,al);o+=v;const a=dd(b.date||T0(),T0());age[a<=30?0:a<=60?1:2]+=v});tot+=o;
+    const b=curBill(c.id,mk), s=b?bStat(b,al):null;return{c,st:stOf(c.id,mk),b,s,o}});
+  return `<div class="card tw" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-end"><h3 style="margin:0">${L('Billing','बिलिंग')} · ${mkName(mk)}</h3>
+   <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px"><span>${L('Outstanding','बकाया')}: <b style="color:${tot?'var(--bad)':'inherit'}">${rs(tot)}</b></span><span style="color:var(--muted)">0–30 ${L('days','दिन')}: <b>${rs(age[0])}</b></span><span style="color:var(--muted)">31–60: <b>${rs(age[1])}</b></span><span style="color:var(--muted)">60+: <b style="color:${age[2]?'var(--bad)':'inherit'}">${rs(age[2])}</b></span></div></div>
+   <table class="tbl" style="margin-top:8px"><thead><tr><th>${L('Client','क्लाइंट')}</th><th>${L('Attendance','अटेंडेंस')}</th><th>${L('Bill','बिल')}</th><th style="text-align:right">${L('Outstanding','बकाया')}</th></tr></thead><tbody>
+   ${rows.map(r=>`<tr data-clbopen="${r.c.id}" style="cursor:pointer"><td><b>${e_(r.c.name)}</b></td><td>${stPill(r.st)}</td><td>${r.s?`<span class="pill ${r.s[2]}">${r.s[1]}</span>`:`<span class="pill">${L('Not made','नहीं बना')}</span>`}</td><td style="text-align:right">${r.o?rs(r.o):'—'}</td></tr>`).join('')}</tbody></table></div>`};
+
+/* ---------- invoice and annexure (print to PDF) ---------- */
+function openDoc(html){try{window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank')}catch(e){toast(e.message)}}
+const docCss=`<style>body{font:13px/1.45 system-ui,Arial,sans-serif;color:#111;margin:28px;max-width:820px}h1{font-size:20px;margin:0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:6px 8px;text-align:left}th{background:#f2f4f3}.r{text-align:right}.mut{color:#555}.hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:14px}.box{border:1px solid #bbb;padding:8px 10px}@media print{button{display:none}}</style>`;
+function invoiceDoc(b,c){const x=b.calc, org=(typeof ORGS!=='undefined'&&ORGS)||{}, w=(()=>{try{return 'Rupees '+words(Math.round(x.total))+' Only'}catch(e){return ''}})();
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${e_(b.no||'Draft')}</title>${docCss}</head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
+  <div class="hd"><div>${(()=>{try{return window.clientLogoImg?clientLogoImg():''}catch(e){return ''}})()}<h1>${e_(org.org||'')}</h1><div class="mut">${e_(org.address||'')}</div>${org.gstin?`<div>GSTIN: <b>${e_(org.gstin)}</b></div>`:''}</div>
+   <div style="text-align:right"><h1>${b.no?'TAX INVOICE':'DRAFT INVOICE'}</h1><div>No: <b>${e_(b.no||'—')}</b>${b.ver>1?' (v'+b.ver+')':''}</div><div>Date: ${fd(b.date||T0())}</div><div>Service month: ${mkName(b.mk)}</div>${b.due?`<div>Due: ${fd(b.due)}</div>`:''}</div></div>
+  <div class="box" style="margin-bottom:12px"><div class="mut">Bill to</div><b>${e_(c.name)}</b><div>${e_(c.address||'')}</div>${c.gstin?`<div>GSTIN: ${e_(c.gstin)}</div>`:''}${c.person?`<div class="mut">Attn: ${e_(c.person)}${c.mobile?' · '+e_(c.mobile):''}</div>`:''}</div>
+  <table><thead><tr><th>Description</th><th>SAC</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount (₹)</th></tr></thead><tbody>
+   <tr><td>Security services, ${mkName(b.mk)} — ${x.str} guards${x.bdays<x.full?` (pro-rata ${x.bdays}/${x.div} days)`:''}</td><td>998525</td><td class="r">${x.str}</td><td class="r">${r2(x.rate).toLocaleString('en-IN')}</td><td class="r">${x.contract.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>
+   ${x.cut&&x.shortAmt?`<tr><td>Less: short duties (${x.short} × rate ÷ ${x.div})</td><td></td><td class="r">${x.short}</td><td class="r">${x.per.toLocaleString('en-IN')}</td><td class="r">− ${x.shortAmt.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>`:''}
+   ${x.ext&&x.extraAmt?`<tr><td>Add: extra duties asked by the client</td><td>998525</td><td class="r">${x.extra}</td><td class="r">${x.per.toLocaleString('en-IN')}</td><td class="r">${x.extraAmt.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>`:''}
+   <tr><td colspan="4" class="r"><b>Taxable value</b></td><td class="r"><b>${x.taxable.toLocaleString('en-IN',{minimumFractionDigits:2})}</b></td></tr>
+   ${x.gstOn?(x.igst?`<tr><td colspan="4" class="r">IGST 18%</td><td class="r">${x.gst.toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>`:`<tr><td colspan="4" class="r">CGST 9%</td><td class="r">${r2(x.gst/2).toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr><tr><td colspan="4" class="r">SGST 9%</td><td class="r">${r2(x.gst-r2(x.gst/2)).toLocaleString('en-IN',{minimumFractionDigits:2})}</td></tr>`):''}
+   <tr><td colspan="4" class="r"><b>Invoice total (rounded)</b></td><td class="r"><b>${x.total.toLocaleString('en-IN')}</b></td></tr></tbody></table>
+  ${w?`<p><b>Amount in words:</b> ${e_(w)}</p>`:''}${x.tdsRate?`<p class="mut">TDS ${x.tdsRate}% on the taxable value (₹${x.tds.toLocaleString('en-IN')}) is to be cut by the client. Net payable: ₹${x.net.toLocaleString('en-IN')}.</p>`:''}
+  ${org.bank?`<p><b>Bank details:</b> ${e_(org.bank)}</p>`:''}<p class="mut">Duty details are in the annexure.</p>
+  <div style="margin-top:50px;text-align:right">For ${e_(org.org||'')}<br><br><br>Authorised signatory</div></body></html>`}
+function annexDoc(b,c){const s=b.snap||{rows:[],relief:[],extraRows:[]}, x=b.calc;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Annexure ${e_(b.no||'')}</title>${docCss}</head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
+  <h1>Duty annexure — ${e_(c.name)}</h1><p class="mut">${mkName(b.mk)} · Invoice ${e_(b.no||'Draft')} · Strength ${x.str} · Days ${s.days||x.bdays}</p>
+  <table><thead><tr><th>#</th><th>Guard</th><th>Code</th><th class="r">Duties</th><th class="r">Absent</th></tr></thead><tbody>
+  ${s.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${e_(r.name)}</td><td>${e_(r.code||'')}</td><td class="r">${r.duty}</td><td class="r">${r.ab||''}</td></tr>`).join('')}
+  ${s.relief.map(r=>`<tr><td></td><td>${e_(r.name)} (relief)</td><td>${e_(r.code||'')}</td><td class="r">${r.n}</td><td></td></tr>`).join('')}
+  ${s.extraRows.map(r=>`<tr><td></td><td>${e_(r.name)} (extra duty)</td><td>${e_(r.code||'')}</td><td class="r">${r.n}</td><td></td></tr>`).join('')}
+  <tr><td colspan="3" class="r">Duties needed</td><td class="r">${s.req}</td><td></td></tr><tr><td colspan="3" class="r">Duties counted (a day counts at most the strength)</td><td class="r"><b>${s.done}</b></td><td></td></tr>
+  <tr><td colspan="3" class="r">Short duties</td><td class="r">${s.short}</td><td></td></tr><tr><td colspan="3" class="r">Extra duties</td><td class="r">${s.extra}</td><td></td></tr></tbody></table></body></html>`}
+
+/* ---------- reminders ---------- */
+window.clBillSweep=function(){const t=T0();if(clBillSweep.day===t&&clBillSweep.n===CLBILL.length+CLMON.length)return;clBillSweep.day=t;clBillSweep.n=CLBILL.length+CLMON.length;let n=0;
+  const hr=(()=>{try{return hrId()}catch(e){return 0}})(), pm=prevMk(curMk());
+  CLCLI.forEach(c=>{if(c.active===false)return;const al=allocs(c.id);
+    billsOf(c.id).forEach(b=>{if(b.st!=='sent'||!b.due||b.due>=t)return;const o=outOf(b,al);if(o<=0)return;notify([+c.fo,hr],`${L('Payment overdue','पेमेंट बकाया')}: ${c.name} · ${b.no} · ${rs(o)} (${L('due','देय')} ${fd(b.due)})`,{page:'clientlive'},'CLDUE|'+b.id);n++});
+    if(c.fo&&+t.slice(8)>=2&&stOf(c.id,pm)==='open'&&(c.start||c.from||'')<=pm+'-31'&&billsOf(c.id).length+CLMAP.filter(m=>+m.cl===+c.id).length){notify([+c.fo],`${L('Submit the attendance of','अटेंडेंस सबमिट करें')} ${mkName(pm)}: ${c.name}`,{page:'clientlive'},'CLSUB|'+c.id+'|'+pm);n++}});return n};
+try{SCHEDJOBS.push(['Client bills overdue and site attendance to submit','बकाया क्लाइंट बिल और सबमिट करने वाली साइट अटेंडेंस',()=>{clBillSweep.day=null;return clBillSweep()}])}catch(e){}
+
+/* ---------- the tabs ---------- */
+window.clTabBody=function(tab,c){try{return tab==='att'?attHTML(c):tab==='bill'?billHTML(c):tab==='pay'?payHTML(c):''}catch(e){console.error('site billing',e);return `<div class="card" style="color:var(--bad)">${e_(e.message)}</div>`}};
+const t_=k=>{try{return t(k)}catch(e){return k}};
+try{const st=document.createElement('style');st.textContent=`
+.sb-g td,.sb-g th{padding:5px 6px!important;text-align:center;font-size:12px;white-space:nowrap}
+.sb-g td.n,.sb-g th.n{text-align:left;position:sticky;left:0;background:var(--card);z-index:1;min-width:150px}
+.sb-g td.n small{display:block;color:var(--muted)}.sb-g th small{color:var(--muted);font-weight:400}
+.sb-p{color:var(--ok)}.sb-a{color:var(--bad);font-weight:700}.sb-h{color:#c98a1b;font-weight:600}.sb-w,.sb-n{color:var(--muted)}.sb-l{color:var(--teal)}.sb-r{color:#2f6fb5;font-weight:700}.sb-d{color:#b5651d;font-weight:700}.sb-x{color:var(--line)}
+.sb-m{box-shadow:inset 0 -2px 0 currentColor;background:rgba(201,162,39,.12)}.sb-td{background:var(--teal-l,rgba(15,110,86,.08))}
+.sb-g [data-clcell]{cursor:pointer}.sb-g [data-clcell]:hover{outline:1px solid var(--teal);outline-offset:-1px}
+.sb-tot td{font-weight:700;background:var(--bg)}
+.sb-lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+.sb-b{margin-top:8px}.sb-b td{padding:7px 4px!important}.sb-b td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.sb-b td small{display:block;color:var(--muted);font-size:11.5px}
+.sb-b tr.sb-s td{font-weight:700;border-bottom:2px solid var(--text,#173)}.sb-b tr.sb-n2 td{font-weight:700;color:var(--teal);font-size:15px;border:0}.sb-neg{color:var(--bad)}`;document.head.appendChild(st)}catch(e){}
+
+/* ---------- stores ---------- */
+try{['CLDUTY','CLMON','CLBILL','CLPAY'].forEach(n=>{if(!DATASTORES.includes(n))DATASTORES.push(n)});['CLDUTY','CLMON'].forEach(n=>{if(!EMPSTORES.includes(n))EMPSTORES.push(n)})}catch(e){}
+/* the field officer (not HR) writes only the duty marks of his own clients and the "submitted" mark of their month */
+try{const _ok=apSyncOk;apSyncOk=function(n,d){if(n==='CLDUTY')return !!d&&canMap(cliOf(d.cl));if(n==='CLMON')return !!d&&d.st==='sub'&&canMap(cliOf(d.cl));return _ok.apply(this,arguments)}}catch(e){}
+
+/* ---------- clicks ---------- */
+const CL=()=>window.clState||{};
+const curCli=()=>cliOf(CL().cid);
+const takeGps=cb=>{try{navigator.geolocation.getCurrentPosition(p=>cb({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>cb(null),{timeout:8000,maximumAge:60000})}catch(e){cb(null)}};
+function setMan(c,eid,d,k){let m=manOf(c.id,eid,d);if(!m){m={id:++seq,cl:c.id,emp:+eid,d,k:k||'P',off:!k,by:meId(),at:T0()};CLDUTY.push(m)}else{if(k){m.k=k;m.off=false}else m.off=true;m.by=meId();m.at=T0()}return m}
+function lock(c,mk){const K=calc(c,mk);let m=monOf(c.id,mk);if(!m){m={id:++seq,cl:c.id,mk};CLMON.push(m)}m.st='lock';m.lockBy=meId();m.lockAt=T0();m.snap=snapOf(K);audit('Client Live','Attendance locked',c.name,mk+' · '+K.done+' duty')}
+document.addEventListener('change',ev=>{if(state.page!=='clientlive')return;const t=ev.target;
+  if(t.matches('[data-clamk]')){S.amk=t.value;render();return}
+  if(t.matches('[data-clbmk]')){S.bmk=t.value;render();return}
+  if(t.id==='clRk')S.rk=t.value;if(t.id==='clRd')S.rd=t.value;if(t.id==='clRq')S.rq=t.value});
+document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const b=ev.target.closest('[data-clcell],[data-clmk],[data-cladd],[data-cldel],[data-clsub],[data-cllock],[data-clunlock],[data-clbmake],[data-clbapp],[data-clbdel],[data-clbsent],[data-clbpdf],[data-clbann],[data-clbgo],[data-clgoatt],[data-clpay],[data-clpdel],[data-clbopen]');if(!b)return;
+  const d=b.dataset;
+  if(d.clbopen){ev.stopPropagation();const C=CL();C.v='view';C.cid=+d.clbopen;C.tab='bill';render();scrollTo(0,0);return}
+  const c=curCli();if(!c)return;const H=isHR();
+  const mkA=mkList().includes(S.amk)?S.amk:curMk(), stA=stOf(c.id,mkA), E=canMap(c)&&(stA==='open'||(stA==='sub'&&H));
+  if(d.clcell){if(!E)return;const [eid,dt]=d.clcell.split('|'), m=manOf(c.id,eid,dt), cur=m&&!m.off?m.k:'';setMan(c,eid,dt,cur===''?'P':cur==='P'?'A':'');render();return}
+  if(d.clmk){if(!E)return;const [eid,k]=d.clmk.split('|'), m0=manOf(c.id,eid,T0()), cur=m0&&!m0.off?m0.k:'', m=setMan(c,eid,T0(),cur===k?'':k);render();if(cur!==k)takeGps(g=>{if(g){m.gps=g}});return}
+  if('cladd' in d){if(!E)return;const q=(document.getElementById('clRq')||{}).value||'', dt=(document.getElementById('clRd')||{}).value||'', k=(document.getElementById('clRk')||{}).value||'R';
+    const mm=/\(([^()]+)\)\s*$/.exec(q), key=mm?mm[1].trim():'', e=DATA.emps.find(x=>String(x.code||x.id)===key)||DATA.emps.find(x=>x.name.toLowerCase()===q.trim().toLowerCase());
+    if(!e)return toast(L('Choose the employee from the list','सूची से कर्मचारी चुनें'));if(!dt||dt.slice(0,7)!==mkA)return toast(L('Choose a date of this month','इसी महीने की तारीख़ चुनें'));
+    if(k==='R'&&mapsOn(c.id,dt).some(m=>+m.emp===+e.id))return toast(L('This person is mapped here that day; mark him P instead','यह व्यक्ति उस दिन यहीं मैप्ड है; उसकी P लगाएँ'));
+    CLDUTY.push({id:++seq,cl:c.id,emp:+e.id,d:dt,k,off:false,by:meId(),at:T0()});audit('Client Live',k==='R'?'Relief duty':'Extra duty',e.name+' · '+c.name,dt);S.rq='';S.rd=dt;S.rk=k;toast(L('Added','जोड़ा गया'));render();return}
+  if(d.cldel){if(!E)return;const x=CLDUTY.find(y=>+y.id===+d.cldel);if(x){x.off=true;x.by=meId();x.at=T0()}render();return}
+  if('clsub' in d){if(!canMap(c)||stA!=='open')return;let m=monOf(c.id,mkA);if(!m){m={id:++seq,cl:c.id,mk:mkA};CLMON.push(m)}m.st='sub';m.subBy=meId();m.subAt=T0();
+    audit('Client Live','Attendance submitted',c.name,mkA);try{notify([hrId()],`${L('Site attendance submitted','साइट अटेंडेंस सबमिट')}: ${c.name} · ${mkName(mkA)}. ${L('Lock it for billing.','बिलिंग के लिए लॉक करें।')}`,{page:'clientlive'},'CLSUBD|'+c.id+'|'+mkA)}catch(e){}toast(L('Submitted to HR','HR को सबमिट हुआ'));render();return}
+  if('cllock' in d){if(!H||mkA>=curMk())return;const K=calc(c,mkA), noData=(K.has||[]).length&&K.has.every(h=>!h[1]);
+    if(noData&&!confirm(L(`Time Office has no attendance for ${mkName(mkA)}. Only the days marked here will count (${K.done} duty of ${K.req}). Lock anyway?`,`${mkName(mkA)} की टाइम ऑफ़िस अटेंडेंस नहीं है। सिर्फ़ यहाँ लगाए दिन गिनेंगे (${K.req} में से ${K.done} ड्यूटी)। फिर भी लॉक करें?`)))return;
+    lock(c,mkA);toast(L('Locked. The bill can be made now.','लॉक हुआ। अब बिल बन सकता है।'));render();return}
+  if('clunlock' in d){if(!H)return;const m=monOf(c.id,mkA);if(!m)return;const bl=curBill(c.id,mkA);
+    if(bl&&bl.st!=='draft'&&!confirm(L(`Bill ${bl.no} is already ${bl.st==='sent'?'sent':'approved'}. Unlocking keeps it as "replaced"; after the new lock a new version is made with the same number. Continue?`,`बिल ${bl.no} पहले से ${bl.st==='sent'?'भेजा':'मंज़ूर'} है। अनलॉक पर यह "बदला गया" रहेगा; नए लॉक के बाद उसी नंबर का नया वर्ज़न बनेगा। आगे बढ़ें?`)))return;
+    if(bl){if(bl.st==='draft')CLBILL.splice(CLBILL.indexOf(bl),1);else bl.st='old'}m.st='open';m.snap=null;audit('Client Live','Attendance unlocked',c.name,mkA);toast(L('Opened again','फिर खुला'));render();return}
+  const mkB=(()=>{const ms=mkList().filter(m=>m<curMk());return ms.includes(S.bmk)?S.bmk:ms[0]})();
+  if(d.clbgo){S.bmk=d.clbgo;render();return}
+  if(d.clgoatt){S.amk=d.clgoatt;CL().tab='att';render();return}
+  if('clbmake' in d){if(!H)return;const m=monOf(c.id,mkB);if(!m||m.st!=='lock'||!m.snap||curBill(c.id,mkB))return;const olds=billsOf(c.id).filter(x=>x.mk===mkB&&x.st==='old'), last=olds.sort((a,b)=>(b.ver||1)-(a.ver||1))[0];
+    CLBILL.push({id:++seq,cl:c.id,mk:mkB,no:last?last.no:'',ver:last?(last.ver||1)+1:1,st:'draft',date:'',due:'',calc:billCalc(c,m.snap),snap:JSON.parse(JSON.stringify(m.snap)),by:meId(),at:T0()});audit('Client Live','Bill made',c.name,mkB);toast(L('Draft bill made','ड्राफ़्ट बिल बना'));render();return}
+  const bl=CLBILL.find(x=>+x.id===+(d.clbapp||d.clbdel||d.clbsent||d.clbpdf||d.clbann||0));
+  if(d.clbapp&&bl&&H&&bl.st==='draft'){bl.date=T0();if(!bl.no)bl.no=nextNo(c,bl.date);bl.st='appr';bl.apBy=meId();audit('Client Live','Bill approved',c.name,bl.no+' · '+bl.calc.total);toast(L('Approved','मंज़ूर हुआ')+': '+bl.no);render();return}
+  if(d.clbdel&&bl&&H&&bl.st==='draft'){if(!confirm(L('Delete this draft bill?','यह ड्राफ़्ट बिल हटाएँ?')))return;CLBILL.splice(CLBILL.indexOf(bl),1);render();return}
+  if(d.clbsent&&bl&&H&&bl.st==='appr'){bl.st='sent';bl.sentAt=T0();bl.due=ad(T0(),c.terms==null?30:+c.terms);audit('Client Live','Bill sent',c.name,bl.no);toast(L('Marked as sent. Due on ','भेजा गया। देय: ')+fd(bl.due));render();return}
+  if(d.clbpdf&&bl)return openDoc(invoiceDoc(bl,c));
+  if(d.clbann&&bl)return openDoc(annexDoc(bl,c));
+  if('clpay' in d){if(!H)return;const v=id=>(document.getElementById(id)||{}).value||'', amt=+v('clPa')||0, tds=+v('clPt2')||0, dt=v('clPd')||T0();
+    if(amt<=0&&tds<=0)return toast(L('Enter the amount','रकम लिखें'));if(dt>T0())return toast(L('The date cannot be in the future','तारीख़ आगे की नहीं हो सकती'));
+    CLPAY.push({id:++seq,cl:c.id,d:dt,amt:r2(amt),tds:r2(tds),mode:v('clPm'),ref:v('clPr').trim(),by:meId(),at:T0()});audit('Client Live','Payment',c.name,rs(amt)+(tds?' + TDS '+rs(tds):''));toast(L('Payment saved','पेमेंट सेव हुई'));render();return}
+  if(d.clpdel&&H){const p=CLPAY.find(x=>+x.id===+d.clpdel);if(!p||!confirm(L('Delete this payment?','यह पेमेंट हटाएँ?')))return;CLPAY.splice(CLPAY.indexOf(p),1);audit('Client Live','Payment deleted',c.name,rs(p.amt));render();return}
+},true);
+})();
