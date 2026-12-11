@@ -15727,8 +15727,6 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
       if(el.matches('.nav-h')&&!el.classList.contains('sbm')){el.classList.add('sbm');const pg=(el.dataset.first||'').split('|')[0], n=NAV.find(y=>y.id===pg), l=el.querySelector('span');
         if(l){const lbl=document.createElement('span');lbl.className='lbl';lbl.innerHTML=`<span class="chip" style="background:${SB_G[x.g].c}">${n?svg(n.ic):''}</span><span>${l.innerHTML}</span>`;l.replaceWith(lbl)}}})});
   nav.insertBefore(pd,nav.firstChild);
-  /* the screens opened last, under the pinned ones (nav2.js) */
-  try{const rd=window.sbRecent&&sbRecent();if(rd)nav.insertBefore(rd,pd.nextSibling)}catch(e){}
   /* the pin star on the page title */
   const ph=$('#main .page-h');if(ph&&!ph.querySelector('.pin-btn')&&state.page!=='dashboard'){let tk='',tv='',lab=t(state.page);try{const sc=navSections(state.page);if(sc.length){tk=sc[0].tk;tv=navCur(state.page,sc);const cs=sc.find(x=>x.tv===tv);if(cs)lab+=' › '+cs.label}}catch(e){}
     const on=sbPins().some(x=>x.p===state.page&&(x.tk||'')===tk&&(x.tv||'')===tv), b=document.createElement('button');b.type='button';b.className='pin-btn';b.title=on?L('Unpin','पिन हटाएँ'):L('Pin to the top of the menu','मेन्यू में सबसे ऊपर पिन करें');b.style.cssText='margin-left:10px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:3px 9px;cursor:pointer;font-size:13px;color:'+(on?'#C9A227':'var(--muted)');b.innerHTML=(on?'★ ':'☆ ')+L(on?'Pinned':'Pin','पिन');

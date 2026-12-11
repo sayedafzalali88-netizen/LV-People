@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LV People</title>
+<title>Mirror-HR</title>
 <style>
 :root{--bg:#f4f6fa;--card:#fff;--ink:#17212f;--muted:#64748b;--line:#e2e8f0;--brand:#1f3a5f;--brand2:#2f6fed;--ok:#168a4a;--warn:#b7791f;--bad:#c0392b;--side:#14233a;--sideink:#c9d6ea}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1623;--card:#16223a;--ink:#e6edf7;--muted:#93a4bd;--line:#26344e;--brand:#7fa8ff;--brand2:#4f86f7;--side:#0a1220;--sideink:#b6c4dc}}
@@ -49,7 +49,7 @@ label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 <div id="app"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
-if(!window.supabase){document.getElementById('app').innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:16px;font-family:system-ui"><div style="max-width:380px;text-align:center"><h1 style="color:#1f3a5f">LV People</h1><p>Internet is not available, or it is very slow. Please check the connection and reload the page.</p><p>इंटरनेट उपलब्ध नहीं है या बहुत धीमा है। कनेक्शन जाँचें और पेज दोबारा खोलें।</p><button onclick="location.reload()" style="padding:8px 16px">Reload</button></div></div>';throw new Error('offline')}
+if(!window.supabase){document.getElementById('app').innerHTML='<div style="min-height:100vh;display:grid;place-items:center;padding:16px;font-family:system-ui"><div style="max-width:380px;text-align:center"><h1 style="color:#1f3a5f">Mirror-HR</h1><p>Internet is not available, or it is very slow. Please check the connection and reload the page.</p><p>इंटरनेट उपलब्ध नहीं है या बहुत धीमा है। कनेक्शन जाँचें और पेज दोबारा खोलें।</p><button onclick="location.reload()" style="padding:8px 16px">Reload</button></div></div>';throw new Error('offline')}
 const SB_URL='https://okhikmjugdytahgnddjm.supabase.co', SB_KEY='sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0';
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
@@ -68,7 +68,7 @@ async function logAudit(module,action,subject,detail){if(!S.profile)return;await
 
 /* ---------- start ---------- */
 async function boot(){
-  $('#app').innerHTML='<div class="login"><div class="muted">LV People…</div></div>';
+  $('#app').innerHTML='<div class="login"><div class="muted">Mirror-HR…</div></div>';
   try{
     const res=await Promise.race([sb.auth.getSession(),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),6000))]);
     const session=res&&res.data&&res.data.session;
@@ -93,7 +93,7 @@ async function loadMe(){
 /* ---------- login ---------- */
 let LMODE='client';
 function loginView(msg){
-  return `<div class="login"><form class="lbox" id="lf"><h1>LV People</h1><p>${L('Sign in to your company account','अपने कंपनी अकाउंट में साइन इन करें')}</p>
+  return `<div class="login"><form class="lbox" id="lf"><h1>Mirror-HR</h1><p>${L('Sign in to your company account','अपने कंपनी अकाउंट में साइन इन करें')}</p>
   <div class="seg"><button type="button" class="btn ${LMODE==='client'?'on':''}" data-m="client">${L('Company login','कंपनी लॉगिन')}</button><button type="button" class="btn ${LMODE==='platform'?'on':''}" data-m="platform">${L('Platform admin','प्लेटफ़ॉर्म एडमिन')}</button></div>
   ${LMODE==='client'?`<label>${L('Company code','कंपनी कोड')}</label><input class="inp" name="client" autocomplete="organization" placeholder="demo" required><label>${L('Employee code','कर्मचारी कोड')}</label><input class="inp" name="code" autocomplete="username" placeholder="E001" required>`:`<label>Email</label><input class="inp" name="email" type="email" autocomplete="username" required>`}
   <label>${L('Password','पासवर्ड')}</label><input class="inp" name="pw" type="password" autocomplete="current-password" required>
@@ -125,8 +125,8 @@ function bindPw(){$('#pf').onsubmit=async e=>{e.preventDefault();const f=new For
 /* ---------- shell ---------- */
 const NAV=()=>S.platform?[['clients',L('Clients','क्लाइंट')]]:[['home',L('Home','होम')],['employees',L('Employees','कर्मचारी')],['att',L('Attendance','हाज़िरी')],['leave',L('Leave','छुट्टी')],['pay',L('Payroll','पेरोल')],['org',L('Organisation','संगठन')],...(isHR()?[['logins',L('Logins','लॉगिन')]]:[]),['me',L('My profile','मेरी प्रोफ़ाइल')]];
 function shell(body){
-  const who=S.platform?'LV People · Platform':(S.profile.employee?S.profile.employee.name:S.profile.login_code);
-  return `<div class="shell"><aside class="side ${S.side?'open':''}"><div class="logo">LV People<small>${esc(S.platform?L('All clients','सभी क्लाइंट'):S.client.name)}</small></div>
+  const who=S.platform?'Mirror-HR · Platform':(S.profile.employee?S.profile.employee.name:S.profile.login_code);
+  return `<div class="shell"><aside class="side ${S.side?'open':''}"><div class="logo">Mirror-HR<small>${esc(S.platform?L('All clients','सभी क्लाइंट'):S.client.name)}</small></div>
   ${NAV().map(([k,n])=>`<a data-nav="${k}" class="${S.page===k?'on':''}">${n}</a>`).join('')}
   <div style="margin-top:26px;border-top:1px solid rgba(255,255,255,.14);padding-top:12px;font-size:12px"><div style="padding:0 12px;color:#fff">${esc(who)}</div><div style="padding:0 12px 8px">${S.platform?'Platform admin':esc(S.profile.role)}</div><a id="lgo">${L('Sign out','साइन आउट')}</a><a id="lang">${LANG==='hi'?'English':'हिंदी'}</a></div></aside>
   <main class="main"><div class="top"><button class="btn btn-s menu-btn" id="mb">☰</button>${body.head}</div>${body.html}</main></div>`;

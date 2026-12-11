@@ -379,7 +379,7 @@ function clientLogoBar(){try{const h=document.querySelector('header');if(!h)retu
 {const _rL=render;render=function(){const r=_rL.apply(this,arguments);clientLogoBar();trialBar();return r}}const BK_TABLES=['branches','sub_divisions','divisions','departments','job_functions','designations','employees','employee_private','employee_statutory','profiles','attendance','app_store','client_kpi_pack','statutory_settings','attendance_policy','payroll_policy','code_series','role_rights','shifts','leave_types','holidays','leave_requests','payroll_runs','payslips','pay_heads','pay_adjustments','salary_advances','final_settlements','audit_log'];
 async function clBackup(id,btn){const c=LIVE.cl.rows.find(x=>x.id===id);btn.disabled=true;btn.textContent='…';const out={made:new Date().toISOString(),client:c,tables:{}};
   try{for(const tb of BK_TABLES){let rows=[],p=0;while(true){const r=await sb.from(tb).select('*').eq('client_id',id).range(p*1000,p*1000+999);if(r.error)throw new Error(tb+': '+r.error.message);rows=rows.concat(r.data||[]);if(!r.data||r.data.length<1000)break;p++}out.tables[tb]=rows}
-    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='LV-People-backup-'+c.code+'-'+TODAY_S+'.json';document.body.appendChild(a);a.click();a.remove();toast(L('Backup downloaded','बैकअप डाउनलोड हुआ'))}
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out)],{type:'application/json'}));a.download='Mirror-HR-backup-'+c.code+'-'+TODAY_S+'.json';document.body.appendChild(a);a.click();a.remove();toast(L('Backup downloaded','बैकअप डाउनलोड हुआ'))}
   catch(e){toast(L('Backup failed: ','बैकअप नहीं हुआ: ')+e.message)}finally{btn.disabled=false;btn.textContent=L('Backup','बैकअप')}}
 /* ---------- platform: the KPI library (add, change, Draft -> Testing -> Released) ---------- */
 try{PAGES.push('kpilib');Object.keys(RIGHTS).forEach(r=>RIGHTS[r].kpilib=r==='platform'?['V','E']:[]);NAV.push({id:'kpilib',ic:'M4 19.5A2.5 2.5 0 016.5 17H20M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5A2.5 2.5 0 014 19.5z',roles:[],day:'—',built:true});
@@ -734,7 +734,7 @@ async function startSession(user){
     LIVE.supportPick=true}
   if(LIVE.platform&&!LIVE.profile){LIVE.on=true;enterApp(null,'platform',false);return}
   if(!LIVE.profile||!LIVE.profile.active)throw new Error(L('This login is not active','यह लॉगिन चालू नहीं है'));
-  if(!LIVE.client)throw new Error(L('Your company account is closed. Please talk to the LV team.','आपका कंपनी खाता बंद है। कृपया LV टीम से बात करें।'));
+  if(!LIVE.client)throw new Error(L('Your company account is closed. Please talk to the Mirror-HR team.','आपका कंपनी खाता बंद है। कृपया Mirror-HR टीम से बात करें।'));
   await loadLive();applyModules();LIVE.on=true;
   const e=LIVE.support?{id:-1,name:'Support · '+LIVE.support.name}:DATA.emps.find(x=>LIVE.map.emps[x.id]===LIVE.profile.employee_id);if(!e)throw new Error(L('No employee record is linked to this login','इस लॉगिन से कोई कर्मचारी रिकॉर्ड नहीं जुड़ा'));
   try{if(typeof CO==='object'&&LIVE.client)CO.name=LIVE.client.name}catch(x){}
@@ -902,8 +902,8 @@ function trLabel(i){if(i.st==='setup')return [L('Trial: setting up','ट्र�
 function trialBar(){try{const old=document.getElementById('trialBar');if(old)old.remove();
   if(!LIVE.on||LIVE.platform||!LIVE.client||LIVE.client.status!=='trial')return;const i=trInfo(LIVE.client), m=document.getElementById('main');if(!i||!m)return;
   const warn=i.st==='ending'||i.st==='over'||i.st==='closed';
-  const txt=i.st==='setup'?L('Free trial: your setup is in progress. Your trial days start when the LV team completes the setup.','फ्री ट्रायल: आपका सेटअप चल रहा है। LV टीम के सेटअप पूरा करने पर आपके ट्रायल के दिन शुरू होंगे।')
-   :i.st==='over'||i.st==='closed'?L('Your free trial ended on '+fmtY(i.end)+'. The account is read only: you can see and download your data, but nothing can be added or changed. It stays read only until '+fmtY(trAdd(i.end,15))+' and then closes. Please talk to the LV team to continue.','आपका फ्री ट्रायल '+fmtY(i.end)+' को पूरा हुआ। खाता सिर्फ़ पढ़ने के लिए है: आप अपना डेटा देख और डाउनलोड कर सकते हैं, पर कुछ जोड़ या बदल नहीं सकते। यह '+fmtY(trAdd(i.end,15))+' तक सिर्फ़ पढ़ने के लिए रहेगा, फिर बंद हो जाएगा। जारी रखने के लिए LV टीम से बात करें।')
+  const txt=i.st==='setup'?L('Free trial: your setup is in progress. Your trial days start when the Mirror-HR team completes the setup.','फ्री ट्रायल: आपका सेटअप चल रहा है। Mirror-HR टीम के सेटअप पूरा करने पर आपके ट्रायल के दिन शुरू होंगे।')
+   :i.st==='over'||i.st==='closed'?L('Your free trial ended on '+fmtY(i.end)+'. The account is read only: you can see and download your data, but nothing can be added or changed. It stays read only until '+fmtY(trAdd(i.end,15))+' and then closes. Please talk to the Mirror-HR team to continue.','आपका फ्री ट्रायल '+fmtY(i.end)+' को पूरा हुआ। खाता सिर्फ़ पढ़ने के लिए है: आप अपना डेटा देख और डाउनलोड कर सकते हैं, पर कुछ जोड़ या बदल नहीं सकते। यह '+fmtY(trAdd(i.end,15))+' तक सिर्फ़ पढ़ने के लिए रहेगा, फिर बंद हो जाएगा। जारी रखने के लिए Mirror-HR टीम से बात करें।')
    :L('Free trial: '+i.left+' day(s) left (till '+fmtY(i.end)+'). Your data stays as it is when you go Paid.','फ्री ट्रायल: '+i.left+' दिन बाकी ('+fmtY(i.end)+' तक)। Paid बनने पर आपका सारा डेटा वैसा ही रहेगा।');
   const d=document.createElement('div');d.id='trialBar';d.style.cssText='margin:0 0 12px;padding:9px 13px;border-radius:10px;font-size:13px;'+(warn?'background:#FAEEDA;color:#633806':'background:#E1F5EE;color:#085041');d.textContent=txt;m.insertBefore(d,m.firstChild)}catch(e){console.warn('trial bar',e)}}
 /* the plan of an enquiry: the demo date, and Paid from day 1 or a free trial of N days */

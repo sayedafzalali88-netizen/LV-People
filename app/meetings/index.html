@@ -120,7 +120,7 @@ const must=(r,what)=>{if(r.error)throw new Error((what?what+': ':'')+r.error.mes
 function showLogin(msg=''){
   $('#logout').classList.add('hide');$('#who').textContent='';
   app.innerHTML=`<div class="card" style="max-width:420px;margin:40px auto">
-    <h2>Sign in</h2><p class="muted small">Use your LV People login. Your e-mail must be added to Client Meetings by the admin.</p>
+    <h2>Sign in</h2><p class="muted small">Use your Mirror-HR login. Your e-mail must be added to Client Meetings by the admin.</p>
     ${msg?`<div class="err">${esc(msg)}</div>`:''}
     <form id="lf"><label>E-mail</label><input id="le" type="email" autocomplete="username" required>
     <label>Password</label><input id="lp" type="password" autocomplete="current-password" required>
