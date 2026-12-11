@@ -3,12 +3,7 @@
 Mockup: https://claude.ai/artifact/1KkoXLFjjcHRjyQS3k9bVU
 
 ## Faisle (10 Dec 2026)
-- **Client details:** Clients (live) page par har client ke saamne "Details" button. Is window me 5 tab hain:
-  - Company & GST: legal naam, GSTIN, PAN, state, address, PIN.
-  - Contact: contact person, mobile, email, agreement signer.
-  - Plan: plan sirf dikhta hai; billing start ki tareekh badal sakte hain.
-  - Modules & admins: modules, admin list aur password reset.
-  - Bills: us client ke invoice.
+- **Client details:** Clients (live) page par har client ke saamne "Details" button. Window ek hi page par sab dikhati hai: Company & GST, Plan & billing, Contact, Modules & admins, aur Bills. Window pehle sirf padhne ke liye khulti hai. Neeche **Edit** dabane par client ki details aur billing start ki tareekh badal sakte hain, phir Save ya Cancel (11 Dec 2026, user ke kehne par).
 - **Details kahan se:** client ki enquiry se apne aap aati hain aur pehli baar save karne par `clients.profile` me rakhi jaati hain. GSTIN ya address khaali ho to "Details missing" dikhta hai.
 - **Billing ke niyam:**
   - Har cycle ka bill accepted quotation se banta hai: cycle ki base fee, pichhli cycle ke peak employees me se limit ke upar wale × rate × mahine, aur pehle invoice me setup charge.
