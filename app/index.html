@@ -15708,8 +15708,9 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
       /* My Space holds my profile, requests and assets, and for a plain employee every module's "my" part: those menu rows are kept (for search) but not shown */
       const pgs=(()=>{const k=el.dataset.ng;if(!k)return[pp];const G=NAVMODS.find(x=>(x.h?x.h[0]:x.ids[0])===k);return G?G.ids:[pp]})(), own=EMP&&window.myMods&&myMods().some(p=>pgs.includes(p));
       if(own)g='mods';
-      const hide=MSH&&(['profile','myreq','myasset'].includes(pp)||(pp==='mywork'&&window.hasWork&&!hasWork())||(pp==='team'&&window.hasTeam&&!hasTeam())||(EMP&&!['home','me','mods'].includes(g)));blocks.push({g,els:[el],hide})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
-  blocks.forEach((x,i)=>x.i=i);blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
+      const cs=window.csMapped&&pgs.some(p=>(window.CSP||[]).includes(p))&&csMapped();if(cs)g='home';
+      const hide=MSH&&(['profile','myreq','myasset'].includes(pp)||(pp==='mywork'&&window.hasWork&&!hasWork())||(pp==='team'&&window.hasTeam&&!hasTeam())||(EMP&&!['home','me','mods'].includes(g)));blocks.push({g,els:[el],hide,cs})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
+  blocks.forEach((x,i)=>x.i=i);{const rb=blocks.find(x=>pgOf(x.els[0])==='reports');if(rb)blocks.forEach(x=>{if(x.cs)x.i=rb.i+0.5})}blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
   const keep={};blocks.forEach(x=>{if(x.els.some(el=>el.classList.contains('own')||el.classList.contains('on')||el.classList.contains('hov')))keep[x.g]=1});
   if(state._navPg!==state.page){state._navPg=state.page;state.navG=null}
   const act=state.navG!=null?state.navG:(Object.keys(keep)[0]||'');

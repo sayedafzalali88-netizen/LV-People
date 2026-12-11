@@ -40,7 +40,7 @@ function find(p,tv,pg){try{if(!can(p,'V'))return null;const secs=navSections(p);
 function secs(){const out=[], used={};
   MS_SECS.forEach(s=>{const items=[];s.items.forEach(([p,tv,en,hi,pg])=>{const f=find(p,tv,pg);if(!f)return;used[p+'|'+f.tv]=1;if(!f.tv)used[p+'|*']=1;if(!items.some(x=>x.p===f.p&&x.tv===f.tv))items.push({...f,label:L(en,hi),mod:t(p)})});if(items.length)out.push({k:s.k,n:s.n,items})});
   if(state.role==='employee'){const items=[];
-    NAV.forEach(n=>{const p=n.id;if(SKIP.includes(p)||used[p+'|*'])return;let ok=false;try{ok=can(p,'V')}catch(e){}if(!ok)return;
+    const cs=window.csMapped&&csMapped();NAV.forEach(n=>{const p=n.id;if(SKIP.includes(p)||used[p+'|*']||(cs&&(window.CSP||[]).includes(p)))return;let ok=false;try{ok=can(p,'V')}catch(e){}if(!ok)return;
       const ss=navSections(p);if(!ss.length){if(!Object.keys(used).some(k=>k.startsWith(p+'|')))items.push({p,tk:'',tv:'',label:t(p),mod:''});return}
       ss.forEach(s=>{if(!used[p+'|'+s.tv])items.push({p,tk:s.tk,tv:s.tv,label:s.label,mod:t(p)})})});
     if(items.length)out.push({k:OTHER.k,n:OTHER.n,items})}

@@ -11,9 +11,16 @@ const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywor
 /* the Team page is for people who have someone reporting to them (directly or below) */
 window.hasTeam=function(){try{const id=me();return !!id&&teamIds(id).size>0}catch(e){return false}};
 const canV=p=>{try{return can(p,'V')}catch(e){return false}};
+/* Clients & Sites in Home, under Reports: for a person named as the field officer of a lead or a running site, or given these pages by an access profile.
+   Admin and HR keep it in the Business group. */
+const CSP=['sales','clientlive'];
+window.CSP=CSP;
+window.csMapped=function(){try{if(!['manager','employee'].includes(state.role))return false;const id=+me();if(!id||!CSP.some(canV))return false;
+  if((window.SLEAD||[]).some(l=>+l.fo===id)||(window.CLCLI||[]).some(c=>c.active!==false&&+c.fo===id))return true;
+  return !!(SRC.aprof&&SRC.aprof.length)&&CSP.some(p=>{const g=apIdx().pages[p];return !!g&&g.acts.has('V')})}catch(e){return false}};
 
 /* a plain employee's own modules: pages he can open that a plain employee does not get by default (an access profile, or work given by name) */
-window.myMods=function(){if(state.role!=='employee')return[];return NAV.map(n=>n.id).filter(p=>!SKIP.includes(p)&&canV(p)&&!((RIGHTS.employee||{})[p]||[]).includes('V'))};
+window.myMods=function(){if(state.role!=='employee')return[];const cs=csMapped();return NAV.map(n=>n.id).filter(p=>!SKIP.includes(p)&&!(cs&&CSP.includes(p))&&canV(p)&&!((RIGHTS.employee||{})[p]||[]).includes('V'))};
 /* whether "Mera kaam" has anything: every role but a plain employee with no module of his own */
 window.hasWork=function(){if(state.role==='platform')return false;return state.role!=='employee'||myMods().length>0};
 
@@ -23,12 +30,12 @@ function pend(){if(PEND)return PEND;const c={};try{const add=(p,tb)=>{if(!p)retu
   ibVirtual().forEach(x=>{if(x.status==='Pending'||x.status==null)add(x.page,x.tab)});ibStored().forEach(t=>{if(t.status==='Pending'&&t.opener)add(t.opener.page,t.opener.tab)})}catch(e){}return PEND=c}
 
 /* ---------- the module cards of "Mera kaam" ---------- */
-function cards(){const mine=state.role==='employee'?myMods():null, out=[], used=new Set();
-  NAVMODS.forEach(g=>{let ids=g.ids.filter(p=>!SKIP.includes(p)&&canV(p)&&(!mine||mine.includes(p)));ids.forEach(p=>used.add(p));if(!ids.length)return;
+function cards(){const mine=state.role==='employee'?myMods():null, out=[], used=new Set(), cs=csMapped();
+  NAVMODS.forEach(g=>{let ids=g.ids.filter(p=>!SKIP.includes(p)&&!(cs&&CSP.includes(p))&&canV(p)&&(!mine||mine.includes(p)));ids.forEach(p=>used.add(p));if(!ids.length)return;
     const multi=!g.h&&g.ids.length>1;(multi?ids.map(p=>[p]):[ids]).forEach(pp=>{const title=g.h&&!multi?L(g.h[0],g.h[1]):t(pp[0]), items=[];
       pp.forEach(p=>{const ss=navSections(p);if(ss.length)ss.forEach(s=>items.push({p,tk:s.tk,tv:s.tv,label:s.label,sub:pp.length>1&&t(p)!==title?t(p):'',n:pend()[p+'|'+s.tv]||0}));else items.push({p,tk:'',tv:'',label:t(p),sub:'',n:0})});
       out.push({key:pp.join('+'),title,grp:SB_PG[pp[0]]||'biz',items,n:pp.reduce((a,p)=>a+(pend()[p]||0),0)})})});
-  NAV.forEach(n=>{const p=n.id;if(used.has(p)||SKIP.includes(p)||!canV(p)||(mine&&!mine.includes(p)))return;const ss=navSections(p);
+  NAV.forEach(n=>{const p=n.id;if(used.has(p)||SKIP.includes(p)||(cs&&CSP.includes(p))||!canV(p)||(mine&&!mine.includes(p)))return;const ss=navSections(p);
     out.push({key:p,title:t(p),grp:SB_PG[p]||'biz',items:ss.length?ss.map(s=>({p,tk:s.tk,tv:s.tv,label:s.label,sub:'',n:pend()[p+'|'+s.tv]||0})):[{p,tk:'',tv:'',label:t(p),sub:'',n:0}],n:pend()[p]||0})});
   return out}
 window.myWorkCount=()=>{try{return hasWork()?cards().reduce((a,c)=>a+c.n,0):0}catch(e){return 0}};
