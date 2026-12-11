@@ -30,7 +30,7 @@ const MS_SECS=[
 ];
 const OTHER={k:'other',n:['Other work','और काम']};
 /* pages that are not "my" work: they stay on the menu (Home) or are My Space itself */
-const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','setupck'];
+const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck'];
 const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* where an item opens for this person, or null when the module is off or the person may not see it */
@@ -77,7 +77,10 @@ function page(){const all=secs(), e=empById(me())||{}, cur=state.msSec&&all.find
    <p class="ms-none" id="msNone" hidden>${L('Nothing found.','कुछ नहीं मिला।')}</p>`}
 
 /* the extra rows of the left menu under My Space: one per section */
-window.msSide=function(){if(!can('myspace','V'))return[];const all=secs(), out=[], from=state.msFrom&&state.msFrom.p===state.page?state.msFrom:null;
+window.msSide=function(){if(!can('myspace','V'))return[];const from0=state.msFrom&&state.msFrom.p===state.page&&state.msFrom.sec!=='@work'?state.msFrom:null;
+  /* manager, HR, admin and an employee with modules of his own: My Space is one row; a plain employee also gets its sections */
+  if(state.role!=='employee'||(window.myMods&&myMods().length)){const mn=document.querySelector('#nav button[data-p="myspace"]');if(mn){if(from0)mn.classList.add('on');mn.addEventListener('click',()=>{state.msSec=null},true)}return[]}
+  const all=secs(), out=[], from=from0;
   const main=document.querySelector('#nav button[data-p="myspace"]');if(main){if(state.page==='myspace'&&state.msSec)main.classList.remove('on');if(from)main.classList.add('on');main.addEventListener('click',()=>{state.msSec=null},true)}
   all.forEach(s=>{const b=document.createElement('button');b.type='button';b.className='sub ms-sb'+((state.page==='myspace'&&state.msSec===s.k)||(from&&from.sec===s.k)?' on':'');b.dataset.p='myspace';b.dataset.tk='msSec';b.dataset.tv=s.k;b.innerHTML=`<span>${esc_(L(...s.n))}</span>`;
     b.onclick=()=>{state.page='myspace';state.msSec=s.k;state.msFrom=null;try{closeSb()}catch(e){}render();scrollTo(0,0)};out.push(b)});
@@ -126,7 +129,8 @@ try{const _r=render;render=function(){if(state.msFrom&&state.page!==state.msFrom
   const r=_r.apply(this,arguments);
   try{const m=document.getElementById('main');if(m&&state.page!=='myspace'){
     if(state.role==='employee'){const t0=m.querySelector('.page-h + .tabs');if(t0)t0.style.display=''}
-    const f=state.msFrom;if(f&&!m.querySelector('.ms-crumb')){const s=MS_SECS.find(x=>x.k===f.sec)||(f.sec===OTHER.k?OTHER:null), d=document.createElement('div');d.className='ms-crumb';
+    const f=state.msFrom;if(f&&f.sec==='@work'&&!m.querySelector('.ms-crumb')){const d=document.createElement('div');d.className='ms-crumb';d.innerHTML=`<a data-nwhome>${L('My work','मेरा काम')}</a> › ${esc_(f.secName||'')} › ${esc_(f.label)}`;const bc=m.querySelector(':scope > .bc');if(bc)bc.replaceWith(d);else{const ph=m.querySelector('.page-h');if(ph)ph.parentNode.insertBefore(d,ph);else m.insertBefore(d,m.firstChild)}}
+    else if(f&&!m.querySelector('.ms-crumb')){const s=MS_SECS.find(x=>x.k===f.sec)||(f.sec===OTHER.k?OTHER:null), d=document.createElement('div');d.className='ms-crumb';
       d.innerHTML=`<a data-mshome>${L('My Space','मेरी जगह')}</a>${s?` › <a data-msopen="${esc_(s.k)}">${esc_(L(...s.n))}</a>`:''} › ${esc_(f.label)}`;const bc=m.querySelector(':scope > .bc');if(bc){bc.replaceWith(d)}else{const ph=m.querySelector('.page-h');if(ph)ph.parentNode.insertBefore(d,ph);else m.insertBefore(d,m.firstChild)}}}}catch(e){}
   return r}}catch(e){}
 

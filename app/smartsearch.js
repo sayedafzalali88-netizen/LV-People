@@ -98,10 +98,13 @@ function rowsFor(q){const out=[], P=may()?parse(q):{words:[],rest:[],mk:'',emps:
   else if(one){out.push({kind:'emp',emp:one});EA.filter(a=>a.ok()).forEach(a=>out.push({kind:'do',label:L(a.en,a.hi)+(a.month?mL:''),sub:'',run:()=>a.run(one.id,a.month?P.mk:'',P.rest)}))}
   else if(P.emps.length&&P.acts.length)P.emps.forEach(e=>P.acts.forEach(a=>out.push({kind:'do',label:`${L(a.en,a.hi)} · ${e.name}${a.month?mL:''}`,sub:e.code,run:()=>a.run(e.id,a.month?P.mk:'',P.rest)})));
   else if(P.emps.length)P.emps.forEach(e=>out.push({kind:'person',label:nE(e),sub:nm('desigs',e.desig)+' · '+nm('branches',e.branch),run:()=>open360(e.id,'ov')}));
-  else if(P.acts.length)P.acts.concat(P.more).forEach(a=>out.push({kind:'ask',label:L(a.en,a.hi)+(a.month?mL:''),sub:L('choose the employee','कर्मचारी चुनें'),run:()=>ckPickEmp(L(a.en,a.hi),id=>a.run(id,a.month?P.mk:'',P.rest))}));
+  const asks=[];
+  if(!(one||P.emps.length)&&P.acts.length)P.acts.concat(P.more).forEach(a=>asks.push({kind:'ask',label:L(a.en,a.hi)+(a.month?mL:''),sub:L('choose the employee','कर्मचारी चुनें'),run:()=>ckPickEmp(L(a.en,a.hi),id=>a.run(id,a.month?P.mk:'',P.rest))}));
   if(!P.emps.length){
     /* pages, sections and common tasks, as before */
     try{sbRows(q).forEach(r=>out.push({kind:r.kind==='act'?'task':'page',label:r.label,sub:r.kind==='act'?L('Task','काम'):r.mod,run:()=>sbGo(r.p,r.tk,r.tv)}))}catch(e){}
+    /* a task that still needs an employee comes after the screens: Enter on "chhutti manzoor" opens the screen, not a dialog */
+    out.push(...asks);
     /* Core Setting screens */
     const s=low(q);if(s.length>=2&&can('settings','V'))SGR.forEach(g=>g.tabs.forEach(k=>{const lab=String(stLabel(k)).replace(/\s*\(\d+\)\s*$/,'');if((low(lab)+' '+low(L(g.en,g.hi))).includes(s))out.push({kind:'set',label:lab,sub:'Core Setting › '+L(g.en,g.hi),run:()=>{state.page='settings';state.sgrp=g.id;state.stab=k;resetViews();state.sgrp=g.id;state.stab=k;render()}})}));
   }
