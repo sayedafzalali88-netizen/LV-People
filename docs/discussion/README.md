@@ -1,12 +1,14 @@
 # चर्चा नोट्स (Discussion notes)
 
-ये मॉड्यूल अभी **सिर्फ़ चर्चा** में हैं। कोई डेवलपमेंट नहीं होगा जब तक मालिक "अब डेवलप करो" न कहे। मॉकअप मालिक माँग सकते हैं।
+**बाकी काम की पूरी लिस्ट:** [pending-work.md](pending-work.md) (Android ऐप वाला GPS ट्रैकिंग भी यहीं)।
 
-- [Client Live](client-live.md): क्लाइंट चलाना (मैपिंग, अटेंडेंस, बिल, पेमेंट, रिपोर्ट)
-- [CRM & Sales](crm-sales.md): नया क्लाइंट लाना (विज़िट से एग्रीमेंट तक)
-- [Daily Surveillance](daily-surveillance.md): साइट पर राउंड, हैंडओवर, गेट रजिस्टर
-- [Open Positions](open-positions.md): My Space में खुली वैकेंसी
-- [Client Feedback](client-feedback.md): Client Live में मासिक फ़ीडबैक
+कोई डेवलपमेंट नहीं होगा जब तक मालिक "अब डेवलप करो" न कहे; पहले मॉकअप।
+
+- [Running Sites / Client Live](client-live.md): क्लाइंट चलाना (बन गया; रिपोर्ट और पोर्टल बाकी)
+- [New Clients / CRM & Sales](crm-sales.md): नया क्लाइंट लाना (बन गया; [नया फ़्लो](new-clients-field-sales.md))
+- [Daily Surveillance](daily-surveillance.md): साइट पर राउंड, हैंडओवर, गेट रजिस्टर (सिर्फ़ चर्चा)
+- [Open Positions](open-positions.md): My Space में खुली वैकेंसी (सिर्फ़ चर्चा)
+- [Client Feedback](client-feedback.md): Client Live में मासिक फ़ीडबैक (सिर्फ़ चर्चा)
 
 मॉकअप:
 - Client Live + CRM & Sales: https://claude.ai/artifact/H8KiwvhqQW6LhftiZFttqh

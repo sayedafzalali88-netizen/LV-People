@@ -1,0 +1,133 @@
+# Pending work: discussed but not built (11 Dec 2026)
+
+This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LIVE-CHECKLIST.md`, `docs/discussion/*.md`). Built work is not listed. Nothing here gets built until the user says so; a mockup comes first.
+
+## A. Android app phase (build with the Android app)
+
+### A1. GPS tracking of employees (most important, user's words)
+- **What the user wants:**
+  - Admin turns tracking On or Off per employee.
+  - The route keeps recording when the app is closed or the internet is off.
+  - Day report: where the person went, km, steps, stops.
+  - Used for field staff and for guards' night rounds of a site.
+- **Security (the user's rule):** no employee can see this data. Only people Admin gives access to can see it. This is a rights-only page, and the server (RLS) blocks everyone else, the employee too.
+- **How it will be built:**
+  - Capacitor Android app, made from the same web app.
+  - Background location as a foreground service (fixed notification "Tracking on").
+  - A point every 1 to 5 minutes, or every 50 to 100 m; kept on the phone and sent when the internet is back.
+  - Step counter from the phone's step sensor.
+  - Optional: tracking only during shift hours.
+- **Screens:**
+  - Live map of the people being tracked.
+  - Day report: route on the map, km, steps, stops over 10 minutes, GPS-off or phone-off gaps, first and last point.
+  - Link to New Clients visits ("visit at 11:20, 30 m from the client").
+- **Guard rounds:** QR stickers at checkpoints. The guard scans on the round; the GPS route is the proof. A missed round alerts the supervisor and counts in the KPI (ties in with Daily Surveillance, part C2).
+- **DPDP Act:** a consent screen in the app ("your location is recorded during duty"), and an "On" sign while tracking.
+- **Cost:**
+  - Google Play: $25 one time.
+  - Apple: $99 a year, only if iPhone is needed (later).
+  - Plugins: free.
+  - Map: OpenStreetMap is free; Google Maps has a free monthly quota.
+  - Supabase: maybe the Pro plan, $25 a month, when the data grows.
+- **Questions for the user when we start:**
+  1. How many field staff, and are they all on Android?
+  2. Track only in shift hours, or 24 hours?
+  3. Play Store, or an APK file given directly?
+
+### A2. Other things that wait for the app
+- Mobile push notifications. The web app works on the phone browser, but there is no app yet.
+- New Clients: a real camera-only photo. The web version only checks the photo's time (no photo older than 15 minutes); an app can open the camera directly.
+- Daily Surveillance rounds, handover and gate register filled from the guard's phone (C2).
+
+## B. Waiting for the user's decision
+
+1. **Video meetings (like Meet, Teams, Zoom).**
+   - Options:
+     - A: meeting link only.
+     - B: a video API service (recommended).
+     - C: self-hosted Jitsi.
+   - Waiting for the user's choice.
+2. **Platform billing, assumptions to confirm** (`platform-billing.md`):
+   - The extra employees' bill goes in the next cycle.
+   - Overdue only shows red in the console: no reminder, no suspension.
+   - The invoice is a PDF only; the client's Admin does not see it in the app.
+3. **New Clients open questions** (`crm-sales.md`):
+   - Minimum rate card, with the branch manager's approval for a lower rate.
+   - Agreement template in Core Setting.
+   - Signature: print-scan or e-sign.
+   - Requirement per site when a client has many sites.
+4. **Running Sites open questions** (`client-live.md`):
+   - Strength and bill per site or for the whole client.
+   - Strength and rate per designation (Guard, Supervisor, Gunman).
+   - Inactive clients: hide them, or show them in a "Closed" tab.
+5. **Cockpit and other older items marked "waiting for review"** in `points-to-discuss.md`. These are built and need the user's check, not new work.
+
+## C. Modules discussed, not built (notes only)
+
+1. **Running Sites: attendance export in the client's format.** The user will give the format. There is no export yet.
+2. **Running Sites: monthly client report.** One file that merges daily reporting, supervisor visits, training and site surveillance. The user said "aage aur discuss karege".
+3. **Client portal.** The client sees only its own data (attendance, bills).
+4. **Monthly client feedback** (`client-feedback.md`).
+   - The client fills it every month: feedback on each deployed employee, and on the overall service. It is linked to KPIs by designation.
+   - Open questions: stars or good/OK/bad, questions per designation, what counts if the client does not fill it, and whose KPI the service feedback goes to.
+5. **Daily Surveillance** (`daily-surveillance.md`).
+   - Hourly rounds, duty handover, entry-gate register, and later incident reports. Linked to KPIs, with a summary in Running Sites.
+   - Open questions: QR or GPS+photo as proof, the gate register in the app or only counts, the handover checklist.
+6. **Open Positions in My Space** (`open-positions.md`).
+   - Every employee sees open vacancies and can refer someone.
+   - Open questions: can an employee apply, is the salary range shown, referral bonus, all vacancies or chosen ones.
+
+## D. Small fixes (quick)
+
+1. Audit log still writes the old module names "CRM & Sales" and "Client Live". They should be "New Clients" and "Running Sites" (`app/sales.js`, `app/clientlive.js`).
+2. Admin header on the phone is 428 px wide on a 390 px screen (older issue).
+
+## E. Go-live checklist, still open (`GO-LIVE-CHECKLIST.md`)
+
+1. CA checks the payroll rates (PF, ESIC, PT, TDS).
+2. Change the demo passwords (E001–E004, E018, platform admin).
+3. Supabase: turn on "Leaked password protection".
+4. Decide the SMS or WhatsApp provider for first passwords, OTP and forgot password (DLT registration in India). Email, SMS and WhatsApp sending is not built.
+5. KPI month-end freeze: still to decide.
+
+## F. Older lists: items marked "not built" (`points-to-discuss.md`)
+
+- **Leave:** half-day leave, the leave-balance-first option, sandwich across month end, and encashment at exit (final settlement).
+- **Attendance:**
+  - Night shifts and lunch punches.
+  - A punch on an approved leave day is only listed.
+  - eSSL biometric real connection: needs the vendor API, a sample file and a real server for the Bridge.
+- **Payroll:**
+  - TDS (old/new regime, investment proofs, Form 16, 24Q): the plan is agreed.
+  - Bonus Act wage ceiling and yearly bonus.
+  - Loan request.
+  - Generate challan.
+- **Employee code:** a code by branch or division, and a code reset every year.
+- **Analytics:**
+  - Custom dashboard builder.
+  - Scheduled reports.
+  - Real PDF.
+  - Analytics for Stock, Library and Business data.
+- **Cockpit "coming soon" actions:**
+  - Goals and 360 feedback.
+  - Invite to the app.
+  - Share letters and documents.
+- **Engagement:**
+  - Notices and polls by managers.
+  - Employee changes their own address (state, district, city).
+- **Assets:**
+  - Employee-to-employee transfer.
+  - Entitlement by designation.
+  - Bill or photo upload.
+- **Travel:** the file's levels (E1–E7…) are not in the ERP; Sunday or holiday trip days give no automatic extra pay.
+- **Today's Challenge:** a live count from the billing software.
+- **Evidence KPIs:** coverage per division, video proof, a target quantity for refilling, real photo storage in a few KPI screens.
+- **Audits:** monthly audit tasks are not created automatically.
+- **Rewards:** cash or voucher value, a past-winner badge, a certificate PDF.
+- **Game view:** badges chosen by the client, badge history.
+- **Themes:** the decorative art from the mockups (Warli border and the others).
+
+## G. Limitations to know (built, but with a limit)
+
+- **New Clients:** the daily summary and overdue reminders run only when someone opens the New Clients page or runs the Scheduler. For a manager to see their team, reporting and functional manager mapping must be filled in live.
+- **Not tested on a real phone:** GPS and camera in New Clients, and the Excel export (blocked in the test setup).
