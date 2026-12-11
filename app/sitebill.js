@@ -228,7 +228,7 @@ const CL=()=>window.clState||{};
 const curCli=()=>cliOf(CL().cid);
 const takeGps=cb=>{try{navigator.geolocation.getCurrentPosition(p=>cb({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>cb(null),{timeout:8000,maximumAge:60000})}catch(e){cb(null)}};
 function setMan(c,eid,d,k){let m=manOf(c.id,eid,d);if(!m){m={id:++seq,cl:c.id,emp:+eid,d,k:k||'P',off:!k,by:meId(),at:T0()};CLDUTY.push(m)}else{if(k){m.k=k;m.off=false}else m.off=true;m.by=meId();m.at=T0()}return m}
-function lock(c,mk){const K=calc(c,mk);let m=monOf(c.id,mk);if(!m){m={id:++seq,cl:c.id,mk};CLMON.push(m)}m.st='lock';m.lockBy=meId();m.lockAt=T0();m.snap=snapOf(K);audit('Client Live','Attendance locked',c.name,mk+' · '+K.done+' duty')}
+function lock(c,mk){const K=calc(c,mk);let m=monOf(c.id,mk);if(!m){m={id:++seq,cl:c.id,mk};CLMON.push(m)}m.st='lock';m.lockBy=meId();m.lockAt=T0();m.snap=snapOf(K);audit('Running Sites','Attendance locked',c.name,mk+' · '+K.done+' duty')}
 document.addEventListener('change',ev=>{if(state.page!=='clientlive')return;const t=ev.target;
   if(t.matches('[data-clamk]')){S.amk=t.value;render();return}
   if(t.matches('[data-clbmk]')){S.bmk=t.value;render();return}
@@ -244,30 +244,30 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
     const mm=/\(([^()]+)\)\s*$/.exec(q), key=mm?mm[1].trim():'', e=DATA.emps.find(x=>String(x.code||x.id)===key)||DATA.emps.find(x=>x.name.toLowerCase()===q.trim().toLowerCase());
     if(!e)return toast(L('Choose the employee from the list','सूची से कर्मचारी चुनें'));if(!dt||dt.slice(0,7)!==mkA)return toast(L('Choose a date of this month','इसी महीने की तारीख़ चुनें'));
     if(k==='R'&&mapsOn(c.id,dt).some(m=>+m.emp===+e.id))return toast(L('This person is mapped here that day; mark him P instead','यह व्यक्ति उस दिन यहीं मैप्ड है; उसकी P लगाएँ'));
-    CLDUTY.push({id:++seq,cl:c.id,emp:+e.id,d:dt,k,off:false,by:meId(),at:T0()});audit('Client Live',k==='R'?'Relief duty':'Extra duty',e.name+' · '+c.name,dt);S.rq='';S.rd=dt;S.rk=k;toast(L('Added','जोड़ा गया'));render();return}
+    CLDUTY.push({id:++seq,cl:c.id,emp:+e.id,d:dt,k,off:false,by:meId(),at:T0()});audit('Running Sites',k==='R'?'Relief duty':'Extra duty',e.name+' · '+c.name,dt);S.rq='';S.rd=dt;S.rk=k;toast(L('Added','जोड़ा गया'));render();return}
   if(d.cldel){if(!E)return;const x=CLDUTY.find(y=>+y.id===+d.cldel);if(x){x.off=true;x.by=meId();x.at=T0()}render();return}
   if('clsub' in d){if(!canMap(c)||stA!=='open')return;let m=monOf(c.id,mkA);if(!m){m={id:++seq,cl:c.id,mk:mkA};CLMON.push(m)}m.st='sub';m.subBy=meId();m.subAt=T0();
-    audit('Client Live','Attendance submitted',c.name,mkA);try{notify([hrId()],`${L('Site attendance submitted','साइट अटेंडेंस सबमिट')}: ${c.name} · ${mkName(mkA)}. ${L('Lock it for billing.','बिलिंग के लिए लॉक करें।')}`,{page:'clientlive'},'CLSUBD|'+c.id+'|'+mkA)}catch(e){}toast(L('Submitted to HR','HR को सबमिट हुआ'));render();return}
+    audit('Running Sites','Attendance submitted',c.name,mkA);try{notify([hrId()],`${L('Site attendance submitted','साइट अटेंडेंस सबमिट')}: ${c.name} · ${mkName(mkA)}. ${L('Lock it for billing.','बिलिंग के लिए लॉक करें।')}`,{page:'clientlive'},'CLSUBD|'+c.id+'|'+mkA)}catch(e){}toast(L('Submitted to HR','HR को सबमिट हुआ'));render();return}
   if('cllock' in d){if(!H||mkA>=curMk())return;const K=calc(c,mkA), noData=(K.has||[]).length&&K.has.every(h=>!h[1]);
     if(noData&&!confirm(L(`Time Office has no attendance for ${mkName(mkA)}. Only the days marked here will count (${K.done} duty of ${K.req}). Lock anyway?`,`${mkName(mkA)} की टाइम ऑफ़िस अटेंडेंस नहीं है। सिर्फ़ यहाँ लगाए दिन गिनेंगे (${K.req} में से ${K.done} ड्यूटी)। फिर भी लॉक करें?`)))return;
     lock(c,mkA);toast(L('Locked. The bill can be made now.','लॉक हुआ। अब बिल बन सकता है।'));render();return}
   if('clunlock' in d){if(!H)return;const m=monOf(c.id,mkA);if(!m)return;const bl=curBill(c.id,mkA);
     if(bl&&bl.st!=='draft'&&!confirm(L(`Bill ${bl.no} is already ${bl.st==='sent'?'sent':'approved'}. Unlocking keeps it as "replaced"; after the new lock a new version is made with the same number. Continue?`,`बिल ${bl.no} पहले से ${bl.st==='sent'?'भेजा':'मंज़ूर'} है। अनलॉक पर यह "बदला गया" रहेगा; नए लॉक के बाद उसी नंबर का नया वर्ज़न बनेगा। आगे बढ़ें?`)))return;
-    if(bl){if(bl.st==='draft')CLBILL.splice(CLBILL.indexOf(bl),1);else bl.st='old'}m.st='open';m.snap=null;audit('Client Live','Attendance unlocked',c.name,mkA);toast(L('Opened again','फिर खुला'));render();return}
+    if(bl){if(bl.st==='draft')CLBILL.splice(CLBILL.indexOf(bl),1);else bl.st='old'}m.st='open';m.snap=null;audit('Running Sites','Attendance unlocked',c.name,mkA);toast(L('Opened again','फिर खुला'));render();return}
   const mkB=(()=>{const ms=mkList().filter(m=>m<curMk());return ms.includes(S.bmk)?S.bmk:ms[0]})();
   if(d.clbgo){S.bmk=d.clbgo;render();return}
   if(d.clgoatt){S.amk=d.clgoatt;CL().tab='att';render();return}
   if('clbmake' in d){if(!H)return;const m=monOf(c.id,mkB);if(!m||m.st!=='lock'||!m.snap||curBill(c.id,mkB))return;const olds=billsOf(c.id).filter(x=>x.mk===mkB&&x.st==='old'), last=olds.sort((a,b)=>(b.ver||1)-(a.ver||1))[0];
-    CLBILL.push({id:++seq,cl:c.id,mk:mkB,no:last?last.no:'',ver:last?(last.ver||1)+1:1,st:'draft',date:'',due:'',calc:billCalc(c,m.snap),snap:JSON.parse(JSON.stringify(m.snap)),by:meId(),at:T0()});audit('Client Live','Bill made',c.name,mkB);toast(L('Draft bill made','ड्राफ़्ट बिल बना'));render();return}
+    CLBILL.push({id:++seq,cl:c.id,mk:mkB,no:last?last.no:'',ver:last?(last.ver||1)+1:1,st:'draft',date:'',due:'',calc:billCalc(c,m.snap),snap:JSON.parse(JSON.stringify(m.snap)),by:meId(),at:T0()});audit('Running Sites','Bill made',c.name,mkB);toast(L('Draft bill made','ड्राफ़्ट बिल बना'));render();return}
   const bl=CLBILL.find(x=>+x.id===+(d.clbapp||d.clbdel||d.clbsent||d.clbpdf||d.clbann||0));
-  if(d.clbapp&&bl&&H&&bl.st==='draft'){bl.date=T0();if(!bl.no)bl.no=nextNo(c,bl.date);bl.st='appr';bl.apBy=meId();audit('Client Live','Bill approved',c.name,bl.no+' · '+bl.calc.total);toast(L('Approved','मंज़ूर हुआ')+': '+bl.no);render();return}
+  if(d.clbapp&&bl&&H&&bl.st==='draft'){bl.date=T0();if(!bl.no)bl.no=nextNo(c,bl.date);bl.st='appr';bl.apBy=meId();audit('Running Sites','Bill approved',c.name,bl.no+' · '+bl.calc.total);toast(L('Approved','मंज़ूर हुआ')+': '+bl.no);render();return}
   if(d.clbdel&&bl&&H&&bl.st==='draft'){if(!confirm(L('Delete this draft bill?','यह ड्राफ़्ट बिल हटाएँ?')))return;CLBILL.splice(CLBILL.indexOf(bl),1);render();return}
-  if(d.clbsent&&bl&&H&&bl.st==='appr'){bl.st='sent';bl.sentAt=T0();bl.due=ad(T0(),c.terms==null?30:+c.terms);audit('Client Live','Bill sent',c.name,bl.no);toast(L('Marked as sent. Due on ','भेजा गया। देय: ')+fd(bl.due));render();return}
+  if(d.clbsent&&bl&&H&&bl.st==='appr'){bl.st='sent';bl.sentAt=T0();bl.due=ad(T0(),c.terms==null?30:+c.terms);audit('Running Sites','Bill sent',c.name,bl.no);toast(L('Marked as sent. Due on ','भेजा गया। देय: ')+fd(bl.due));render();return}
   if(d.clbpdf&&bl)return openDoc(invoiceDoc(bl,c));
   if(d.clbann&&bl)return openDoc(annexDoc(bl,c));
   if('clpay' in d){if(!H)return;const v=id=>(document.getElementById(id)||{}).value||'', amt=+v('clPa')||0, tds=+v('clPt2')||0, dt=v('clPd')||T0();
     if(amt<=0&&tds<=0)return toast(L('Enter the amount','रकम लिखें'));if(dt>T0())return toast(L('The date cannot be in the future','तारीख़ आगे की नहीं हो सकती'));
-    CLPAY.push({id:++seq,cl:c.id,d:dt,amt:r2(amt),tds:r2(tds),mode:v('clPm'),ref:v('clPr').trim(),by:meId(),at:T0()});audit('Client Live','Payment',c.name,rs(amt)+(tds?' + TDS '+rs(tds):''));toast(L('Payment saved','पेमेंट सेव हुई'));render();return}
-  if(d.clpdel&&H){const p=CLPAY.find(x=>+x.id===+d.clpdel);if(!p||!confirm(L('Delete this payment?','यह पेमेंट हटाएँ?')))return;CLPAY.splice(CLPAY.indexOf(p),1);audit('Client Live','Payment deleted',c.name,rs(p.amt));render();return}
+    CLPAY.push({id:++seq,cl:c.id,d:dt,amt:r2(amt),tds:r2(tds),mode:v('clPm'),ref:v('clPr').trim(),by:meId(),at:T0()});audit('Running Sites','Payment',c.name,rs(amt)+(tds?' + TDS '+rs(tds):''));toast(L('Payment saved','पेमेंट सेव हुई'));render();return}
+  if(d.clpdel&&H){const p=CLPAY.find(x=>+x.id===+d.clpdel);if(!p||!confirm(L('Delete this payment?','यह पेमेंट हटाएँ?')))return;CLPAY.splice(CLPAY.indexOf(p),1);audit('Running Sites','Payment deleted',c.name,rs(p.amt));render();return}
 },true);
 })();

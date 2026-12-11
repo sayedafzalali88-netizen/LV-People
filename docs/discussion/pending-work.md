@@ -79,8 +79,8 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
 
 ## D. Small fixes (quick)
 
-1. Audit log still writes the old module names "CRM & Sales" and "Client Live". They should be "New Clients" and "Running Sites" (`app/sales.js`, `app/clientlive.js`).
-2. Admin header on the phone is 428 px wide on a 390 px screen (older issue).
+1. Done (11 Dec 2026): the audit log writes "New Clients" and "Running Sites"; old entries show under the new names too.
+2. Done (11 Dec 2026): the Admin/HR header fits a 390 px and a 360 px phone; logout is no longer cut off.
 
 ## E. Go-live checklist, still open (`GO-LIVE-CHECKLIST.md`)
 

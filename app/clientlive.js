@@ -119,9 +119,9 @@ function readSet(f,c){const v=Object.fromEntries(new FormData(f));if(!(v.name||'
   Object.assign(c,{name:v.name.trim(),branch:+v.branch||v.branch,fo:+v.fo||0,str:Math.max(0,+v.str||0),rate:Math.max(0,+v.rate||0),gst:v.gst==='1',abs:v.abs!=='0',div:['30','26'].includes(v.div)?v.div:'actual',tds:+v.tds||0,ext:v.ext!=='0',terms:Math.max(0,+v.terms||0),start:v.start||'',code:(v.code||'').trim().toUpperCase(),gstin:(v.gstin||'').trim().toUpperCase(),igst:v.igst==='1',sites:Math.max(1,+v.sites||1),person:(v.person||'').trim(),mobile:(v.mobile||'').trim(),address:(v.address||'').trim(),active:v.active!=='0'});return ''}
 function newClient(){const c={id:0,name:'',branch:(DATA.branches[0]||{}).id,fo:0,str:1,rate:0,gst:true,abs:true,div:'actual',tds:0,ext:true,terms:30,start:T0(),sites:1,active:true};
   const bg=openModal(`<h3 style="margin-top:0">${L('New client','नया क्लाइंट')}</h3>${setHTML(c).replace(/^<form class="card" id="clSet">/,'').replace(/<\/form>$/,'')}`,
-   (f,close)=>{const er=readSet(f,c);if(er)return f.querySelector('#clSetE').textContent=er;c.id=++seq;c.from=T0();c.by=meId();CLCLI.push(c);audit('Client Live','Client created',c.name,'');close();CL.v='view';CL.cid=c.id;CL.tab='map';toast(t_('saved'));render()});
+   (f,close)=>{const er=readSet(f,c);if(er)return f.querySelector('#clSetE').textContent=er;c.id=++seq;c.from=T0();c.by=meId();CLCLI.push(c);audit('Running Sites','Client created',c.name,'');close();CL.v='view';CL.cid=c.id;CL.tab='map';toast(t_('saved'));render()});
   const m=bg&&bg.querySelector('.modal');if(m)m.style.maxWidth='760px'}
-window.clAddClient=function(o){const c={id:++seq,name:o.name,branch:o.branch,fo:+o.fo||0,str:+o.str||0,rate:+o.rate||0,gst:o.gst!==false,abs:true,div:'actual',tds:0,ext:true,terms:30,start:T0(),sites:+o.sites||1,person:o.person||'',mobile:o.mobile||'',address:o.address||'',active:true,from:T0(),by:meId(),lead:o.lead||0};CLCLI.push(c);audit('Client Live','Client from CRM',c.name,'');return c};
+window.clAddClient=function(o){const c={id:++seq,name:o.name,branch:o.branch,fo:+o.fo||0,str:+o.str||0,rate:+o.rate||0,gst:o.gst!==false,abs:true,div:'actual',tds:0,ext:true,terms:30,start:T0(),sites:+o.sites||1,person:o.person||'',mobile:o.mobile||'',address:o.address||'',active:true,from:T0(),by:meId(),lead:o.lead||0};CLCLI.push(c);audit('Running Sites','Client from CRM',c.name,'');return c};
 window.clOpen=function(id){CL.v='view';CL.cid=+id;CL.tab='map';state.page='clientlive';render()};
 /* ---------- mapping actions ---------- */
 function doMap(c){const from=(document.getElementById('clPf')||{}).value||T0(), to=CL.pt==='F'?((document.getElementById('clPt')||{}).value||''):'';
@@ -132,7 +132,7 @@ function doMap(c){const from=(document.getElementById('clPf')||{}).value||T0(), 
     if(CL.pt==='F'&&cur.type==='P')nm_.back=cur.id;
     else if(CL.pt==='F'&&cur.type==='F'){cur.end=prev;nm_.back=cur.back||0}
     else{cur.end=prev;if(backM&&!backM.end)backM.end=prev}}
-  CLMAP.push(nm_);audit('Client Live','Mapped',(empOf(eid)||{}).name+' → '+c.name,CL.pt==='F'?from+' to '+to:'Permanent from '+from);toast(L('Mapped','मैप हो गया'));CL.pick=null;CL.eq='';render()}
+  CLMAP.push(nm_);audit('Running Sites','Mapped',(empOf(eid)||{}).name+' → '+c.name,CL.pt==='F'?from+' to '+to:'Permanent from '+from);toast(L('Mapped','मैप हो गया'));CL.pick=null;CL.eq='';render()}
 /* ---------- the page and its clicks ---------- */
 function page(){sweep();try{window.clBillSweep&&clBillSweep()}catch(e){}return CL.v==='view'?viewHTML():dashHTML()}
 try{
@@ -151,7 +151,7 @@ try{const _ok=apSyncOk;apSyncOk=function(n,d){if(n==='CLMAP')return clCanWrite(n
 document.addEventListener('input',ev=>{if(state.page!=='clientlive')return;const t=ev.target;
   if(t.id==='clQ'||t.id==='clEq'){if(t.id==='clQ')CL.q=t.value;else{CL.eq=t.value;CL.pick=null}const id=t.id, pos=t.selectionStart;render();const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}}});
 document.addEventListener('change',ev=>{if(state.page!=='clientlive')return;if(ev.target.id==='clBr'){CL.br=ev.target.value;render()}});
-document.addEventListener('submit',ev=>{if(state.page!=='clientlive'||ev.target.id!=='clSet')return;ev.preventDefault();const c=cliOf(CL.cid);if(!c||!isHR())return;const er=readSet(ev.target,c);if(er){ev.target.querySelector('#clSetE').textContent=er;return}audit('Client Live','Settings saved',c.name,'');toast(t_('saved'));render()});
+document.addEventListener('submit',ev=>{if(state.page!=='clientlive'||ev.target.id!=='clSet')return;ev.preventDefault();const c=cliOf(CL.cid);if(!c||!isHR())return;const er=readSet(ev.target,c);if(er){ev.target.querySelector('#clSetE').textContent=er;return}audit('Running Sites','Settings saved',c.name,'');toast(t_('saved'));render()});
 document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const b=ev.target.closest('[data-clnew],[data-clopen],[data-clbr],[data-clback],[data-cltab],[data-clun],[data-clunok],[data-clx],[data-clext],[data-clextok],[data-clperm],[data-clpick],[data-clpt],[data-clmapok]');if(!b)return;const d=b.dataset, c=cliOf(CL.cid);
   if('clnew' in d)return newClient();
   if(d.clopen){CL.v='view';CL.cid=+d.clopen;CL.tab='map';CL.eq='';CL.pick=null;CL.un=CL.ext=null;render();scrollTo(0,0);return}
@@ -161,10 +161,10 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
   if(d.clun){CL.un=+d.clun;CL.ext=null;render();return}
   if('clx' in d){CL.un=CL.ext=null;render();return}
   const m=CLMAP.find(x=>+x.id===+(d.clunok||d.clextok||d.clperm||0));
-  if(d.clunok&&m&&c&&canMap(c)){const v=(document.getElementById('clUd')||{}).value||T0();if(v<m.from)return toast(L('The last day cannot be before "From"','आख़िरी दिन "कब से" से पहले नहीं हो सकता'));m.end=v;m.why=(document.getElementById('clUr')||{}).value||'';audit('Client Live','Unmapped',(empOf(m.emp)||{}).name+' · '+c.name,'Last day '+v+' · '+m.why);CL.un=null;toast(L('Unmapped','अनमैप हुआ'));render();return}
+  if(d.clunok&&m&&c&&canMap(c)){const v=(document.getElementById('clUd')||{}).value||T0();if(v<m.from)return toast(L('The last day cannot be before "From"','आख़िरी दिन "कब से" से पहले नहीं हो सकता'));m.end=v;m.why=(document.getElementById('clUr')||{}).value||'';audit('Running Sites','Unmapped',(empOf(m.emp)||{}).name+' · '+c.name,'Last day '+v+' · '+m.why);CL.un=null;toast(L('Unmapped','अनमैप हुआ'));render();return}
   if(d.clext){CL.ext=+d.clext;CL.un=null;render();return}
-  if(d.clextok&&m&&c&&canMap(c)){const v=(document.getElementById('clXd')||{}).value;if(!v||v<m.from)return toast(L('Choose a date after "From"','"कब से" के बाद की तारीख़ चुनें'));m.to=v;audit('Client Live','Extended',(empOf(m.emp)||{}).name+' · '+c.name,'Till '+v);CL.ext=null;toast(L('Extended till ','बढ़ाया: ')+fd(v));render();return}
-  if(d.clperm&&m&&c&&canMap(c)){const bm=m.back&&CLMAP.find(x=>+x.id===+m.back);if(bm&&!bm.end)bm.end=ad(m.from,-1);m.type='P';m.to='';m.back=0;audit('Client Live','Made permanent',(empOf(m.emp)||{}).name+' · '+c.name,'');CL.ext=null;toast(L('Now permanent','अब स्थायी'));render();return}
+  if(d.clextok&&m&&c&&canMap(c)){const v=(document.getElementById('clXd')||{}).value;if(!v||v<m.from)return toast(L('Choose a date after "From"','"कब से" के बाद की तारीख़ चुनें'));m.to=v;audit('Running Sites','Extended',(empOf(m.emp)||{}).name+' · '+c.name,'Till '+v);CL.ext=null;toast(L('Extended till ','बढ़ाया: ')+fd(v));render();return}
+  if(d.clperm&&m&&c&&canMap(c)){const bm=m.back&&CLMAP.find(x=>+x.id===+m.back);if(bm&&!bm.end)bm.end=ad(m.from,-1);m.type='P';m.to='';m.back=0;audit('Running Sites','Made permanent',(empOf(m.emp)||{}).name+' · '+c.name,'');CL.ext=null;toast(L('Now permanent','अब स्थायी'));render();return}
   if(d.clpick){CL.pick=+d.clpick;render();return}
   if(d.clpt){CL.pt=d.clpt;render();return}
   if('clmapok' in d&&c&&canMap(c)&&CL.pick)return doMap(c)});
