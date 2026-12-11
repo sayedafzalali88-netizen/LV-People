@@ -15,3 +15,12 @@ Approved mockup: https://claude.ai/artifact/RNx5ko24JxAjtDBLQPtdEn
 - An item opens the module's own screen. The breadcrumb at the top changes to "My Space › Section › Item". For a plain employee the module's own tab strip stays visible, because his menu does not list the module's sections.
 - Menu: under My Space there is one row per section. My Profile, My Requests and My Asset are no longer separate menu rows (they are inside My Space). The old quick doors (My attendance, My leaves, My payslip) are replaced by My Space.
 - Search box on the page filters the items.
+
+## Who gets Marketing, Audits, Stock ageing, Client Live and CRM & Sales (decided after My Space went live)
+A plain employee no longer gets these five by default (they used to show under "Other work" for everyone).
+- Marketing and CRM & Sales: only through an access profile. Client Live and CRM & Sales were added to the access profile list.
+- PMS Audits: through an access profile that gives PMS add or edit, or when HR has named the person the auditor of an audit (`auditorOfAny`).
+- Stock ageing: through an access profile, or when the person is named as a stock reviewer (`AP_GIVEN.stock`).
+- Client Live: through an access profile, or when the person is the field officer of a client (`AP_GIVEN.clientlive`, in clientlive.js). He still sees only his own clients.
+- Managers, HR and Admin keep their rights as before.
+- A field officer who is a plain employee now needs an access profile with CRM & Sales to make field visits.

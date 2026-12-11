@@ -1887,7 +1887,9 @@ const mPill=m=>`<span class="pill ${m==='Auto'?'p-ok':m==='Manager Scoring'?'p-w
 /* ---------- PMS page ---------- */
 RIGHTS.hr.pms='VAEPX'.split('');RIGHTS.admin.pms='VAEPX'.split('');
 Object.assign(state,{pmtab:null,kq:'',kcat:'',kmeth:'',kfilt:'',mcp:CUR_P,mcview:null});
-function pmsTabs(){return can('pms','E')?['overview','desk','dash','assign','eval','audit','chk','survey','perf','close','counsel','pcase','letters','recog','mycareer','mine']:state.role==='manager'?['desk','eval','audit','counsel','pcase','letters','survey','recog','mycareer','mine','team']:['mine','mycareer','audit','letters','survey','recog']}
+function pmsTabs(){return can('pms','E')?['overview','desk','dash','assign','eval','audit','chk','survey','perf','close','counsel','pcase','letters','recog','mycareer','mine']:state.role==='manager'?['desk','eval','audit','counsel','pcase','letters','survey','recog','mycareer','mine','team']:['mine','mycareer',...(apHas('pms','A')||apHas('pms','E')||auditorOfAny()?['audit']:[]),'letters','survey','recog']}
+/* a plain employee sees Audits only when an access profile gives PMS work, or when HR has named him the auditor of an audit */
+function auditorOfAny(){try{const m=me();return Object.keys(AUD).some(k=>AUD[k]&&AUD[k].auditor===m)}catch(e){return false}}
 function pmsPage(){
   try{pcSweep()}catch(x){}
   const tabs=pmsTabs(), tab=tabs.includes(state.pmtab)?state.pmtab:tabs[0];
@@ -3024,7 +3026,7 @@ Object.assign(T.hi,{
 });
 PAGES.push('crm','stock');
 RIGHTS.admin.crm='VAEPX'.split('');RIGHTS.hr.crm='VAEPX'.split('');RIGHTS.manager.crm=['V','A'];RIGHTS.employee.crm=['V','A'];
-RIGHTS.admin.stock='VAEPX'.split('');RIGHTS.hr.stock='VAEPX'.split('');RIGHTS.manager.stock=['V','A'];RIGHTS.employee.stock=['V','A'];
+RIGHTS.admin.stock='VAEPX'.split('');RIGHTS.hr.stock='VAEPX'.split('');RIGHTS.manager.stock=['V','A'];RIGHTS.employee.stock=[];/* a plain employee gets it from an access profile, or when he is named as a reviewer (AP_GIVEN) */
 NAV.splice(NAV.findIndex(n=>n.id==='pms'),0,{id:'crm',ic:'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z',roles:[],day:'—',built:true},{id:'stock',ic:'M21 8l-9-5-9 5v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',roles:[],day:'—',built:true});
 ['feedback','fbcalls','complaints','stockrev'].forEach(s=>{delete STORES[s];delete SRC[s]});
 Object.assign(state,{crtab:null,sttab:null});
@@ -3995,7 +3997,9 @@ Object.assign(AP_LIVE,{
  requests:['Resignations and exit interviews','इस्तीफ़े और एग्ज़िट इंटरव्यू'],
  assets:['Asset inventory, issue, return and requests','एसेट इन्वेंटरी, देना, वापस लेना और माँगें'],
  analytics:['Analytics dashboards of the chosen people (payroll analytics stays with payroll rights)','चुने हुए लोगों के एनालिटिक्स डैशबोर्ड (पेरोल एनालिटिक्स पेरोल के अधिकार से ही)'],
- engage:['Engage: notices, polls and letters','एंगेज: नोटिस, पोल और लेटर']});
+ engage:['Engage: notices, polls and letters','एंगेज: नोटिस, पोल और लेटर'],
+ clientlive:['Security clients: strength and mapping of guards (a field officer named on a client gets that client by himself)','सिक्योरिटी क्लाइंट: स्ट्रेंथ और गार्ड मैपिंग (क्लाइंट पर नामित फ़ील्ड ऑफ़िसर को वह क्लाइंट अपने-आप मिलता है)'],
+ sales:['CRM & Sales: field visits, follow-ups, quotation and agreement','CRM और सेल्स: फ़ील्ड विज़िट, फ़ॉलो-अप, कोटेशन और एग्रीमेंट']});
 const AP_SENS=[['salary','See salary and CTC','सैलरी और CTC देखना'],['bank','See bank account details','बैंक खाते की जानकारी देखना'],['kyc','See Aadhaar, PAN and KYC','आधार, PAN और KYC देखना']];
 const AP_SCOPES=[['self','Self','सिर्फ़ खुद'],['team','My team (all levels)','मेरी टीम (सब स्तर)'],['branch','My branch','मेरी शाखा'],['division','My division','मेरा डिवीज़न'],['dept','My department','मेरा विभाग'],['all','Whole company','पूरी कंपनी'],['pick','Chosen branches or divisions','चुनी हुई शाखाएँ या डिवीज़न']];
 const AP={ver:0,cache:null};
@@ -4016,7 +4020,9 @@ function apIdx(){
     Object.keys(pr.sens||{}).forEach(k=>{if(pr.sens[k])v.sens.add(k)})});
   AP_NEWMODS.forEach(m=>{const g=v.pages[m];if(!g)return;apAliasPages(m).forEach(p=>{const q=v.pages[p]||(v.pages[p]={acts:new Set(),sp:new Set(),scopes:[]});g.acts.forEach(a=>q.acts.add(a));g.sp.forEach(k=>q.sp.add(k));g.scopes.forEach(x=>q.scopes.push(x))})});
   AP.cache={key,v};return v}
-function apHas(p,a){try{if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.acts.has(a)}catch(e){return false}}
+/* work HR gives by name counts like an access profile for a plain employee: the stock reviewer, the field officer of a security client (set in clientlive.js) */
+const AP_GIVEN={stock:a=>['V','A'].includes(a)&&Object.keys(SMAP).some(k=>(SMAP[k]||[]).map(Number).includes(+me()))};
+function apHas(p,a){try{if(state.role==='employee'&&AP_GIVEN[p]&&AP_GIVEN[p](a))return true}catch(e){}try{if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.acts.has(a)}catch(e){return false}}
 function apSp(p,k){if(canBase())return true;if(!SRC.aprof.length)return false;const g=apIdx().pages[p];return !!g&&g.sp.has(k)}
 function apSens(k){if(canBase())return true;if(!SRC.aprof.length)return false;return apIdx().sens.has(k)}
 function apScopeIds(page){
@@ -5505,7 +5511,7 @@ bindExtra=function(){
 Object.assign(T.en,{marketing:"Marketing"});Object.assign(T.hi,{marketing:"मार्केटिंग"});
 ['content','campaign','post','creview'].forEach(s=>delete STORES[s]);
 PAGES.push('marketing');
-['admin','hr'].forEach(r=>RIGHTS[r].marketing='VAEPX'.split(''));RIGHTS.manager.marketing=['V'];RIGHTS.employee.marketing=['V'];
+['admin','hr'].forEach(r=>RIGHTS[r].marketing='VAEPX'.split(''));RIGHTS.manager.marketing=['V'];RIGHTS.employee.marketing=[];/* a plain employee gets it from an access profile */
 NAV.splice(NAV.findIndex(n=>n.id==='pms'),0,{id:'marketing',ic:'M3 11l18-5v12L3 14v-3zM11.6 16.8a3 3 0 11-5.8-1.6',roles:[],day:'—',built:true});
 Object.assign(state,{mxtab:null,mxf:''});
 const PLATS=[{id:++seq,name:'Instagram',engImg:100,engVid:200,views:1000,active:true},{id:++seq,name:'Facebook',engImg:100,engVid:150,views:800,active:true},{id:++seq,name:'YouTube',engImg:0,engVid:100,views:1500,active:true}];

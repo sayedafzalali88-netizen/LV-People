@@ -126,7 +126,7 @@ function page(){sweep();return CL.v==='view'?viewHTML():dashHTML()}
 try{
   MODS.push({id:'clientlive',name:['Client Live','क्लाइंट लाइव'],desc:['Security clients: strength, deployment (mapping) of employees, billing','सिक्योरिटी क्लाइंट: स्वीकृत संख्या, कर्मचारियों की तैनाती (मैपिंग), बिलिंग'],pages:['clientlive'],needs:[]});
   PAGEMOD.clientlive='clientlive';if(LIC&&LIC.mods&&!('clientlive' in LIC.mods))LIC.mods.clientlive=true;
-  PAGES.push('clientlive');RIGHTS.admin.clientlive=['V','A','E','X'];RIGHTS.hr.clientlive=['V','A','E','X'];RIGHTS.manager.clientlive=['V','A','E'];RIGHTS.employee.clientlive=['V','A','E'];Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].clientlive)RIGHTS[r].clientlive=[]});
+  PAGES.push('clientlive');RIGHTS.admin.clientlive=['V','A','E','X'];RIGHTS.hr.clientlive=['V','A','E','X'];RIGHTS.manager.clientlive=['V','A','E'];RIGHTS.employee.clientlive=[];try{AP_GIVEN.clientlive=a=>['V','A','E'].includes(a)&&CLCLI.some(c=>c.active!==false&&+c.fo===+meId())}catch(e){}Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].clientlive)RIGHTS[r].clientlive=[]});
   NAV.push({id:'clientlive',ic:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01',roles:[],day:'—',built:true});
   {let i=NAVMODS.findIndex(g=>(g.ids||[]).includes('crm'));if(i<0)i=NAVMODS.findIndex(g=>g.h&&g.h[0]==='Administration');if(i<0)i=NAVMODS.length;NAVMODS.splice(i,0,{h:['Security clients','सिक्योरिटी क्लाइंट'],ids:['clientlive']})}
   Object.assign(T.en,{clientlive:'Client Live'});Object.assign(T.hi,{clientlive:'क्लाइंट लाइव'});

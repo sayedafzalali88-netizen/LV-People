@@ -105,7 +105,7 @@ function page(){if(SL.lid)return leadHTML();const h=tabsHTML();if(SL.tab==='fo')
 try{
   MODS.push({id:'sales',name:['CRM & Sales','CRM और सेल्स'],desc:['Field visits, follow-ups, quotation and agreement for new clients','नए क्लाइंट के लिए फ़ील्ड विज़िट, फ़ॉलो-अप, कोटेशन और एग्रीमेंट'],pages:['sales'],needs:[]});
   PAGEMOD.sales='sales';if(LIC&&LIC.mods&&!('sales' in LIC.mods))LIC.mods.sales=true;
-  PAGES.push('sales');RIGHTS.admin.sales=['V','A','E','X'];RIGHTS.hr.sales=['V','A','E','X'];RIGHTS.manager.sales=['V','A','E'];RIGHTS.employee.sales=['V','A','E'];Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].sales)RIGHTS[r].sales=[]});
+  PAGES.push('sales');RIGHTS.admin.sales=['V','A','E','X'];RIGHTS.hr.sales=['V','A','E','X'];RIGHTS.manager.sales=['V','A','E'];RIGHTS.employee.sales=[];Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].sales)RIGHTS[r].sales=[]});
   NAV.push({id:'sales',ic:'M3 3v18h18M7 15l4-4 3 3 5-6',roles:[],day:'—',built:true});
   {const g=NAVMODS.find(x=>x.h&&x.h[0]==='Security clients');if(g)g.ids.unshift('sales');else NAVMODS.push({h:['Security clients','सिक्योरिटी क्लाइंट'],ids:['sales']})}
   Object.assign(T.en,{sales:'CRM & Sales'});Object.assign(T.hi,{sales:'CRM और सेल्स'});
