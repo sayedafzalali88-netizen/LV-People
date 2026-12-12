@@ -168,3 +168,29 @@ main{padding:16px 18px}
 #main .grid>.card[data-ckmod],#main .grid>.card[data-ckpage]{padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
 #main .grid>.card[data-ckmod] svg,#main .grid>.card[data-ckpage] svg{width:18px;height:18px;flex:none}
 #main .grid>.card[data-ckmod]>div,#main .grid>.card[data-ckpage]>div{margin-top:0!important;font-size:12.5px!important}`;document.head.appendChild(st)}
+
+/* The two notes at the top of each page (Live / Free trial) are badges in the header; the page title sits right under the header */
+{const st=document.createElement('style');st.textContent=`
+#liveNote,#trialBar{display:none!important}
+#hdrSearch{min-width:170px}
+#hdrBadges{display:flex;gap:6px;align-items:center;margin-right:8px;flex:none}
+#hdrBadges button{font:inherit;font-size:11.5px;font-weight:600;border:0;border-radius:99px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.page-h>div:first-child{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.page-h>div:first-child p{margin:0;font-size:12.5px}
+@media(max-width:760px){#hdrBadges{display:none}}`;document.head.appendChild(st)}
+{const _r=render;render=function(){const r=_r.apply(this,arguments);
+  try{
+    const m=$('#main'),h=document.querySelector('header');
+    /* the breadcrumb is not drawn when it only repeats the page title */
+    const hideBc=()=>{const bc=m&&m.querySelector('.bc'),h1=m&&m.querySelector('.page-h h1');if(bc&&h1){const it=[...bc.querySelectorAll('.bc-i')].map(x=>(x.firstElementChild||x).textContent.trim());if(it.length<=2&&it[0]&&it[0]===h1.textContent.trim())bc.style.display='none'}};hideBc();setTimeout(hideBc,0);
+    if(!h)return r;let box=document.getElementById('hdrBadges');if(!box){box=document.createElement('div');box.id='hdrBadges';h.insertBefore(box,h.children[1]||null)}
+    const place=()=>{const s=document.getElementById('hdrSearch');if(s&&box.previousElementSibling!==s)s.after(box)};place();setTimeout(place,0)
+    const b=[];const ln=document.getElementById('liveNote'),tb=document.getElementById('trialBar');
+    if(ln){const ok=ln.style.color.indexOf('22, 101, 52')>=0||/^Live|^लाइव/.test(ln.textContent.replace(/^⚠ .*? · /,''));const bad=/^⚠/.test(ln.textContent);
+      b.push({t:ok&&!bad?'● Live':(bad?'⚠ Not saved':'Sample data'),c:ok&&!bad?'#d6efe6;color:#17694f':'#fbe3c2;color:#8a4b0a',x:ln.textContent})}
+    if(tb){const warn=/ended|खत्म|पूरा हुआ|day\(s\) left|दिन बाकी/.test(tb.textContent)&&!/setup is in progress|सेटअप चल रहा/.test(tb.textContent);
+      b.push({t:/setup is in progress|सेटअप चल रहा/.test(tb.textContent)?L('Trial: setup in progress','ट्रायल: सेटअप चल रहा'):(/ended|पूरा हुआ/.test(tb.textContent)?L('Trial ended','ट्रायल पूरा'):tb.textContent.replace(/^[^:]*:\s*/,'').split('(')[0].trim()),c:warn?'#fde7c4;color:#7a4300':'#fff0c9;color:#7a5600',x:tb.textContent})}
+    box.innerHTML=b.map((x,i)=>`<button type="button" data-hb="${i}" style="background:${x.c}" title="${esc(x.x)}">${esc(x.t)}</button>`).join('');
+    box.querySelectorAll('[data-hb]').forEach(el=>el.onclick=()=>{try{openModal(`<h3>${esc(b[+el.dataset.hb].t)}</h3><p style="font-size:14px">${esc(b[+el.dataset.hb].x)}</p><div class="acts"><button type="button" class="btn btn-p" data-close>${t('close')||'OK'}</button></div>`)}catch(e){}})
+  }catch(e){console.warn('header badges',e)}
+  return r}}
