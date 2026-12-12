@@ -7,8 +7,8 @@
 (function(){try{
 const L_=(a,b)=>L(a,b), esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TABS=[
- ['ov','Overview','सारांश',e=>ckOv(e).replace(/^\s*<div class="grid g4"[\s\S]*?(?=<div class="grid g2">)/,'').replace(/Waiting on this employee/g,'Waiting on you').replace(/इस कर्मचारी पर बाकी/g,'आप पर बाकी'),[['help','myreq','']]],
- ['prof','Profile','प्रोफ़ाइल',e=>ckProf(e),[['me','profile','']]],
+ ['ov','Overview','सारांश',e=>ckOv(e).replace(/^\s*<div class="grid g4"[\s\S]*?(?=<div class="grid g2">)/,'').replace(/Waiting on this employee/g,'Waiting on you').replace(/इस कर्मचारी पर बाकी/g,'आप पर बाकी'),[]],
+ ['prof','Profile','प्रोफ़ाइल',null,[]],
  ['doc','Documents','दस्तावेज़',e=>ckDoc(e),[]],
  ['att','Attendance','हाज़िरी',null,[]],
  ['sal','Salary','सैलरी',null,[]],
@@ -17,8 +17,9 @@ const TABS=[
  ['exp','Expense','एक्सपेंस',null,[]],
  ['ast','Assets','एसेट',null,[]],
  ['train','Training','ट्रेनिंग',null,[]],
- ['let','Letters','पत्र',e=>ckLetter(e),[['co','engage','letters']]],
- ['perf','Performance','परफ़ॉर्मेंस',e=>ckPerf(e),[['work','pms','mine'],['work','pms','mycareer']]],
+ ['let','Letters','पत्र',null,[]],
+ ['perf','Performance','परफ़ॉर्मेंस',null,[]],
+ ['req','My requests','मेरी माँगें',null,[]],
  ['more','Company & help','कंपनी और मदद',null,[]]
 ];
 const SECTAB={time:'att',pay:'sal',work:'more',learn:'train',help:'more',co:'more',me:'prof',other:'more'};
@@ -31,12 +32,19 @@ const SUB={att:[['attendance','atab','mine','My attendance','मेरी हा
  exp:[['expense','xtab','rep','Expense claims','एक्सपेंस क्लेम'],['expense','xtab','adv','Expense advances','एक्सपेंस एडवांस'],['expense','xtab','trip','Travel','यात्रा']],
  ast:[['myasset','matab','mine','My assets','मेरे एसेट'],['myasset','matab','req','Asset requests','एसेट माँगें']],
  train:[['training','tngrp','tmine','My training','मेरी ट्रेनिंग'],['library','libtab','mine','Library','लाइब्रेरी']],
+ prof:[['profile','','','My profile','मेरी प्रोफ़ाइल']],
+ perf:[['pms','pmtab','mine','My KPIs','मेरे KPI'],['pms','pmtab','mycareer','My career growth','मेरी करियर ग्रोथ']],
+ let:[['engage','egtab','letters','Letters and orders','पत्र और आदेश']],
+ req:[['myreq','','','My requests','मेरी माँगें']],
  lv:[['leave','ltab','mine','My leaves','मेरी छुट्टियाँ'],['leave','ltab','short','Short leave','शॉर्ट लीव'],['leave','ltab','encash','Encash leave','छुट्टी नकदीकरण'],['leave','ltab','hol','Holidays','छुट्टियों की सूची']]};
+Object.values(SUB).forEach(l=>l.forEach(x=>used.add(x[0]+'|'+x[2])));used.add('myasset|');used.add('library|');
 const PF={attendance:()=>attendancePage(),leave:()=>leavePage()};
 const subOk=([p,tk,tv])=>{try{if(!can(p,'V'))return false;if(!tv||p==='attendance')return true;const ss=navSections(p);return !ss.length||ss.some(x=>x.tv===tv)}catch(e){return false}};
 /* the module screen is drawn as the person's own screen (as an employee sees it), so HR and Admin see only their own rows here, not everybody's */
 const asSelf=fn=>{if(state.role==='employee')return fn();const r=state.role, id=me(), old=MYEMP.employee;MYEMP.employee=id;state.role='employee';try{return fn()}finally{state.role=r;MYEMP.employee=old}};
-function inline(k){const list=SUB[k].filter(subOk);if(!list.length)return `<div class="card empty"><p>${L_('Nothing to show yet.','अभी दिखाने को कुछ नहीं।')}</p></div>`;
+let INL=0;
+function inline(k){INL++;try{return inline0(k)}finally{INL--}}
+function inline0(k){const list=SUB[k].filter(subOk);if(!list.length)return `<div class="card empty"><p>${L_('Nothing to show yet.','अभी दिखाने को कुछ नहीं।')}</p></div>`;
   const cur=list.find(x=>x[0]+'|'+x[2]===state['s360_'+k])||list[0];
   if(cur[1])state[cur[1]]=cur[2];
   let h='';try{h=asSelf(PF[cur[0]]||PAGEFN[cur[0]])}catch(x){h=`<div class="card empty">${L_('Could not load this tab.','यह टैब नहीं खुल सका।')}</div>`}
@@ -78,6 +86,19 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-s360],[d
 const TT={attendance:'att',leave:'lv',payroll:'sal',pms:'perf'};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mstile]');if(!b||state.page!=='myspace'||!b.closest('#main'))return;
   const k=(b.querySelector('.k')||{}).textContent||'';const tile=[...document.querySelectorAll('#main [data-mstile]')].indexOf(b);
-  const map=[[/attendance|हाज़िरी/i,'att'],[/leave|छुट्टी/i,'lv'],[/payslip|पे-स्लिप/i,'sal'],[/KPI/i,'perf']].find(x=>x[0].test(k));
+  const map=[[/attendance|हाज़िरी/i,'att'],[/leave|छुट्टी/i,'lv'],[/payslip|पे-स्लिप/i,'sal'],[/KPI/i,'perf'],[/requests|माँग/i,'req']].find(x=>x[0].test(k));
   if(map){ev.stopImmediatePropagation();ev.preventDefault();state.mst=map[1];render();scrollTo(0,0)}},true);
+
+/* ---- the "my" tabs leave the modules: they are only in Employee 360 ---- */
+const PERS={leave:['ltab',['mine','short','encash','hol'],'lv'],attreq:['artab',['mine'],'att'],payroll:['paytab',['mine','tax','earned'],'sal'],pms:['pmtab',['mine','mycareer'],'perf']};
+const WHOLE={attendance:()=>['att','attendance|mine'],myreq:()=>['req','myreq|'],myasset:()=>['ast','myasset|'+(state.matab||'mine')],profile:()=>['prof','profile|']};
+const _ns=navSections;navSections=function(P){const r=_ns.apply(this,arguments);if(INL||!PERS[P]||state.page==='myspace'&&INL)return r;const l=PERS[P][1];return r.filter(x=>!l.includes(x.tv))};
+try{const _rg=regModal;regModal=function(pre){if(state.page==='myspace'){arNew('REG',pre?ds(pre):'');return}return _rg.apply(this,arguments)}}catch(e){}
+const to360=(tab,sub)=>{state.page='myspace';state.mst=tab;state['s360_'+tab]=sub;state.msFrom=null};
+const _r0=render;render=function(){try{if(!INL&&state.role!=='platform'&&can('myspace','V')){const P=state.page;
+   if(WHOLE[P]){const [t,sv]=WHOLE[P]();to360(t,sv)}
+   else if(PERS[P]){const [tk,l,t]=PERS[P], ss=_ns(P), cur=state[tk]!=null&&ss.some(x=>x.tv===state[tk])?state[tk]:(ss[0]||{}).tv;if(!ss.length){to360(t,P+'|'+l[0])}else if(l.includes(cur)){const rest=ss.filter(x=>!l.includes(x.tv));if(rest.length)state[tk]=rest[0].tv;else to360(t,P+'|'+cur)}}}}catch(e){}
+  const r=_r0.apply(this,arguments);
+  try{const P=state.page;if(PERS[P]){const [tk,l]=PERS[P];l.forEach(v=>document.querySelectorAll(`#main [data-${tk}="${v}"]`).forEach(b=>{if(!b.closest('.s360-mod'))b.remove()}))}}catch(e){}
+  return r};
 }catch(e){console.error('myself',e)}})();
