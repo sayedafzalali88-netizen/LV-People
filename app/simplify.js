@@ -149,3 +149,22 @@ try{SB_PG.support='home';const g=NAVMODS[0];if(g){const i=g.ids.indexOf('support
 
 /* smaller side menu */
 {const st=document.createElement('style');st.textContent='nav button{font-size:13px;padding-top:7px;padding-bottom:7px;gap:10px}nav button.sub{font-size:12.5px;padding-top:6px;padding-bottom:6px}nav .nav-grp{font-size:10px;padding-top:12px}nav .nav-h.sbm .chip{width:20px;height:20px}';document.head.appendChild(st)}
+
+/* a more compact page: smaller text, boxes, fields and rows, so a screen shows more without scrolling */
+{const st=document.createElement('style');st.textContent=`
+body{font-size:13px}
+main{padding:16px 18px}
+.page-h{margin-bottom:12px}
+.page-h h1{font-size:20px}
+.card{padding:14px}
+.inp{padding:7px 10px;font-size:13px}
+.btn{padding:7px 13px;font-size:13px}
+.btn-s{padding:4px 10px}
+.tabs button{padding:7px 12px;font-size:13px}
+.tbl th{padding:8px 10px;font-size:11.5px}
+.tbl td{padding:8px 10px}
+#main label{font-size:12.5px}
+#main .tabs{margin-bottom:10px}
+#main .grid>.card[data-ckmod],#main .grid>.card[data-ckpage]{padding:8px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
+#main .grid>.card[data-ckmod] svg,#main .grid>.card[data-ckpage] svg{width:18px;height:18px;flex:none}
+#main .grid>.card[data-ckmod]>div,#main .grid>.card[data-ckpage]>div{margin-top:0!important;font-size:12.5px!important}`;document.head.appendChild(st)}
