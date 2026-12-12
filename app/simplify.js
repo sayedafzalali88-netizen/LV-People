@@ -143,3 +143,6 @@ const _r=render;render=function(){
   try{const m=$('#main');if(state.page==='workforce'&&state.wftab==='org'&&can('settings','V')&&m&&!m.querySelector('#orgEdit')){const h=m.querySelector('.tabs');if(h)h.insertAdjacentHTML('afterend',`<div id="orgEdit" style="background:var(--teal-l,#eaf5f2);border-radius:10px;padding:8px 14px;font-size:13px;margin:0 0 10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>${L('Functions, departments, branches and designations are added or changed in Core Setting › Organization.','फ़ंक्शन, विभाग, शाखा और पद Core Setting › Organization में जोड़े या बदले जाते हैं।')}</span><a href="#" id="orgEditGo" style="font-weight:600">${L('Open','खोलें')} →</a></div>`);const g=m.querySelector('#orgEditGo');if(g)g.onclick=e=>{e.preventDefault();state.page='settings';state.sgrp='org';state.sgSeen='org';state.stab='general';render()}}}catch(e){}
   return r};
 })();
+
+/* Support Hub sits in Home, right under My Space */
+try{SB_PG.support='home';const g=NAVMODS[0];if(g){const i=g.ids.indexOf('support');if(i>=0)g.ids.splice(i,1);const m=g.ids.indexOf('myspace');g.ids.splice(m<0?g.ids.length:m+1,0,'support')}}catch(e){console.warn('support menu',e)}
