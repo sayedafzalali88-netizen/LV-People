@@ -24,7 +24,7 @@ const MS_SECS=[
   ['myreq','','My requests','मेरी माँगें'],['myasset','mine','My assets','मेरे एसेट',1],['myasset','req','Asset requests','एसेट माँगें'],
   ['support','mine','My tickets','मेरे टिकट'],['support','raise','Raise a ticket','टिकट बनाएँ'],['support','track','Track a request','अनुरोध ट्रैक करें'],['support','kb','Knowledge base','नॉलेज बेस'],['support','fb','Feedback & rating','फ़ीडबैक और रेटिंग']]},
  {k:'co',n:['Company','कंपनी'],items:[
-  ['engage','board','Notice board','नोटिस बोर्ड'],['engage','polls','Polls','पोल'],['engage','letters','Letters and orders','पत्र और आदेश'],['engage','more','Surveys and recognition','सर्वे और सम्मान'],
+  ['engage','board','Notice board','नोटिस बोर्ड'],['engage','polls','Polls','पोल'],['engage','letters','Letters and orders','पत्र और आदेश'],['engage','survey','Surveys','सर्वे'],['engage','recog','Recognition','सराहना'],
   ['openpos','','Open Positions','खुली वैकेंसी'],['rewards','vote','Vote','वोट'],['rewards','hof','Hall of Fame','हॉल ऑफ़ फ़ेम'],['recruit','refer','Refer a candidate','उम्मीदवार रेफ़र करें'],['pms','survey','KPI surveys and polls','KPI सर्वे और पोल'],['pms','recog','Recognition','सम्मान']]},
  {k:'me',n:['Profile','प्रोफ़ाइल'],items:[['profile','','My profile','मेरी प्रोफ़ाइल']]}
 ];

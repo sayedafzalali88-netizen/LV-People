@@ -136,5 +136,10 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
   - Module setup only in Core Setting: Training setup now has General, Course categories, Course rights, Review templates, Induction template (Training › Setup (once) is gone for Admin/HR). Recruitment setup has Recruiters + Open Positions. Templates group split: My Assignment setup (Daily work, Alteration, Stock audit), Exit setup (Exit interview), Greetings → Notifications.
   - CRM › Feedback form stays in CRM: it is where staff fill the customer feedback, not setup.
   - Imports that belong to one screen stay there (incentive sheet in Payroll, salary structure grid, manpower plan, weekly-off roster).
-- Step 3: surveys/polls/recognition in one place, fewer start pages (Cockpit), reports only on Reports, small items.
+- Step 3 done (app/simplify.js, second part):
+  - Engagement tabs: Notice board (with Birthdays and anniversaries), Polls, Surveys, Recognition, Letters and orders. Surveys and Recognition are gone from PMS; the old second poll list of PMS (POLLS) is no longer shown and makes no Inbox task.
+  - Analytics is a tab of the Dashboard (menu item gone). Cockpit is now **Employee 360**: Search and Requests (profile change requests). Actions and Insights are gone (same as My work / search box, Inbox and Analytics).
+  - Reports page shows the Recruitment summary, Training division participation and Library documents summary above the module's reports; those tabs are gone from the module pages. Expense › Register stays in Expense (working register of Accounts, given by access profile too). Training › history stays (employees see their own).
+  - Names: Late-entry window (was Month close in Rules), Close PMS month, Holiday names, Holiday calendar. Workforce › Organization structure has a link to Core Setting › Organization.
+  - Bug fixed: PMS/Engagement "+ New survey" did nothing because System maintenance used the same button name (data-svnew → data-smnew).
 - No old users yet, so no links are kept at the old places.

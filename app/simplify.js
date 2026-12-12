@@ -76,3 +76,70 @@ const _r=render;render=function(){const r=_r.apply(this,arguments);
       m.querySelector('#setMovedGo').onclick=e=>{e.preventDefault();state.page='settings';state.sgrp=k[0];state.sgSeen=k[0];state.stab=k[1];render()}}}catch(e){}
   return r};
 })();
+
+/* =====================================================================================
+   Step 3
+   a. Surveys and Recognition were PMS tabs and also cards on Engagement: now they are tabs of Engagement only.
+      The second, older poll list inside PMS › Surveys & polls is gone; Engagement › Polls is the one poll list.
+   b. Analytics is a tab of the Dashboard, not its own menu item. Cockpit is "Employee 360": search an employee and
+      the profile change requests. Its Actions (same as My work and the search box) and Insights (same as the Inbox and Analytics) are gone.
+   c. The summary screens of Recruitment, Training (division participation) and Library are on the Reports page, above
+      the module's reports, not as a tab of the module.
+   d. Clearer names: Late-entry window, Close PMS month, Holiday names, Holiday calendar.
+   ===================================================================================== */
+(function(){
+const div=h=>{const d=document.createElement('div');d.innerHTML=h;return d};
+const noHead=h=>{const d=div(h);const p=d.querySelector('.page-h');if(p)p.remove();return d.innerHTML};
+
+/* ---------- a. Engagement ---------- */
+function survHTML(){const h=pmSurvey(), k='<div class="tools"><h3 style="margin:0">'+t('pl_t'), i=h.indexOf(k);return i<0?h:h.slice(0,i)}
+const egTabs=()=>[['board','Notice board','नोटिस बोर्ड',()=>`<div class="tools" style="justify-content:flex-end;margin-bottom:6px"><button class="btn btn-o btn-s" data-egwish>🎂 ${L('Birthdays and anniversaries','जन्मदिन और वर्षगांठ')}</button></div>`+egBoard()],
+ ['polls','Polls','पोल',egPolls],['survey','Surveys','सर्वे',survHTML],['recog','Recognition','सराहना',()=>pmRecog()],['letters','Letters and orders','पत्र और आदेश',ltTab]]
+ .filter(x=>!['survey','recog'].includes(x[0])||can('pms','V'));
+engagePage=function(){const T=egTabs(), tab=T.find(x=>x[0]===state.egtab)||T[0];state.egtab=tab[0];
+  return `<div class="page-h"><div><h1>${t('engage')}</h1><p>${L('Notices, polls, surveys, recognition and letters: everything that keeps employees informed and involved.','नोटिस, पोल, सर्वे, सराहना और पत्र: वह सब जो कर्मचारियों को जानकारी और जुड़ाव देता है।')}</p></div></div><div class="tabs">${T.map(x=>`<button data-egtab="${x[0]}" class="${x===tab?'on':''}">${L(x[1],x[2])}</button>`).join('')}</div>${tab[3]()}`};
+try{const _ns=navSections;navSections=function(P){if(P!=='engage')return _ns(P);const T=egTabs();return T.length>1?T.map(x=>({tk:'egtab',tv:x[0],label:L(x[1],x[2])})):[]}}catch(e){}
+try{const _pt=pmsTabs;pmsTabs=function(){return _pt.apply(this,arguments).filter(x=>x!=='survey'&&x!=='recog')}}catch(e){}
+/* the old poll list of PMS no longer makes Inbox tasks */
+try{const _iv=ibVirtual;ibVirtual=function(){const a=_iv.apply(this,arguments);return Array.isArray(a)?a.filter(x=>!(x.kind==='poll'&&x.page==='pms')):a}}catch(e){}
+
+/* ---------- b. Analytics on the Dashboard; Cockpit is Employee 360 ---------- */
+const anOk=()=>{try{return can('analytics','V')&&modPageOn('analytics')}catch(e){return false}};
+const _db=dashboard;dashboard=function(){if(!anOk())return _db.apply(this,arguments);
+  const isA=state.dtab==='an';let h;if(isA){const c=state.dtab;state.dtab=undefined;try{h=_db.apply(this,arguments)}finally{state.dtab=c}}else h=_db.apply(this,arguments);
+  const d=div(h);let strip=d.querySelector('.tabs');
+  if(!strip){strip=document.createElement('div');strip.className='tabs';strip.innerHTML=`<button data-dtab="home">${L('Today','आज')}</button>`;const ph=d.querySelector('.page-h');if(ph)ph.after(strip);else d.prepend(strip)}
+  if(isA)strip.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));
+  strip.insertAdjacentHTML('beforeend',`<button data-dtab="an" class="${isA?'on':''}">${L('Analytics','एनालिटिक्स')}</button>`);
+  if(isA){while(strip.nextSibling)strip.nextSibling.remove();strip.insertAdjacentHTML('afterend',`<div class="dash-an">${noHead(analyticsPage())}</div>`)}
+  return d.innerHTML};
+try{NAVMODS.forEach(g=>{const i=g.ids.indexOf('analytics');if(i>=0)g.ids.splice(i,1)})}catch(e){}
+{const st=document.createElement('style');st.textContent='#nav button[data-p="analytics"]{display:none!important}';document.head.appendChild(st)}
+Object.assign(T.en,{cockpit:'Employee 360'});Object.assign(T.hi,{cockpit:'कर्मचारी 360'});
+
+/* ---------- c. module summaries on the Reports page ---------- */
+const DASH={recruit:[()=>canManage(),()=>rcRep(),'Recruitment summary','भर्ती का सारांश'],
+ training:[()=>canManage()||state.role==='manager',()=>tnDiv(),'Division participation','डिवीज़न भागीदारी'],
+ library:[()=>canManage(),()=>libReport(),'Documents summary','दस्तावेज़ों का सारांश']};
+const rOk=m=>{try{return rptCan(m,'v')&&modPageOn(m)}catch(e){return false}};
+const _rp=reportsPage;reportsPage=function(){const h=_rp.apply(this,arguments);let mod;try{const mods=rptMods();mod=mods.some(m=>m[0]===state.rptMod)?state.rptMod:(mods[0]||[])[0]}catch(e){}
+  const x=DASH[mod];if(!x||state.rptId||!x[0]())return h;let body='';try{body=x[1]()}catch(e){return h}
+  return h.replace('<div id="rptBox">',`<div class="rpt-sum" style="margin-bottom:16px"><h3 style="margin:4px 0 10px">${L(x[2],x[3])}</h3>${body}</div><div id="rptBox">`)};
+try{const _rt=recruitTabs;recruitTabs=function(){const a=_rt.apply(this,arguments);return rOk('recruit')&&DASH.recruit[0]()?a.filter(k=>k!=='rep'):a}}catch(e){}
+try{const _tt=trainingTabs;trainingTabs=function(){const a=_tt.apply(this,arguments);return rOk('training')&&DASH.training[0]()?a.filter(k=>k!=='div'):a}}catch(e){}
+window.libHideReport=()=>rOk('library')&&DASH.library[0]();
+
+/* ---------- d. clearer names ---------- */
+Object.assign(NEWT,{close:['Late-entry window','देर से एंट्री की खिड़की'],hbank:['Holiday names','छुट्टियों के नाम'],hcal:['Holiday calendar','छुट्टियों का कैलेंडर']});
+Object.assign(T.en,{pm_close:'Close PMS month'});Object.assign(T.hi,{pm_close:'PMS महीना बंद करें'});
+
+/* old places open the new ones */
+const _r=render;render=function(){
+  if(state.page==='pms'&&['survey','recog'].includes(state.pmtab)){state.page='engage';state.egtab=state.pmtab;state.pmtab=pmsTabs()[0]}
+  if(state.page==='analytics'){state.page='dashboard';state.dtab='an'}
+  if(state.page==='cockpit'&&['act','ins','imp'].includes(state.cktab))state.cktab='home';
+  const r=_r.apply(this,arguments);
+  /* Workforce › Organization structure: where to change it */
+  try{const m=$('#main');if(state.page==='workforce'&&state.wftab==='org'&&can('settings','V')&&m&&!m.querySelector('#orgEdit')){const h=m.querySelector('.tabs');if(h)h.insertAdjacentHTML('afterend',`<div id="orgEdit" style="background:var(--teal-l,#eaf5f2);border-radius:10px;padding:8px 14px;font-size:13px;margin:0 0 10px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>${L('Functions, departments, branches and designations are added or changed in Core Setting › Organization.','फ़ंक्शन, विभाग, शाखा और पद Core Setting › Organization में जोड़े या बदले जाते हैं।')}</span><a href="#" id="orgEditGo" style="font-weight:600">${L('Open','खोलें')} →</a></div>`);const g=m.querySelector('#orgEditGo');if(g)g.onclick=e=>{e.preventDefault();state.page='settings';state.sgrp='org';state.sgSeen='org';state.stab='general';render()}}}catch(e){}
+  return r};
+})();
