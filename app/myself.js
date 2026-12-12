@@ -11,12 +11,12 @@ const TABS=[
  ['prof','Profile','प्रोफ़ाइल',e=>ckProf(e),[['me','profile','']]],
  ['doc','Documents','दस्तावेज़',e=>ckDoc(e),[]],
  ['att','Attendance','हाज़िरी',null,[]],
- ['sal','Salary','सैलरी',null,[['pay','payroll','mine'],['pay','payroll','tax'],['pay','payroll','earned']]],
- ['adv','Advance','एडवांस',e=>ckAdv(e),[['pay','payroll','adv']]],
+ ['sal','Salary','सैलरी',null,[]],
+ ['adv','Advance','एडवांस',null,[]],
  ['lv','Leave','छुट्टी',null,[]],
- ['exp','Expense','एक्सपेंस',e=>ckExp(e),[['pay','expense','rep'],['pay','expense','adv'],['pay','expense','trip']]],
- ['ast','Assets','एसेट',e=>ckAsset(e),[['help','myasset','mine'],['help','myasset','req']]],
- ['train','Training','ट्रेनिंग',e=>ckTrain(e),[['learn','training','tmine'],['learn','library','']]],
+ ['exp','Expense','एक्सपेंस',null,[]],
+ ['ast','Assets','एसेट',null,[]],
+ ['train','Training','ट्रेनिंग',null,[]],
  ['let','Letters','पत्र',e=>ckLetter(e),[['co','engage','letters']]],
  ['perf','Performance','परफ़ॉर्मेंस',e=>ckPerf(e),[['work','pms','mine'],['work','pms','mycareer']]],
  ['more','Company & help','कंपनी और मदद',null,[]]
@@ -26,13 +26,20 @@ const used=new Set();TABS.forEach(t=>t[4].forEach(([k,p,tv])=>used.add(p+'|'+tv)
 
 /* a tab that opens the module's own "my" screen right here, not in the module */
 const SUB={att:[['attendance','atab','mine','My attendance','मेरी हाज़िरी'],['attreq','artab','mine','Attendance requests','हाज़िरी अनुरोध'],['locreq','','','Location requests','लोकेशन अनुरोध']],
+ sal:[['payroll','paytab','mine','My payslip','मेरी पे-स्लिप'],['payroll','paytab','tax','My tax','मेरा टैक्स'],['payroll','paytab','earned','Salary earned','अर्जित सैलरी']],
+ adv:[['payroll','paytab','adv','Salary advance','सैलरी एडवांस']],
+ exp:[['expense','xtab','rep','Expense claims','एक्सपेंस क्लेम'],['expense','xtab','adv','Expense advances','एक्सपेंस एडवांस'],['expense','xtab','trip','Travel','यात्रा']],
+ ast:[['myasset','matab','mine','My assets','मेरे एसेट'],['myasset','matab','req','Asset requests','एसेट माँगें']],
+ train:[['training','tngrp','tmine','My training','मेरी ट्रेनिंग'],['library','libtab','mine','Library','लाइब्रेरी']],
  lv:[['leave','ltab','mine','My leaves','मेरी छुट्टियाँ'],['leave','ltab','short','Short leave','शॉर्ट लीव'],['leave','ltab','encash','Encash leave','छुट्टी नकदीकरण'],['leave','ltab','hol','Holidays','छुट्टियों की सूची']]};
 const PF={attendance:()=>attendancePage(),leave:()=>leavePage()};
 const subOk=([p,tk,tv])=>{try{if(!can(p,'V'))return false;if(!tv||p==='attendance')return true;const ss=navSections(p);return !ss.length||ss.some(x=>x.tv===tv)}catch(e){return false}};
+/* the module screen is drawn as the person's own screen (as an employee sees it), so HR and Admin see only their own rows here, not everybody's */
+const asSelf=fn=>{if(state.role==='employee')return fn();const r=state.role, id=me(), old=MYEMP.employee;MYEMP.employee=id;state.role='employee';try{return fn()}finally{state.role=r;MYEMP.employee=old}};
 function inline(k){const list=SUB[k].filter(subOk);if(!list.length)return `<div class="card empty"><p>${L_('Nothing to show yet.','अभी दिखाने को कुछ नहीं।')}</p></div>`;
   const cur=list.find(x=>x[0]+'|'+x[2]===state['s360_'+k])||list[0];
   if(cur[1])state[cur[1]]=cur[2];
-  let h='';try{h=(PF[cur[0]]||PAGEFN[cur[0]])()}catch(x){h=`<div class="card empty">${L_('Could not load this tab.','यह टैब नहीं खुल सका।')}</div>`}
+  let h='';try{h=asSelf(PF[cur[0]]||PAGEFN[cur[0]])}catch(x){h=`<div class="card empty">${L_('Could not load this tab.','यह टैब नहीं खुल सका।')}</div>`}
   return `${list.length>1?`<div class="seg s360-seg" style="margin:0 0 12px;flex-wrap:wrap">${list.map(x=>`<button type="button" data-s360="${k}|${x[0]}|${x[2]}" class="${x===cur?'on':''}">${L_(x[3],x[4])}</button>`).join('')}</div>`:''}<div class="s360-mod">${h}</div>`}
 const findIt=(sec,p,tv)=>{const s=(window.msSecs?msSecs():[]).find(x=>x.k===sec);return s&&s.items.find(i=>i.p===p&&i.tv===tv)};
 const bar=links=>{const bs=links.map(([k,p,tv])=>{const it=findIt(k,p,tv);return it?`<button type="button" class="btn btn-o btn-s" data-msgo="${esc_(k)}|${esc_(p)}|${esc_(tv)}">${esc_(it.label)} →</button>`:''}).join('');return bs?`<div class="tools" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><small style="color:var(--muted)">${L_('Do it','काम करें')}:</small>${bs}</div>`:''};
