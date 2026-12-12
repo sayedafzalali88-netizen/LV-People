@@ -239,7 +239,7 @@ window.clDashBill=function(cs){if(!cs||!cs.length)return'';const mk=prevMk(curMk
 /* ---------- invoice and annexure (print to PDF) ---------- */
 function openDoc(html){try{window.open(URL.createObjectURL(new Blob([html],{type:'text/html'})),'_blank')}catch(e){toast(e.message)}}
 const docCss=`<style>body{font:13px/1.45 system-ui,Arial,sans-serif;color:#111;margin:28px;max-width:820px}h1{font-size:20px;margin:0}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:6px 8px;text-align:left}th{background:#f2f4f3}.r{text-align:right}.mut{color:#555}.hd{display:flex;justify-content:space-between;gap:20px;margin-bottom:14px}.box{border:1px solid #bbb;padding:8px 10px}@media print{button{display:none}}</style>`;
-function invoiceDoc(b,c){const x=b.calc, org=(typeof ORGS!=='undefined'&&ORGS)||{}, w=(()=>{try{return 'Rupees '+words(Math.round(x.total))+' Only'}catch(e){return ''}})();
+function invoiceDoc(b,c,o){const x=b.calc, org=o||(typeof ORGS!=='undefined'&&ORGS)||{}, w=(()=>{try{return 'Rupees '+words(Math.round(x.total))+' Only'}catch(e){return ''}})();
   return `<!doctype html><html><head><meta charset="utf-8"><title>${e_(b.no||'Draft')}</title>${docCss}</head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
   <div class="hd"><div>${(()=>{try{return window.clientLogoImg?clientLogoImg():''}catch(e){return ''}})()}<h1>${e_(org.org||'')}</h1><div class="mut">${e_(org.address||'')}</div>${org.gstin?`<div>GSTIN: <b>${e_(org.gstin)}</b></div>`:''}</div>
    <div style="text-align:right"><h1>${b.no?'TAX INVOICE':'DRAFT INVOICE'}</h1><div>No: <b>${e_(b.no||'—')}</b>${b.ver>1?' (v'+b.ver+')':''}</div><div>Date: ${fd(b.date||T0())}</div><div>Service month: ${mkName(b.mk)}</div>${b.due?`<div>Due: ${fd(b.due)}</div>`:''}</div></div>
@@ -268,6 +268,8 @@ function annexDoc(b,c){const s0=b.snap||{rows:[],relief:[],extraRows:[]}, x=b.ca
   <tr><td colspan="3" class="r">Duties needed</td><td class="r">${s.req}</td><td></td></tr><tr><td colspan="3" class="r">Duties counted (a day counts at most the strength)</td><td class="r"><b>${s.done}</b></td><td></td></tr>
   <tr><td colspan="3" class="r">Short duties</td><td class="r">${s.short}</td><td></td></tr><tr><td colspan="3" class="r">Extra duties</td><td class="r">${s.extra}</td><td></td></tr></tbody></table></body></html>`}
 
+/* the client's own screen (cportal.js) opens the same invoice and duty sheet, with the company details it was given */
+window.clInvoiceDoc=(b,c,o)=>invoiceDoc(b,c,o);window.clAnnexDoc=(b,c)=>annexDoc(b,c);window.clOpenDoc=openDoc;
 /* ---------- reminders ---------- */
 window.clBillSweep=function(){const t=T0();if(clBillSweep.day===t&&clBillSweep.n===CLBILL.length+CLMON.length)return;clBillSweep.day=t;clBillSweep.n=CLBILL.length+CLMON.length;let n=0;
   const hr=(()=>{try{return hrId()}catch(e){return 0}})(), pm=prevMk(curMk());

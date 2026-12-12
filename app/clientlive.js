@@ -97,6 +97,7 @@ function dashHTML(){const cs=myClients().filter(c=>c.active!==false), td=T0();
 function viewHTML(){const c=cliOf(CL.cid);if(!c||!seeCli(c)){CL.v='dash';return dashHTML()}
   const n=mapsOn(c.id).length, E=canMap(c), t=T0(), ss=sitesOf(c), live=liveSites(c), multi=ss.length>1, mine=live.filter(s=>canSite(c,s)), allPosts=live.flatMap(postsOf);
   const tabs=[['sites',L('Sites','साइट')+` (${live.length})`],['map',L('Mapped employees','मैप्ड कर्मचारी')],['att',L('Attendance','अटेंडेंस')],['bill',L('Billing','बिलिंग')],['pay',L('Payments','पेमेंट')],['set',L('Client settings','क्लाइंट सेटिंग')]];
+  if(window.cpoUsersHTML&&(isHR()||+c.fo===meId()))tabs.splice(tabs.length-1,0,['users',L('Client logins','क्लाइंट लॉगिन')]);
   if(!tabs.some(x=>x[0]===CL.tab))CL.tab='sites';
   let body='';
   if(CL.tab==='sites')body=sitesHTML(c);
@@ -122,6 +123,7 @@ function viewHTML(){const c=cliOf(CL.cid);if(!c||!seeCli(c)){CL.v='dash';return 
       ${pc?`<p class="pill p-warn" style="display:block;white-space:normal;margin:8px 0">${L('Now at','अभी')} <b>${esc(where(pc))}</b> (${pc.type==='P'?L('permanent','स्थायी'):L('fixed period','तय अवधि')}). ${CL.pt==='F'&&pc.type==='P'?L('That mapping pauses and the person goes back there when this period ends.','वह मैपिंग रुकेगी और यह अवधि ख़त्म होने पर कर्मचारी वहीं लौटेगा।'):L('That mapping closes the day before "From". One person, one site a day.','वह मैपिंग "कब से" के एक दिन पहले बंद होगी। एक दिन, एक साइट।')}</p>`:''}
       <button class="btn btn-p" data-clmapok>${L('Map','मैप करें')}</button></div>`:''}</div>`:''}</div>`}
   else if(CL.tab==='set')body=setHTML(c);
+  else if(CL.tab==='users'&&window.cpoUsersHTML)body=cpoUsersHTML(c);
   else if(window.clTabBody)body=clTabBody(CL.tab,c);
   else body=`<div class="card" style="text-align:center;color:var(--muted);padding:28px">${L('This comes in the next part: attendance of the mapped people from Time Office, the monthly bill, payments and reports.','यह अगले हिस्से में आएगा: मैप्ड लोगों की टाइम ऑफ़िस से अटेंडेंस, महीने का बिल, पेमेंट और रिपोर्ट।')}</div>`;
   const stats=[[L('Sites','साइट'),live.length],[L('Strength','स्वीकृत संख्या'),strOf(c)],[L('Mapped today','आज मैप्ड'),n]].concat(allPosts.length===1?[[L('Rate / guard / month','रेट / गार्ड / माह'),rs(allPosts[0].rate)]]:[]).concat([['GST',c.gst?'18%':L('Without GST','बिना GST')],[L('Month estimate','महीने का अनुमान'),rs(estOf(c)*(c.gst?1.18:1))]]);

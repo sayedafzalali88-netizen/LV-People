@@ -733,6 +733,11 @@ async function startSession(user){
     if(!resume){if(LIVE.support.must){LV.view='change';LV.pend={first:true,support:true,live:true,user};drawLogin();return}return supportChooser(user)}
     LIVE.supportPick=true}
   if(LIVE.platform&&!LIVE.profile){LIVE.on=true;enterApp(null,'platform',false);return}
+  /* a client login (Running Sites › Client logins): no profile, its own small screen with data from the client-portal server function only */
+  if(!LIVE.profile&&!LIVE.platform&&!LIVE.support){const r=await sb.rpc('portal_me');if(!r.error&&r.data){
+    if(document.readyState==='loading')await new Promise(ok=>document.addEventListener('DOMContentLoaded',ok,{once:true}));
+    if(r.data.must_change){LV.view='change';LV.pend={first:true,portal:r.data,live:true,user};drawLogin();return}
+    if(!window.cpoStart)throw new Error(L('The client screen could not be opened. Please reload.','क्लाइंट स्क्रीन नहीं खुली। पेज दोबारा लोड करें।'));return cpoStart(user,r.data)}}
   if(!LIVE.profile||!LIVE.profile.active)throw new Error(L('This login is not active','यह लॉगिन चालू नहीं है'));
   if(!LIVE.client)throw new Error(L('Your company account is closed. Please talk to the Mirror-HR team.','आपका कंपनी खाता बंद है। कृपया Mirror-HR टीम से बात करें।'));
   await loadLive();applyModules();LIVE.on=true;
@@ -799,6 +804,7 @@ doChange=async function(){const p=LV.pend;if(!p||!p.live)return _doChange();
   if(err){LV.msg=err;drawLogin();return}
   const r=await sb.auth.updateUser({password:n});if(r.error){LV.msg=r.error.message;drawLogin();return}
   if(p.support){await sb.rpc('support_password_changed');LIVE.support.must=false;LV.view='support';return supportChooser(p.user)}
+  if(p.portal){const x=await sb.rpc('portal_password_changed');if(x.error){LV.msg=x.error.message;drawLogin();return}LV.view='signin';LV.msg='';return cpoStart(p.user,{...p.portal,must_change:false})}
   await sb.from('profiles').update({must_change_password:false}).eq('user_id',LIVE.profile.user_id);LIVE.profile.must_change_password=false;LV.view='signin';LV.msg='';enterApp(p.emp,p.role,false)};
 const _logout=doLogout;
 doLogout=async function(){
