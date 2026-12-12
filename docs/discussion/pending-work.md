@@ -131,6 +131,10 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
 
 ## Simplify the ERP (plan: docs/discussion/mockup-simplify.html)
 - Step 1 done: no ready-made access profiles (only Admin, HR, Manager, Employee; old unused templates are removed when Admin/HR opens Access profiles). Core Setting › Automation split into **Users and access** (Rights by level, Access profiles, Who has what) and **Approvals** (Approver roles, Approval steps, Steps for each request). Automatic tasks moved to Notifications.
-- Step 2 (next): one Import center; each module's setup only in Core Setting.
+- Step 2 done (app/simplify.js):
+  - **Import center** (Administration menu) has every Excel import in tabs: Organization, Employees and data (employee bulk upload, personal details, assets, leave balance, daily attendance), Machine punches, KPI reports. Gone from Cockpit › Imports, Core Setting › Organization › Import from Excel and Integration › Punch log.
+  - Module setup only in Core Setting: Training setup now has General, Course categories, Course rights, Review templates, Induction template (Training › Setup (once) is gone for Admin/HR). Recruitment setup has Recruiters + Open Positions. Templates group split: My Assignment setup (Daily work, Alteration, Stock audit), Exit setup (Exit interview), Greetings → Notifications.
+  - CRM › Feedback form stays in CRM: it is where staff fill the customer feedback, not setup.
+  - Imports that belong to one screen stay there (incentive sheet in Payroll, salary structure grid, manpower plan, weekly-off roster).
 - Step 3: surveys/polls/recognition in one place, fewer start pages (Cockpit), reports only on Reports, small items.
 - No old users yet, so no links are kept at the old places.

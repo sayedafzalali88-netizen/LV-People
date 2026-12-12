@@ -209,9 +209,8 @@ try{['OPINT','OPBON'].forEach(n=>{if(!DATASTORES.includes(n))DATASTORES.push(n)}
 try{
   SGR.push({id:'rcset',en:'Recruitment setup',hi:'भर्ती सेटअप',tabs:['opset']});NEWT.opset=['Open Positions','खुली वैकेंसी'];
   const _st=settingsTabOn;settingsTabOn=function(k){return k==='opset'?rcOn()&&_st.apply(this,arguments):_st.apply(this,arguments)};
-  const _sp=settingsPage;settingsPage=function(){try{curSG()}catch(e){}
-    if(state.sgrp==='rcset'&&state.stab==='opset')return `<div class="page-h"><div><h1>${t('settings')}</h1><p>${L('Recruitment setup › Open Positions','भर्ती सेटअप › खुली वैकेंसी')}</p></div></div>`+setTab();
-    return _sp.apply(this,arguments)};
+  /* the Core Setting page draws it like any other tab (simplify.js puts Recruiters next to it) */
+  window.opsSetTab=setTab;
 }catch(e){console.warn('openpos settings',e)}
 /* HR: run the sweep whenever the app draws (it only works when something changed) */
 try{const _r=render;render=function(){try{if(isHR())sweep()}catch(e){}return _r.apply(this,arguments)}}catch(e){}
