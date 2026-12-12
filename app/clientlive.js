@@ -171,6 +171,11 @@ function siteModal(c,sid){const s0=sid==='new'?null:sitesOf(c).find(s=>+s.id===+
    <div class="acts"><button type="button" class="btn btn-o" data-close>${t_('cancel')}</button><button class="btn btn-p">${t_('save')}</button></div>`,
    (f,close)=>{const er=saveSite(c,s0,f);if(er){f.querySelector('#clSiteE').textContent=er;return}close();CL.tab='sites';toast(t_('saved'));render()});
   const m=bg&&bg.querySelector('.modal');if(m)m.style.maxWidth='760px'}
+/* when a field officer changes: tell the new one and the old one, and write it in the audit log */
+function foMoved(c,site,o,n){o=+o||0;n=+n||0;if(o===n)return;const nm=i=>(empOf(i)||{}).name||'—', w=c.name+(site?' · '+site:'');
+  if(n)notify([n],`${L('Now yours','अब आपका')}: ${w}. ${L('You manage and map its guards.','आप इसके गार्ड मैनेज और मैप करेंगे।')}`,{page:'clientlive'},'CLFO+|'+c.id+'|'+Date.now());
+  if(o)notify([o],`${L('Taken off you','आपसे हटाया गया')}: ${w}. ${L('New field officer','नया फ़ील्ड ऑफ़िसर')}: ${nm(n)}.`,{page:'clientlive'},'CLFO-|'+c.id+'|'+Date.now());
+  audit('Running Sites','Field officer changed',w,nm(o)+' → '+nm(n))}
 function saveSite(c,s0,f){const v=Object.fromEntries(new FormData(f)), name=(v.name||'').trim();
   if(!name)return L('Site name is needed','साइट का नाम ज़रूरी है');
   if(sitesOf(c).some(x=>(!s0||+x.id!==+s0.id)&&String(x.name||'').trim().toLowerCase()===name.toLowerCase()))return L('This client already has a site with this name','इस क्लाइंट की इसी नाम की साइट पहले से है');
@@ -185,9 +190,10 @@ function saveSite(c,s0,f){const v=Object.fromEntries(new FormData(f)), name=(v.n
     const left=mapsOn(c.id,ad(to,1)).filter(m=>+siteOf(c,m.site).id===+s0.id).length;if(left)return L(`${left} people are still mapped here after the last day. Move or unmap them first.`,`आख़िरी दिन के बाद भी ${left} लोग यहाँ मैप्ड हैं। पहले उन्हें हटाएँ या दूसरी साइट पर भेजें।`)}
   else if(rows.reduce((a,p)=>a+p.str,0)<1)return L('A running site needs a strength of at least 1','चालू साइट की संख्या कम से कम 1 हो');
   materialize(c);const s=s0?c.sl.find(x=>+x.id===+s0.id):{id:++seq,by:meId(),at:T0()};if(!s)return L('Site not found','साइट नहीं मिली');
+  const oldFo=siteFo(c,s);
   Object.assign(s,{name,address:(v.address||'').trim(),from:v.from||'',gps:la?{lat:+(+la).toFixed(6),lng:+(+lo).toFixed(6)}:null,fo:+v.fo||0,sup:+v.sup||0,
     head:{name:(v.hname||'').trim(),role:(v.hrole||'').trim(),mobile:(v.hmob||'').trim(),email:(v.hmail||'').trim()},
-    posts:rows.map(p=>({id:p.id!==''&&postsOf(s).some(q=>String(q.id)===p.id)?+p.id:++seq,desig:p.desig===''?'':(+p.desig||p.desig),str:p.str,rate:p.rate}))});
+    posts:rows.map(p=>({id:p.id!==''&&postsOf(s).some(q=>String(q.id)===p.id)?+p.id:++seq,desig:p.desig===''?'':(+p.desig||p.desig),str:p.str,rate:p.rate}))});foMoved(c,s.name,oldFo,siteFo(c,s));
   if(s0){if(v.active==='0'){s.active=false;s.to=to}else{s.active=true;s.to=''}}else{s.active=true;s.to='';c.sl.push(s)}
   syncCli(c);audit('Running Sites',s0?(close_?'Site closed':open_?'Site opened again':'Site changed'):'Site added',c.name+' · '+s.name,postsOf(s).map(p=>postName(p)+' '+p.str+' @ '+p.rate).join(', '));return ''}
 const t_=k=>{try{return t(k)}catch(e){return k}};
@@ -261,7 +267,7 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
   if('clpadd' in b.dataset){const tb=f.querySelector('#clPosts'), r=tb&&tb.querySelector('tr');if(!r)return;const n=r.cloneNode(true);n.querySelector('[name=pid]').value='';n.querySelector('[name=pdesig]').selectedIndex=0;n.querySelector('[name=pstr]').value='1';n.querySelector('[name=prate]').value='0';tb.appendChild(n);return}
   if('clprm' in b.dataset){const tb=f.querySelector('#clPosts');if(tb&&tb.querySelectorAll('tr').length>1)b.closest('tr').remove();else toast(L('A site needs at least one post','साइट में कम से कम एक पद चाहिए'));return}
   if('clgps' in b.dataset){b.disabled=true;try{navigator.geolocation.getCurrentPosition(p=>{f.querySelector('[name=lat]').value=p.coords.latitude.toFixed(6);f.querySelector('[name=lng]').value=p.coords.longitude.toFixed(6);b.disabled=false},()=>{b.disabled=false;toast(L('Could not get the location','लोकेशन नहीं मिली'))},{timeout:10000,maximumAge:60000})}catch(e){b.disabled=false}}});
-document.addEventListener('submit',ev=>{if(state.page!=='clientlive'||ev.target.id!=='clSet')return;ev.preventDefault();const c=cliOf(CL.cid);if(!c||!isHR())return;const er=readSet(ev.target,c);if(er){ev.target.querySelector('#clSetE').textContent=er;return}audit('Running Sites','Settings saved',c.name,'');toast(t_('saved'));render()});
+document.addEventListener('submit',ev=>{if(state.page!=='clientlive'||ev.target.id!=='clSet')return;ev.preventDefault();const c=cliOf(CL.cid);if(!c||!isHR())return;const oldFo=+c.fo||0, er=readSet(ev.target,c);if(er){ev.target.querySelector('#clSetE').textContent=er;return}foMoved(c,'',oldFo,c.fo);audit('Running Sites','Settings saved',c.name,'');toast(t_('saved'));render()});
 document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const b=ev.target.closest('[data-clnew],[data-clopen],[data-clbr],[data-clback],[data-cltab],[data-clsite],[data-clsmap],[data-clfs],[data-clun],[data-clunok],[data-clx],[data-clext],[data-clextok],[data-clperm],[data-clpick],[data-clpt],[data-clmapok]');if(!b)return;const d=b.dataset, c=cliOf(CL.cid);
   if('clnew' in d)return newClient();
   if(d.clopen){CL.v='view';CL.cid=+d.clopen;CL.tab='sites';CL.eq='';CL.pick=null;CL.un=CL.ext=null;CL.fs=CL.ms=CL.mp=null;render();scrollTo(0,0);return}
