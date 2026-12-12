@@ -8989,18 +8989,19 @@ function exfixModal(emp,s){const e=empById(emp), sh=shiftFor(emp,s), a=ATT[emp+'
   notify([emp],`${L('Your attendance of','आपकी हाज़िरी')} ${fmtS(s)} ${L('was corrected','सुधारी गई')}: ${fmtT(i)}–${fmtT(o)}`,{page:'attendance'},'tofix'+ref);
   c();toast(t('saved'));render()})}
 
+const exMin=()=>addD(TODAY_S.slice(0,7)+'-01',-1).slice(0,7)+'-01', exRec=(emp,d)=>{if(d.slice(0,7)===TODAY_S.slice(0,7))return dayRec(emp,+d.slice(8));const a=ATT[emp+'|'+d]||{};return{st:'A',in:a.in||'',out:a.out||'',old:true,has:!!(a.in||a.out)}}, exPay=d=>{const mk=d.slice(0,7);return PAYRUN[mk]&&PAYRUN[mk]!=='draft'?L('Payroll of that month is already run. This is recorded, but the pay difference must go through a correction arrear.','उस महीने का पेरोल चल चुका। यह दर्ज होगा, पर पे का फ़र्क़ करेक्शन एरियर से जाएगा।'):''};
 window.exMkInfo=function(el){const f=el.closest('form')||document, g=n=>(f.querySelector('[name='+n+']')||{}).value, emp=+g('emp'), d=g('d'), box=f.querySelector('#mkinfo');if(!box)return;
  const m=(f.querySelector('[name=mode]:checked')||{}).value||'both';[...f.querySelectorAll('[data-mk]')].forEach(x=>{x.style.display=(x.dataset.mk==='in'&&m==='out')||(x.dataset.mk==='out'&&m==='in')?'none':''});
- if(!emp||!d||d>=TODAY_S||d<TODAY_S.slice(0,7)+'-01'){box.innerHTML='';return}
- const r=dayRec(emp,+d.slice(8)), sh=shiftFor(emp,d);let txt=`${L('That day now','उस दिन अभी')}: <b>${t('s_'+r.st)}</b> · ${r.in||'—'} – ${r.out||'—'} · ${L('shift','शिफ़्ट')} ${esc(sh.name)} ${hm(sh.start)}–${hm(sh.end)}`;
+ if(!emp||!d||d>=TODAY_S||d<exMin()){box.innerHTML='';return}
+ const r=exRec(emp,d), sh=shiftFor(emp,d);let txt=`${L('That day now','उस दिन अभी')}: <b>${r.old?(r.has?L('Recorded','दर्ज'):L('No punch','कोई पंच नहीं')):t('s_'+r.st)}</b> · ${r.in||'—'} – ${r.out||'—'} · ${L('shift','शिफ़्ट')} ${esc(sh.name)} ${hm(sh.start)}–${hm(sh.end)}`;
  const i=m==='out'?(r.in?toMin(r.in):null):(g('in')?hmIn(g('in')):null), o=m==='in'?(r.out?toMin(r.out):null):(g('out')?hmIn(g('out')):null);
  if(i!=null&&o!=null&&o>i){const x=dayStatus(emp,d,fmtT(i),fmtT(o),'Corrected',!!(f.querySelector('[name=force]')||{}).checked);txt+=`<br>${L('After saving','सेव के बाद')}: <b>${t('s_'+x.st)}</b> · ${fmtT(i)} – ${fmtT(o)}`}
- box.innerHTML=txt};
-function exManual(){const emps=DATA.emps.filter(e=>e.active!==false), mx=addD(TODAY_S,-1), mn=TODAY_S.slice(0,7)+'-01';
- if(mx<mn)return toast(L('No past day in this month yet','इस महीने का अभी कोई बीता दिन नहीं'));
+ {const w=exPay(d);if(w)txt+=`<br><span style="color:var(--warn)">${w}</span>`}box.innerHTML=txt};
+function exManual(){const emps=DATA.emps.filter(e=>e.active!==false), mx=addD(TODAY_S,-1), mn=exMin();
+ if(mx<mn)return toast(L('No past day to mark','मार्क करने लायक कोई बीता दिन नहीं'));
  openModal(`<h3>${L('Manual mark','मैनुअल मार्क')}</h3>
   <div class="fgrid"><div><label>${t('employees')} *</label><select class="inp" name="emp" onchange="exMkInfo(this)"><option value="">—</option>${emps.map(e=>`<option value="${e.id}">${esc(e.name)} (${esc(e.code||'')})</option>`).join('')}</select></div>
-  <div><label>${t('date')} * (${L('past day of this month','इस महीने का बीता दिन')})</label><input class="inp" type="date" name="d" min="${mn}" max="${mx}" value="${mx}" onchange="exMkInfo(this)"></div></div>
+  <div><label>${t('date')} * (${L('this or last month','इस या पिछले महीने का दिन')})</label><input class="inp" type="date" name="d" min="${mn}" max="${mx}" value="${mx}" onchange="exMkInfo(this)"></div></div>
   <div id="mkinfo" style="font-size:13px;color:var(--muted);margin:8px 0"></div>
   <label>${L('What to mark','क्या मार्क करना है')}</label><div style="display:flex;gap:14px;flex-wrap:wrap">${[['in',L('Only In','सिर्फ़ In')],['out',L('Only Out','सिर्फ़ Out')],['both',L('Both In and Out','In और Out दोनों')]].map(([k,l])=>`<label style="display:flex;gap:6px;font-weight:400"><input type="radio" name="mode" value="${k}" ${k==='both'?'checked':''} onchange="exMkInfo(this)"> ${l}</label>`).join('')}</div>
   <div class="fgrid"><div data-mk="in"><label>${t('in_time')}</label><input class="inp" type="time" name="in" onchange="exMkInfo(this)"></div><div data-mk="out"><label>${t('out_time')}</label><input class="inp" type="time" name="out" onchange="exMkInfo(this)"></div></div>
@@ -9009,19 +9010,19 @@ function exManual(){const emps=DATA.emps.filter(e=>e.active!==false), mx=addD(TO
   <label style="display:flex;gap:8px;font-weight:400;margin-top:8px"><input type="checkbox" name="force" onchange="exMkInfo(this)"> ${L('Count as a full day even if the hours are short','घंटे कम हों तब भी पूरा दिन गिनें')}</label>
   <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
  (f,c,bg)=>{const v=Object.fromEntries(new FormData(f)), er=x=>bg.querySelector('#me').textContent=x, emp=+v.emp, d=v.d, m=v.mode||'both';
-  if(!emp||!d)return er(t('e_req'));if(d>=TODAY_S||d<mn)return er(L('Choose a past day of this month','इस महीने का कोई बीता दिन चुनें'));
-  const e=empById(emp), r=dayRec(emp,+d.slice(8));if(e.doj&&d<e.doj)return er(L('This is before the joining date','यह जॉइनिंग से पहले की तारीख़ है'));
+  if(!emp||!d)return er(t('e_req'));if(d>=TODAY_S||d<mn)return er(L('Choose a past day of this or last month','इस या पिछले महीने का कोई बीता दिन चुनें'));
+  const e=empById(emp), r=exRec(emp,d);if(e.doj&&d<e.doj)return er(L('This is before the joining date','यह जॉइनिंग से पहले की तारीख़ है'));
   const i=m==='out'?(r.in?toMin(r.in):null):(v.in?hmIn(v.in):null), o=m==='in'?(r.out?toMin(r.out):null):(v.out?hmIn(v.out):null);
   if(i==null||o==null)return er(m==='both'?t('e_req'):L('This day has no other punch. Mark both In and Out.','इस दिन दूसरा पंच नहीं है। In और Out दोनों मार्क करें।'));
   if(o<=i)return er(L('Out time must be after In time','जाने का समय आने के बाद का हो'));
   if(!v.why)return er(L('Choose the reason','कारण चुनें'));if(v.why==='Other'&&!(v.rem||'').trim())return er(L('Write the remark','टिप्पणी लिखें'));
   const ref='TO-'+pad4(EXCLOG.length+1), why=v.why+((v.rem||'').trim()?': '+v.rem.trim():''), by=USERS[state.role].name, force=!!v.force;
-  EXCLOG.unshift({ref,emp,s:d,before:`${t('s_'+r.st)} ${r.in||'—'}–${r.out||'—'}`,after:`${fmtT(i)}–${fmtT(o)}${force?' ('+L('full day','पूरा दिन')+')':''}`,why,by,at:nowTs()});
+  EXCLOG.unshift({ref,emp,s:d,before:`${r.old?(r.has?L('Recorded','दर्ज'):L('No punch','कोई पंच नहीं')):t('s_'+r.st)} ${r.in||'—'}–${r.out||'—'}`,after:`${fmtT(i)}–${fmtT(o)}${force?' ('+L('full day','पूरा दिन')+')':''}`,why,by,at:nowTs()});
   ACORR[emp+'|'+d]={in:fmtT(i),out:fmtT(o),type:'Time Office',req:ref,force,by,at:nowTs(),why};
   const mk=d.slice(0,7);if(ATTP[mk]&&PAYRUN[mk]==='draft')ATTP[mk].stale=true;
   audit('Punch exception','Manual mark',`${e.name} ${d}`,`${ref}: ${fmtT(i)}–${fmtT(o)}, ${why}`);
   notify([emp],`${L('Your attendance of','आपकी हाज़िरी')} ${fmtS(d)} ${L('was corrected','सुधारी गई')}: ${fmtT(i)}–${fmtT(o)}`,{page:'attendance'},'tofix'+ref);
-  c();toast(t('saved'));render()})}
+  c();toast(exPay(d)||t('saved'));render()})}
 /* ---------- wiring ---------- */
 TOT.splice(TOT.indexOf('process')+1,0,'exc');
 TABKEY.timeoffice='totab';KINDL.miss=['Attendance','हाज़िरी'];
