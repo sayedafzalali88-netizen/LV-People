@@ -85,7 +85,7 @@ function dashHTML(){const cs=myClients().filter(c=>c.active!==false), td=T0();
   const brs=[...new Set(cs.map(c=>String(c.branch)))], mx=Math.max(1,...brs.map(b=>cs.filter(c=>String(c.branch)===b).length));
   const list=myClients().filter(c=>(!CL.br||String(c.branch)===CL.br)&&(!CL.q||(c.name||'').toLowerCase().includes(CL.q.toLowerCase())));
   const k=(lab,v,col)=>`<div class="card" style="padding:10px 14px;margin:0"><small style="color:var(--muted)">${lab}</small><b style="display:block;font-size:24px;line-height:1.2;${col?'color:'+col:''}">${v}</b></div>`;
-  return `<div class="page-h"><div><h1>${L('Running Sites','चालू साइट')}</h1><p>${L('Clients, their strength and the people deployed. Click a client to map or unmap people.','क्लाइंट, उनकी स्वीकृत संख्या और लगे हुए लोग। लोगों को मैप या अनमैप करने के लिए क्लाइंट पर क्लिक करें।')}</p></div>${isHR()?`<button class="btn btn-p" data-clnew>+ ${L('New client','नया क्लाइंट')}</button>`:''}</div>
+  return `<div class="page-h"><div><h1>${L('Active Clients','एक्टिव क्लाइंट')}</h1><p>${L('Clients, their strength and the people deployed. Click a client to map or unmap people.','क्लाइंट, उनकी स्वीकृत संख्या और लगे हुए लोग। लोगों को मैप या अनमैप करने के लिए क्लाइंट पर क्लिक करें।')}</p></div>${isHR()?`<button class="btn btn-p" data-clnew>+ ${L('New client','नया क्लाइंट')}</button>`:''}</div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-bottom:14px">${k(L('Clients','क्लाइंट'),cs.length)}${k(L('Sites','साइट'),nSites)}${k(L('Strength','स्वीकृत गार्ड'),tot)}${k(L('Mapped today','आज मैप्ड'),mp)}${k(L('Clients short','कम वाले क्लाइंट'),short,short?'var(--bad)':'')}${k(L('Clients with extra','ज़्यादा वाले क्लाइंट'),over,over?'#9a6a00':'')}${k(L('Fixed mapping ends in 7 days','7 दिन में ख़त्म मैपिंग'),ending.length,ending.length?'#9a6a00':'')}</div>
   <div class="clg">
    <div class="card tw" style="min-width:0"><div class="tools"><input class="inp grow" id="clQ" placeholder="${L('Search client','क्लाइंट खोजें')}" value="${esc(CL.q)}"><select class="inp" id="clBr" style="max-width:180px"><option value="">${L('All branches','सभी ब्रांच')}</option>${brs.map(b=>`<option value="${esc(b)}" ${CL.br===b?'selected':''}>${esc(brName(b))}</option>`).join('')}</select></div>
@@ -240,12 +240,12 @@ function doMap(c){const from=(document.getElementById('clPf')||{}).value||T0(), 
 /* ---------- the page and its clicks ---------- */
 function page(){if(isHR())CLCLI.forEach(c=>{if(!(Array.isArray(c.sl)&&c.sl.length)){materialize(c);syncCli(c)}});sweep();try{window.clBillSweep&&clBillSweep()}catch(e){}return CL.v==='view'?viewHTML():dashHTML()}
 try{
-  MODS.push({id:'clientlive',name:['Running Sites','चालू साइट'],desc:['Running client sites: strength, deployment (mapping) of employees, billing','चालू क्लाइंट साइट: स्वीकृत संख्या, कर्मचारियों की तैनाती (मैपिंग), बिलिंग'],pages:['clientlive'],needs:[]});
+  MODS.push({id:'clientlive',name:['Active Clients','एक्टिव क्लाइंट'],desc:['Running client sites: strength, deployment (mapping) of employees, billing','चालू क्लाइंट साइट: स्वीकृत संख्या, कर्मचारियों की तैनाती (मैपिंग), बिलिंग'],pages:['clientlive'],needs:[]});
   PAGEMOD.clientlive='clientlive';if(LIC&&LIC.mods&&!('clientlive' in LIC.mods))LIC.mods.clientlive=true;
   PAGES.push('clientlive');RIGHTS.admin.clientlive=['V','A','E','X'];RIGHTS.hr.clientlive=['V','A','E','X'];RIGHTS.manager.clientlive=['V','A','E'];RIGHTS.employee.clientlive=[];try{AP_GIVEN.clientlive=a=>['V','A','E'].includes(a)&&CLCLI.some(c=>c.active!==false&&(+c.fo===+meId()||siteFoMe(c)))}catch(e){}Object.keys(RIGHTS).forEach(r=>{if(!RIGHTS[r].clientlive)RIGHTS[r].clientlive=[]});
   NAV.push({id:'clientlive',ic:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01',roles:[],day:'—',built:true});
   {let i=NAVMODS.findIndex(g=>(g.ids||[]).includes('crm'));if(i<0)i=NAVMODS.findIndex(g=>g.h&&g.h[0]==='Administration');if(i<0)i=NAVMODS.length;NAVMODS.splice(i,0,{h:['Clients & Sites','क्लाइंट और साइट'],ids:['clientlive']})}
-  Object.assign(T.en,{clientlive:'Running Sites'});Object.assign(T.hi,{clientlive:'चालू साइट'});
+  Object.assign(T.en,{clientlive:'Active Clients'});Object.assign(T.hi,{clientlive:'एक्टिव क्लाइंट'});
   PAGEFN.clientlive=()=>page();
   try{['CLCLI','CLMAP'].forEach(n=>{if(!DATASTORES.includes(n))DATASTORES.push(n)});if(!EMPSTORES.includes('CLMAP'))EMPSTORES.push('CLMAP')}catch(e){}
   try{if(!MODLIST.includes('clientlive'))MODLIST.push('clientlive')}catch(e){}
