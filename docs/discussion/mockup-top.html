@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Top of page mockup</title>
+<style>
+:root{--bg:#dfe9e8;--card:#fff;--line:#dde5e4;--text:#1d2b2a;--muted:#62716f;--teal:#0f766e;--ok-l:#c9dfd9;--tr-l:#e1f1ec}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f7;color:var(--text);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 50px}h1{font-size:22px;margin:0 0 4px}.sub{color:var(--muted);margin:0 0 18px}
+h2{font-size:16px;margin:26px 0 8px}
+.scr{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:6px}
+.hdr{background:#fff;height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-bottom:1px solid var(--line)}
+.srch{flex:1;max-width:420px;border:1px solid var(--line);border-radius:9px;padding:5px 10px;color:var(--muted);font-size:13px;background:#f6f9f9}
+.pill{font-size:11.5px;border-radius:99px;padding:2px 9px;font-weight:600;white-space:nowrap}
+.live{background:#d6efe6;color:#17694f}.trial{background:#fff0c9;color:#7a5600}
+.body{padding:10px 18px 14px}
+.ban{border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:8px}
+.b1{background:var(--ok-l)}.b2{background:var(--tr-l)}
+.crumb{font-size:12px;color:var(--muted)}
+.title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.title b{font-size:20px}.title span{color:var(--muted);font-size:13px}
+.card{background:#fff;border-radius:10px;padding:12px;margin-top:10px;font-size:13px;color:var(--muted)}
+.lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin:0 0 6px}
+.bad{color:#b3261e}.good{color:#1d7a3a}
+.gap{background:repeating-linear-gradient(45deg,#f6d6d2,#f6d6d2 6px,#fbeae8 6px,#fbeae8 12px);color:#b3261e;font-size:11px;text-align:center;padding:2px;border-radius:4px;margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;background:#fff}td,th{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:#f3f7f7}
+</style></head><body><div class="wrap">
+<h1>Page ka upar ka hissa: mockup</h1>
+<p class="sub">Abhi koi code change nahi hua. Do cheezein: (1) upar ki 2 hari lines, (2) "Employee 360" title jo search ke upar bahut neeche aata hai.</p>
+
+<h2>Abhi (har page par)</h2>
+<div class="scr"><div class="hdr"><div class="srch">What to open? e.g. leave approve…</div><span style="flex:1"></span><span>EN</span><span>Navin ▾</span></div>
+<div class="body">
+<div class="ban b1">Live: the data on this page is saved in the database.</div>
+<div class="ban b2">Free trial: your setup is in progress. Your trial days start when the Mirror-HR team completes the setup.</div>
+<div class="crumb">Employee 360 › Search</div>
+<div class="title"><b>Employee 360</b></div>
+<div class="crumb">Search an employee, see everything about them, and act from here. You can open: All employees</div>
+<div class="gap">tabs: Search | Requests</div>
+<div class="card">Search employee … [Branch] [Divisions] [Department] [Status]</div></div></div>
+<p class="bad">Title tak pahunchne mein 2 lines + breadcrumb ki jagah lag jaati hai, isliye search box neeche chala jata hai.</p>
+
+<h2>Option A: banners ek chhoti line ya badge mein, title seedha upar (recommended)</h2>
+<div class="scr"><div class="hdr"><div class="srch">What to open? e.g. leave approve…</div>
+<span class="pill live" title="Live: the data on this page is saved in the database.">● Live</span>
+<span class="pill trial" title="Free trial: your setup is in progress. Your trial days start when the Mirror-HR team completes the setup.">Trial: setup in progress</span>
+<span style="flex:1"></span><span>EN</span><span>Navin ▾</span></div>
+<div class="body">
+<div class="title"><b>Employee 360</b><span>Search an employee, see everything about them, and act from here.</span></div>
+<div class="gap">tabs: Search | Requests</div>
+<div class="card">Search employee … [Branch] [Divisions] [Department] [Status]</div></div></div>
+<ul><li><b>Live</b> aur <b>Trial</b> ab header mein 2 chhote badge hain, jahan search bar ke bagal mein jagah khali hai. Mouse le jaane par poori line dikhti hai, aur trial badge par click karne se poori jankari khulti hai.</li>
+<li>Breadcrumb ("Employee 360 › Search") aur title ek hi line mein: title ke saath uska chhota description. Breadcrumb tabhi dikhega jab page ke andar koi tab/section ho aur wo title se alag ho.</li>
+<li>Title ab search bar ke theek neeche aata hai, aur sirf ~60px neeche, 130px nahi.</li></ul>
+
+<h2>Option B: banners band karne ka (✕) button, title seedha upar</h2>
+<div class="scr"><div class="hdr"><div class="srch">What to open? e.g. leave approve…</div><span style="flex:1"></span><span>EN</span><span>Navin ▾</span></div>
+<div class="body">
+<div class="ban b2" style="display:flex;justify-content:space-between">Live · Free trial: your setup is in progress. Your trial days start when the Mirror-HR team completes the setup. <b>✕</b></div>
+<div class="title"><b>Employee 360</b><span>Search an employee, see everything about them, and act from here.</span></div>
+<div class="gap">tabs: Search | Requests</div>
+<div class="card">Search employee … [Branch] [Divisions] [Department] [Status]</div></div></div>
+<ul><li>Dono lines mil kar ek patli line banti hai, aur ✕ dabane par us din ke liye chhup jaati hai.</li>
+<li>Title wahi ek line wala.</li></ul>
+
+<h2>Dono ka farak</h2>
+<table><tr><th></th><th>A: badge</th><th>B: ek line + ✕</th></tr>
+<tr><td>Jagah</td><td>Page ke andar koi jagah nahi leta</td><td>Ek patli line leti hai jab tak band na karo</td></tr>
+<tr><td>Jankari</td><td>Hamesha header mein dikhti rahti hai, kabhi chhupti nahi</td><td>Band karne par us din nahi dikhti</td></tr>
+<tr><td>Trial ke din</td><td>Badge mein "Trial: X days left" bhi aa sakta hai</td><td>Line mein hi likha rahega</td></tr></table>
+
+<p style="margin-top:20px"><b>Dono options mein ek jaisa:</b> title ke upar ka breadcrumb aur description ek line mein aa jayega, to Employee 360 jaise page par search box aur "Go to" tiles ek hi screen mein dikhenge. Ye badlav sirf Employee 360 par nahi, <b>har page ka title</b> aisa hoga, taaki sab pages mein jagah bache.</p>
+</div></body></html>
