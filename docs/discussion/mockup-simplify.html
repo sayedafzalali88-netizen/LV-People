@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERP simplify mockup</title>
+<style>
+:root{--bg:#f4f7f7;--card:#fff;--line:#dde5e4;--text:#1d2b2a;--muted:#62716f;--teal:#1f9e8c;--teal-l:#e3f4f1;--bad:#b3261e;--bad-l:#fdecea;--warn:#8a5d00;--warn-l:#fff4d6;--ok:#1d7a3a;--ok-l:#e6f5ea}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 60px}h1{font-size:24px;margin:0 0 4px}h2{font-size:19px;margin:34px 0 10px;padding-top:14px;border-top:2px solid var(--line)}
+.sub{color:var(--muted);margin:0 0 16px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;background:#eef2f2;color:var(--muted);white-space:nowrap}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 11px;cursor:default}.btn-p{background:var(--teal);color:#fff;border-color:var(--teal)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px}.before .lbl{color:var(--bad)}.after .lbl{color:var(--ok)}
+.before{border-color:#f3c0c0}.after{border-color:#b9e0c4}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}.tabs span{font-size:13px;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:#fafcfc}.tabs span.x{background:var(--bad-l);border-color:#f3c0c0;color:var(--bad)}.tabs span.n{background:var(--ok-l);border-color:#b9e0c4;color:var(--ok)}
+.empty{text-align:center;color:var(--muted);padding:22px;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
+.note{background:var(--warn-l);border:1px solid #f1dc9a;border-radius:10px;padding:10px 13px;font-size:14px;color:#5b4300;margin:10px 0}
+ol li,ul li{margin:4px 0}.tag{font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;margin-right:6px}.t1{background:var(--bad-l);color:var(--bad)}.t2{background:var(--warn-l);color:var(--warn)}.t3{background:#eef2f2;color:var(--muted)}
+</style></head><body><div class="wrap">
+<h1>ERP ko simple banana: mockup</h1>
+<p class="sub">Part A: Access profiles. Part B: jo kaam kai jagah se hota hai, use ek jagah lana. Abhi koi code change nahi hua hai.</p>
+
+<h2>Part A: Access profiles (Core Setting › Automation › Access profiles)</h2>
+<div class="two">
+<div class="card before"><div class="lbl">Abhi</div>
+<table><tr><th>Profile</th><th>Type</th></tr>
+<tr><td><b>Admin</b></td><td><span class="pill">Built-in · locked</span></td></tr>
+<tr><td><b>HR</b></td><td><span class="pill">Built-in</span></td></tr>
+<tr><td><b>Manager</b></td><td><span class="pill">Built-in</span></td></tr>
+<tr><td><b>Employee</b></td><td><span class="pill">Built-in</span></td></tr>
+<tr><td>Analytics Viewer</td><td><span class="pill" style="background:var(--teal-l);color:var(--teal)">Template</span></td></tr>
+<tr><td>Asset Manager</td><td><span class="pill" style="background:var(--teal-l);color:var(--teal)">Template</span></td></tr>
+<tr><td>Attendance Approver</td><td><span class="pill" style="background:var(--teal-l);color:var(--teal)">Template</span></td></tr>
+<tr><td colspan="2" style="color:var(--bad)">… aur 25 template (Payroll Executive, Recruiter, Shift Planner, CRM Manager, Library Manager…)</td></tr>
+</table>
+<p style="font-size:13px;color:var(--muted)">Har nayi company ke Admin ke pehli baar page kholte hi 28 profiles apne aap ban jaate hain.</p>
+</div>
+<div class="card after"><div class="lbl">Naya</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span style="font-size:13px;color:var(--muted)">4 level pehle se hain. Baaki profile aap khud banaiye.</span><span class="btn btn-p">+ New profile</span></div>
+<table style="margin-top:10px"><tr><th>Profile</th><th>Type</th><th></th></tr>
+<tr><td><b>Admin</b><small style="display:block;color:var(--muted)">Sab kuch</small></td><td><span class="pill">Built-in · locked</span></td><td></td></tr>
+<tr><td><b>HR</b><small style="display:block;color:var(--muted)">Settings chhodkar sab</small></td><td><span class="pill">Built-in</span></td><td><span class="btn">Rights</span></td></tr>
+<tr><td><b>Manager</b><small style="display:block;color:var(--muted)">Apni team</small></td><td><span class="pill">Built-in</span></td><td><span class="btn">Rights</span></td></tr>
+<tr><td><b>Employee</b><small style="display:block;color:var(--muted)">Sirf apna data</small></td><td><span class="pill">Built-in</span></td><td><span class="btn">Rights</span></td></tr>
+</table>
+<div class="empty">Abhi koi extra profile nahi hai.<br>Kisi ko extra kaam dena ho (jaise "Payroll banane wala"), to <b>+ New profile</b> se banaiye:<br>naam likho → module chuno → View / Add / Edit tick karo → kiska data (branch / poori company).</div>
+</div></div>
+<div class="note"><b>Purani companies:</b> production mein 2 companies hain. Dono mein 28-28 template bane hain, aur ek bhi kisi designation ya employee ko diya nahi gaya hai. Isliye wo saare template hata diye jayenge. Jo template kisi ko diya gaya ho, wo "Custom" ban kar rahega aur nahi hatega. Aage se koi template apne aap nahi banega.</div>
+
+<h2>Part B: ek kaam, kai jagah — kya mila</h2>
+<p class="sub">Poore menu, har page ke tabs aur Core Setting ke saare groups check kiye. <span class="tag t1">Pehle</span> sabse zyada confuse karte hain. <span class="tag t2">Phir</span> theek karne layak. <span class="tag t3">Baad mein</span> chhote.</p>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t1">Pehle</span>1. "Kaun kya kar sakta hai": 4 tab, ek hi sawaal</h3>
+<div class="two"><div class="before card" style="margin:0"><div class="lbl">Abhi: Core Setting › Automation (7 tab)</div><div class="tabs"><span>Roles</span><span>Workflow</span><span>Task Automation</span><span class="x">Access Rights</span><span class="x">Access Profiles</span><span class="x">Who Has What</span><span>Automatic Tasks</span></div></div>
+<div class="after card" style="margin:0"><div class="lbl">Naya: 2 saaf group</div>
+<p style="margin:0 0 4px;font-size:13px"><b>Users &amp; access</b> (kaun kya dekhe / kare)</p><div class="tabs"><span class="n">Levels (Admin, HR, Manager, Employee)</span><span class="n">Profiles</span><span class="n">Who has what</span></div>
+<p style="margin:10px 0 4px;font-size:13px"><b>Approvals</b> (kaun approve kare)</p><div class="tabs"><span class="n">Approval roles</span><span class="n">Approval flows</span><span class="n">Which request uses which flow</span></div>
+<p style="margin:10px 0 0;font-size:13px">"Automatic tasks" → Notifications group mein (wahan reminders pehle se hain).</p></div></div></div>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t1">Pehle</span>2. Excel import: 5 jagah</h3>
+<table><tr><th>Abhi kahan</th><th>Kya import hota hai</th></tr>
+<tr><td>Core Setting › Organization › Import From Excel</td><td>Departments, branches, designations…</td></tr>
+<tr><td>Cockpit › Imports</td><td>Employee bulk upload, personal details, assets, leave balance, daily attendance, KPI data, business data</td></tr>
+<tr><td>Import Center (alag page, PMS group ke andar)</td><td>KPI till-date reports</td></tr>
+<tr><td>Core Setting › Integration › Punch Log and Import</td><td>Machine punches</td></tr>
+<tr><td>Business data</td><td>Sales, store, marketing data</td></tr></table>
+<p style="margin:10px 0 0"><b>Naya:</b> ek hi <b>Import center</b> (Administration ke andar), jisme upar ki saari imports ek list mein hon: Organization · Employees · Attendance & punches · Leave balance · Assets · KPI & business data. Purani jagahon par sirf ek link rahega: "Import center mein kholein".</p></div>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t1">Pehle</span>3. Module ka setup 2 jagah</h3>
+<table><tr><th>Module</th><th>Module page par</th><th>Core Setting mein</th></tr>
+<tr><td>Training</td><td>"Setup (once)" tab: course categories…</td><td>Training setup: reschedule reasons, OJT templates, question bank</td></tr>
+<tr><td>CRM</td><td>"Feedback form" tab</td><td>CRM setup: question bank, feedback forms</td></tr>
+<tr><td>Recruitment</td><td>"Recruiters" tab</td><td>Recruitment setup</td></tr>
+<tr><td>Stock</td><td>—</td><td>Stock setup <i>aur</i> Templates › Stock Audit Setup (2 jagah, Core Setting ke andar hi)</td></tr>
+<tr><td>Exit, Induction, Daily work, Alteration</td><td>—</td><td>Templates group mein hain, apne module ke setup mein nahi</td></tr></table>
+<p style="margin:10px 0 0"><b>Naya niyam:</b> har module ka setup sirf <b>Core Setting › us module ka setup</b> mein. Module page par setup ka tab nahi rahega, sirf ek chhota "⚙ Setup" button jo wahan le jaye. "Templates" group khatam: har template apne module ke setup mein chala jayega.</p></div>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t2">Phir</span>4. Survey, Poll, Recognition: 3 module mein</h3>
+<p style="margin:0">Engagement › Polls, Engagement › Surveys and recognition, PMS › Surveys &amp; polls, PMS › Recognition, aur alag Rewards module.<br>
+<b>Naya:</b> Polls + Surveys sirf <b>Engagement</b> mein. Recognition + points sirf <b>Rewards</b> mein. PMS se ye dono tab hat jayenge.</p></div>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t2">Phir</span>5. Menu ke upar 8 "shuruaat" page</h3>
+<div class="tabs"><span>Dashboard</span><span class="x">Cockpit</span><span class="x">Analytics</span><span>Inbox (78)</span><span class="x">My work (76)</span><span>My Space</span><span>Reports</span><span>Team</span></div>
+<p style="margin:10px 0 0">Inbox aur My work dono "baaki kaam" ginte hain (78 / 76). Cockpit › Actions bhi wahi module list hai jo My work mein hai. Cockpit › Search header ki search jaisa hai.<br>
+<b>Naya:</b> Dashboard (Analytics iska ek tab), Inbox, My work, My Space, Reports, Team. Cockpit khatam: Employee 360 search header search mein, imports Import center mein, Actions My work mein.</p></div>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t2">Phir</span>6. Reports kai jagah</h3>
+<p style="margin:0">Reports page par har module ka tab hai. Phir bhi Recruitment › Reports, Training › Training reports, Library › Report, Expense › Register alag se hain.<br>
+<b>Naya:</b> saari reports sirf <b>Reports</b> page par. Module page par "Reports" ka tab nahi rahega, sirf ek link.</p></div>
+
+<div class="card"><h3 style="margin-top:0"><span class="tag t3">Baad mein</span>7. Chhoti cheezein</h3>
+<ul style="margin:0;padding-left:18px">
+<li><b>Approvals:</b> Inbox › All Approvals ke alawa Leave › Approvals, Attendance requests › Team/HR, Expense › Approvals bhi hain. Abhi ye rahenge, kyunki module ke andar kaam karne wale ko wahi chahiye. Par sab ek hi list se aayenge, isliye kahin bhi approve karo, sab jagah update hoga.</li>
+<li><b>Organization:</b> Workforce › Organization structure aur Core Setting › Organization. Ek dekhne ke liye hai, ek banane ke liye. Workforce wale par "Edit in Core Setting" ka link lagega.</li>
+<li><b>Holidays:</b> Leave › Holidays (employee dekhta hai) aur Time Office Setup › Calendar Bank + Calendar (HR banata hai). Calendar Bank + Calendar ek tab ban sakte hain.</li>
+<li><b>Month close:</b> Rules › Month Close, PMS › Month close, Time Office › Attendance processing. Teeno alag kaam hain, par naam ek jaisa hai. Naam saaf karenge: "Lock month", "Close PMS month", "Process attendance".</li>
+</ul></div>
+
+<h2>Kaam kaise hoga</h2>
+<ol>
+<li><b>Step 1 (abhi):</b> Part A (Access profiles) + Part B #1 (Users &amp; access / Approvals). Chhota aur safe.</li>
+<li><b>Step 2:</b> #2 Import center + #3 setup ek jagah.</li>
+<li><b>Step 3:</b> #4, #5, #6, phir #7.</li>
+</ol>
+<p>Har step mein kuch delete nahi hoga, sirf jagah badlegi. Purani jagah par link rahega, taaki purane users bhatkein nahi. Har step test aur deploy ke baad hi agla shuru hoga.</p>
+</div></body></html>

@@ -128,3 +128,9 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
 
 - **New Clients:** the daily summary and overdue reminders run only when someone opens the New Clients page or runs the Scheduler. For a manager to see their team, reporting and functional manager mapping must be filled in live.
 - **Not tested on a real phone:** GPS and camera in New Clients, and the Excel export (blocked in the test setup).
+
+## Simplify the ERP (plan: docs/discussion/mockup-simplify.html)
+- Step 1 done: no ready-made access profiles (only Admin, HR, Manager, Employee; old unused templates are removed when Admin/HR opens Access profiles). Core Setting › Automation split into **Users and access** (Rights by level, Access profiles, Who has what) and **Approvals** (Approver roles, Approval steps, Steps for each request). Automatic tasks moved to Notifications.
+- Step 2 (next): one Import center; each module's setup only in Core Setting.
+- Step 3: surveys/polls/recognition in one place, fewer start pages (Cockpit), reports only on Reports, small items.
+- No old users yet, so no links are kept at the old places.
