@@ -77,6 +77,7 @@ function page(){const all=secs(), e=empById(me())||{}, cur=state.msSec&&all.find
    <div class="ms-secs">${all.map(s=>`<div class="card ms-sec" data-mssec="${esc_(s.k)}"><h3><a data-msopen="${esc_(s.k)}">${esc_(L(...s.n))}</a><small>${s.items.length}</small></h3><ul>${s.items.map(it=>item(it,s)).join('')}</ul></div>`).join('')||`<div class="card empty"><p>${L('Nothing to show yet.','अभी दिखाने को कुछ नहीं।')}</p></div>`}</div>
    <p class="ms-none" id="msNone" hidden>${L('Nothing found.','कुछ नहीं मिला।')}</p>`}
 
+window.msSecs=secs;window.msTilesHTML=function(){TILE=tiles();return TILE.length?`<div class="ms-tiles">${TILE.map((x,i)=>`<button type="button" class="ms-tile${x.warn?' w':''}" data-mstile="${i}"><span class="k">${esc_(x.k)}</span><span class="v">${esc_(x.v)}</span><span class="s">${esc_(x.s)}</span></button>`).join('')}</div>`:''};
 /* the extra rows of the left menu under My Space: one per section */
 window.msSide=function(){if(!can('myspace','V'))return[];const from0=state.msFrom&&state.msFrom.p===state.page&&state.msFrom.sec!=='@work'?state.msFrom:null;
   /* manager, HR, admin and an employee with modules of his own: My Space is one row; a plain employee also gets its sections */
