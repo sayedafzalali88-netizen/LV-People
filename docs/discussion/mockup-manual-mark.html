@@ -1,0 +1,33 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manual mark mockup</title>
+<style>
+:root{--bg:#f5f6fa;--c:#fff;--t:#1d2433;--m:#6b7385;--b:#dfe3ec;--p:#2f5bea;--ok:#1a8f4d;--w:#c27a00}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--c:#1d2331;--t:#e8ebf3;--m:#99a1b5;--b:#2c3447}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--t);font:13px system-ui,sans-serif}
+h2{margin:18px 0 8px;font-size:15px}.card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:14px;margin-bottom:14px;max-width:760px}
+.tabs button{border:0;background:none;padding:6px 10px;color:var(--m);font:inherit}.tabs .on{color:var(--p);border-bottom:2px solid var(--p)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.btn{padding:6px 12px;border:1px solid var(--b);background:var(--c);color:var(--t);border-radius:6px;font:inherit}.p{background:var(--p);color:#fff;border-color:var(--p)}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--b);text-align:left}
+label{display:block;margin:8px 0 3px;color:var(--m)}input,select{width:100%;box-sizing:border-box;padding:6px;border:1px solid var(--b);border-radius:6px;background:var(--c);color:var(--t);font:inherit}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.seg{display:flex;gap:6px}.seg span{flex:1;text-align:center;padding:6px;border:1px solid var(--b);border-radius:6px}.seg .on{border-color:var(--p);color:var(--p);font-weight:600}
+.pill{padding:2px 8px;border-radius:10px;background:#e6f4ec;color:var(--ok);font-size:12px}small{color:var(--m)}
+</style></head><body>
+<h2>1. Time Office › Punch exceptions (naya button upar)</h2>
+<div class="card"><div class="top"><div class="tabs"><button class="on">Days to correct</button><button>Early going</button></div><button class="btn p">+ Manual mark</button></div>
+<table style="margin-top:8px"><tr><th>Employee</th><th>Date</th><th>In – out</th><th></th></tr><tr><td>Priya Verma</td><td>10 Dec</td><td>09:58 – —</td><td><button class="btn">Correct</button></td></tr></table></div>
+
+<h2>2. "+ Manual mark" dabane par</h2>
+<div class="card"><b>Manual mark</b>
+<div class="g"><div><label>Employee *</label><select><option>Ravi Kumar (E012)</option></select></div><div><label>Date * (sirf beeti tareekh)</label><input value="09 Dec 2026"></div></div>
+<small>Us din abhi: <b>Absent</b> · koi punch nahi · shift 10:00–19:00</small>
+<label>Kya mark karna hai</label><div class="seg"><span>Sirf In</span><span>Sirf Out</span><span class="on">Dono (In + Out)</span></div>
+<div class="g"><div><label>In time</label><input value="10:00"></div><div><label>Out time</label><input value="19:00"></div></div>
+<label>Reason *</label><select><option>Forgot to punch</option></select>
+<label>Remark</label><input placeholder="optional">
+<label style="display:flex;gap:6px"><input type="checkbox" style="width:auto"> Ghante kam hon tab bhi poora din gino</label>
+<p>Natija: <span class="pill">Present · 9h</span> <small>(in/out aur shift se apne-aap)</small></p>
+<div style="text-align:right"><button class="btn">Cancel</button> <button class="btn p">Save</button></div></div>
+
+<h2>3. Save ke baad</h2>
+<div class="card"><ul style="margin:0;padding-left:18px"><li>"Corrections done" me entry: TO-0007 · Ravi · 09 Dec · Pehle: Absent · Baad me: 10:00–19:00 · Reason · Kisne, kab</li><li>Employee ko Inbox notice: "Aapki 09 Dec ki hazri sudhari gayi: 10:00–19:00"</li><li>Audit log me entry; payroll draft ho to "stale" mark (dobara process karna padega)</li><li>Sirf In ya sirf Out chuno to baaki punch wahi rehta hai jo pehle tha. Pehle koi punch na ho to dusra time bhi zaroori.</li></ul></div>
+</body></html>
