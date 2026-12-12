@@ -1,0 +1,71 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>360 and My Space swap</title>
+<style>
+:root{--bg:#f5f6fa;--c:#fff;--t:#1d2433;--m:#6b7385;--b:#dfe3ec;--p:#0f6e56;--pl:#e1f5ee;--side:#0d3b36;--gold:#d4a72c;--bad:#c0392b}
+body{margin:0;padding:18px;background:var(--bg);color:var(--t);font:13px system-ui,sans-serif;width:1240px}
+h2{margin:22px 0 10px;font-size:16px}h2 span{font-weight:400;color:var(--m);font-size:13px}
+.row{display:flex;gap:14px;align-items:flex-start}
+.card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px}
+.side{background:var(--side);color:#dfeee9;border-radius:10px;padding:12px;width:200px;flex:none}
+.side .g{font-size:10px;letter-spacing:.08em;color:#8fb9ae;margin:10px 0 4px}.side div.i{padding:6px 8px;border-radius:6px}
+.side .on{background:var(--gold);color:#1d2433;font-weight:600}.side .n{background:#ffffff22}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--b);margin:10px 0}.tabs span{padding:6px 10px;color:var(--m)}
+.tabs .on{color:var(--p);border-bottom:2px solid var(--p);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.tile{border-radius:10px;padding:10px;text-align:center;font-weight:600}
+.tile small{display:block;font-weight:400;color:var(--m);margin-top:3px}
+.badge{display:inline-block;background:var(--bad);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}
+.btn{display:inline-block;border:1px solid var(--b);border-radius:6px;padding:4px 10px;background:var(--c)}.btn.p{background:var(--p);color:#fff;border-color:var(--p)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}.cal div{border-radius:5px;padding:6px 0;text-align:center;font-size:11px;background:#e1f5ee}
+.cal .a{background:#fde2e1}.cal .w{background:#eee}.cal .l{background:#faeeda}
+small{color:var(--m)}.note{background:#fff8e1;border:1px solid #f0d98a;border-radius:8px;padding:8px 10px;margin-top:8px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--b);padding:6px 8px;text-align:left;vertical-align:top}th{background:#f0f2f7}
+.x{color:var(--bad)}.ok{color:var(--p);font-weight:600}
+</style></head><body>
+
+<h2>1. Left menu: Home sabke liye ek jaisa <span>(Admin, HR, Manager, Employee sab employee hi hain)</span></h2>
+<div class="row">
+<div class="side"><div class="g">HOME</div><div class="i">Dashboard</div><div class="i">Inbox</div><div class="i on">Employee 360 <small style="color:#333">(main)</small></div><div class="i n">My Space <small style="color:#cde">(mera kaam)</small></div><div class="i">Support Hub</div><div class="i">Reports</div>
+<div class="g">MODULES <span style="opacity:.7">(sirf jinka access)</span></div><div class="i">Time Office</div><div class="i">Payroll</div><div class="i">Recruitment</div><div class="i">…</div></div>
+<div class="card" style="flex:1"><b>Matlab:</b>
+<ul style="margin:6px 0;padding-left:18px;line-height:1.7">
+<li><b>Employee 360</b> = "main" page. Mere baare me jo bhi <u>dekhna</u> hai (meri hazri, leave, payslip, training, KPI…) sab yahin. Har kisi ka apna, Admin/HR/Manager/Employee sab ke liye same tab.</li>
+<li>360 ke tab par click karne se <b>kisi module me nahi jaata</b>, wahi 360 ke andar khulta hai (jaise Attendance tab me calendar + Regularize button).</li>
+<li>Ye "My…" wale view tab modules se <b>hat jayenge</b>. Module me sirf kaam wale tab rahenge (approve, process, setup), jo access ho uske liye.</li>
+<li><b>My Space</b> = "mera kaam". Wo grid jo pehle 360 me thi (jitne module ka access hai) + har module ka pending kaam.</li></ul></div></div>
+
+<h2>2. Employee 360 <span>(sabke liye, apna khud ka) · tab ke andar hi kaam</span></h2>
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;gap:12px;align-items:center"><div style="width:44px;height:44px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-size:18px">S</div><div><b>Sana Ali</b> <small>E004</small><br><small>Sales Executive · Surat Store · Manager: Amit Khan</small></div></div>
+<div><small>Dekh rahe: </small><span class="btn">Main (Sana) ▾</span> <small style="margin-left:6px">← sirf jinko right ho: kisi aur employee ko chun sakte</small></div></div>
+<div class="tabs"><span>Overview</span><span>Profile</span><span>Documents</span><span class="on">Attendance</span><span>Leave</span><span>Salary</span><span>Advance</span><span>Expense</span><span>Assets</span><span>Training</span><span>Letters</span><span>Performance</span><span>My requests</span></div>
+<div class="row"><div style="flex:1"><b>December 2026</b> <span class="btn p" style="margin-left:8px">+ Regularize</span> <span class="btn">+ On duty</span> <span class="btn">Location request</span>
+<div class="cal"><div>1 P</div><div>2 P</div><div class="a">3 A</div><div>4 P</div><div>5 P</div><div class="w">6 W</div><div class="w">7 W</div><div>8 P</div><div class="l">9 L</div><div>10 P</div><div>11 P</div><div>12 ·</div><div></div><div></div></div></div>
+<div class="card" style="width:300px"><b>Meri requests</b><br><small>Regularize 3 Dec · With manager</small><br><small>On duty 18 Nov · Approved</small></div></div>
+<div class="note">Leave tab = balance + "Apply leave", Short leave, Encash, Holidays. Salary tab = payslip, tax, earned salary. Training tab = meri courses. Sab yahin khulega, module me jump nahi.</div></div>
+
+<h2>3. My Space <span>(mera kaam) · pehle wali 360 ki grid + pending kaam</span></h2>
+<div class="card">
+<div class="grid">
+<div class="tile" style="background:#e1f5ee">Time Office<span class="badge">4</span><small>4 approval baaki</small></div>
+<div class="tile" style="background:#faece7">Payroll<small>Dec run draft</small></div>
+<div class="tile" style="background:#faeeda">Recruitment<span class="badge">2</span><small>2 interview aaj</small></div>
+<div class="tile" style="background:#eeedfe">My Assignment<span class="badge">3</span><small>3 task</small></div>
+<div class="tile" style="background:#e6f1fb">Support Hub<small>1 ticket open</small></div>
+<div class="tile" style="background:#eaf3de">Engagement<small>Notice board, polls</small></div>
+<div class="tile" style="background:#fbeaf0">Active Clients<small>2 site short</small></div>
+<div class="tile" style="background:#f1efe8">Core Setting<small></small></div></div>
+<p style="margin:10px 0 0"><small>Tile = sirf woh module jinka access hai. Click → module khulta hai (kaam karne ke liye). Plain employee ke paas kam tiles: My Assignment, Support, Engagement, Open Positions…</small></p></div>
+
+<h2>4. Modules se kya hatega, kahan jayega</h2>
+<div class="card"><table>
+<tr><th>Module</th><th class="x">Hatega (view, "My…")</th><th class="ok">360 ka tab</th><th>Module me rahega (kaam)</th></tr>
+<tr><td>Time Office / Attendance</td><td>My attendance, My attendance requests, Location request</td><td>Attendance</td><td>Shift, Punch Correction, Process, Approvals</td></tr>
+<tr><td>Leave</td><td>My leaves, Short leave, Encash, Holidays list</td><td>Leave</td><td>Approvals, Leave setup</td></tr>
+<tr><td>Payroll</td><td>My payslip, My tax, Salary earned, My advance</td><td>Salary, Advance</td><td>Run payroll, Advances approval</td></tr>
+<tr><td>Expense</td><td>My claims, My advances, My travel</td><td>Expense</td><td>Approvals, Settlement</td></tr>
+<tr><td>Training / Library</td><td>My training</td><td>Training</td><td>Sessions, OJT, Library manage</td></tr>
+<tr><td>PMS</td><td>My KPIs, My career growth</td><td>Performance</td><td>Review, Calibration, KPI setup</td></tr>
+<tr><td>Assets</td><td>My assets, My asset requests</td><td>Assets</td><td>Inventory, Issue/Return</td></tr>
+<tr><td>Engagement</td><td>Letters (mere)</td><td>Letters</td><td>Notice board, Polls, Surveys (sabke)</td></tr>
+<tr><td>My Requests page</td><td>poora page</td><td>My requests</td><td>—</td></tr>
+</table></div>
+</body></html>
