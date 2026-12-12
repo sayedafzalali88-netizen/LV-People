@@ -163,7 +163,7 @@ const codeOf=c=>String(clCode(c)||'CL').toUpperCase().replace(/[^A-Z0-9]/g,'').s
 const company=()=>(window.LIVE&&LIVE.client&&LIVE.client.code)||'demo';
 const newPw=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz', d='23456789', all=a+d, r=n=>{const x=new Uint32Array(1);crypto.getRandomValues(x);return x[0]%n};let s=a[r(a.length)]+d[r(d.length)];while(s.length<10)s+=all[r(all.length)];return s.split('').sort(()=>r(3)-1).join('')};
 async function loadUsers(c){const u=CPO.users[c.id]=CPO.users[c.id]||{};if(u.loading)return;u.loading=true;
-  const r=await sbc().rpc('portal_users_list',{p_cl:c.id});u.loading=false;u.at=Date.now();if(r.error){u.err=r.error.message;u.list=[]}else{u.err='';u.list=r.data||[]}
+  const r=await sbc().rpc('portal_users_list',{p_cl:c.id});u.loading=false;u.at=Date.now();if(r.error){u.err=/portal_users_list|does not exist|schema cache|Could not find/i.test(r.error.message||'')?L('Client logins are not switched on yet on the server. They will work once the server part is installed.','क्लाइंट लॉगिन अभी सर्वर पर चालू नहीं हैं। सर्वर वाला हिस्सा लगते ही काम करेंगे।'):r.error.message;u.list=[]}else{u.err='';u.list=r.data||[]}
   if(state.page==='clientlive')render()}
 function listOf(c){if(!live())return CPO.demo[c.id]=CPO.demo[c.id]||[];const u=CPO.users[c.id];if(!u||(!u.loading&&Date.now()-(u.at||0)>120000)){loadUsers(c);return null}return u.list||null}
 window.cpoUsersHTML=function(c){if(!canUsers(c))return '';const list=listOf(c), ss=clSites(c), sn=ids=>(ids||[]).map(i=>(ss.find(s=>+s.id===+i)||{}).name).filter(Boolean).join(', ')||'—', u=CPO.users[c.id]||{};
