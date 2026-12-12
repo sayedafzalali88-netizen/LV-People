@@ -10,10 +10,10 @@ const TABS=[
  ['ov','Overview','सारांश',e=>ckOv(e).replace(/^\s*<div class="grid g4"[\s\S]*?(?=<div class="grid g2">)/,'').replace(/Waiting on this employee/g,'Waiting on you').replace(/इस कर्मचारी पर बाकी/g,'आप पर बाकी'),[['help','myreq','']]],
  ['prof','Profile','प्रोफ़ाइल',e=>ckProf(e),[['me','profile','']]],
  ['doc','Documents','दस्तावेज़',e=>ckDoc(e),[]],
- ['att','Attendance','हाज़िरी',e=>ckAtt(e),[['time','attendance','mine'],['time','attreq','mine'],['time','locreq','']]],
+ ['att','Attendance','हाज़िरी',null,[]],
  ['sal','Salary','सैलरी',null,[['pay','payroll','mine'],['pay','payroll','tax'],['pay','payroll','earned']]],
  ['adv','Advance','एडवांस',e=>ckAdv(e),[['pay','payroll','adv']]],
- ['lv','Leave','छुट्टी',e=>ckLv(e),[['time','leave','mine'],['time','leave','short'],['time','leave','encash'],['time','leave','hol']]],
+ ['lv','Leave','छुट्टी',null,[]],
  ['exp','Expense','एक्सपेंस',e=>ckExp(e),[['pay','expense','rep'],['pay','expense','adv'],['pay','expense','trip']]],
  ['ast','Assets','एसेट',e=>ckAsset(e),[['help','myasset','mine'],['help','myasset','req']]],
  ['train','Training','ट्रेनिंग',e=>ckTrain(e),[['learn','training','tmine'],['learn','library','']]],
@@ -23,6 +23,17 @@ const TABS=[
 ];
 const SECTAB={time:'att',pay:'sal',work:'more',learn:'train',help:'more',co:'more',me:'prof',other:'more'};
 const used=new Set();TABS.forEach(t=>t[4].forEach(([k,p,tv])=>used.add(p+'|'+tv)));
+
+/* a tab that opens the module's own "my" screen right here, not in the module */
+const SUB={att:[['attendance','atab','mine','My attendance','मेरी हाज़िरी'],['attreq','artab','mine','Attendance requests','हाज़िरी अनुरोध'],['locreq','','','Location requests','लोकेशन अनुरोध']],
+ lv:[['leave','ltab','mine','My leaves','मेरी छुट्टियाँ'],['leave','ltab','short','Short leave','शॉर्ट लीव'],['leave','ltab','encash','Encash leave','छुट्टी नकदीकरण'],['leave','ltab','hol','Holidays','छुट्टियों की सूची']]};
+const PF={attendance:()=>attendancePage(),leave:()=>leavePage()};
+const subOk=([p,tk,tv])=>{try{if(!can(p,'V'))return false;if(!tv||p==='attendance')return true;const ss=navSections(p);return !ss.length||ss.some(x=>x.tv===tv)}catch(e){return false}};
+function inline(k){const list=SUB[k].filter(subOk);if(!list.length)return `<div class="card empty"><p>${L_('Nothing to show yet.','अभी दिखाने को कुछ नहीं।')}</p></div>`;
+  const cur=list.find(x=>x[0]+'|'+x[2]===state['s360_'+k])||list[0];
+  if(cur[1])state[cur[1]]=cur[2];
+  let h='';try{h=(PF[cur[0]]||PAGEFN[cur[0]])()}catch(x){h=`<div class="card empty">${L_('Could not load this tab.','यह टैब नहीं खुल सका।')}</div>`}
+  return `${list.length>1?`<div class="seg s360-seg" style="margin:0 0 12px;flex-wrap:wrap">${list.map(x=>`<button type="button" data-s360="${k}|${x[0]}|${x[2]}" class="${x===cur?'on':''}">${L_(x[3],x[4])}</button>`).join('')}</div>`:''}<div class="s360-mod">${h}</div>`}
 const findIt=(sec,p,tv)=>{const s=(window.msSecs?msSecs():[]).find(x=>x.k===sec);return s&&s.items.find(i=>i.p===p&&i.tv===tv)};
 const bar=links=>{const bs=links.map(([k,p,tv])=>{const it=findIt(k,p,tv);return it?`<button type="button" class="btn btn-o btn-s" data-msgo="${esc_(k)}|${esc_(p)}|${esc_(tv)}">${esc_(it.label)} →</button>`:''}).join('');return bs?`<div class="tools" style="margin:0 0 12px;flex-wrap:wrap;gap:8px"><small style="color:var(--muted)">${L_('Do it','काम करें')}:</small>${bs}</div>`:''};
 const more=()=>{const names={work:['My work','मेरा काम'],help:['Help','मदद'],co:['Company','कंपनी'],other:['Other','और']};
@@ -31,12 +42,35 @@ const more=()=>{const names={work:['My work','मेरा काम'],help:['He
 function self(){const e=empById(me());if(!e)return null;
   if(state.msSec){state.mst=SECTAB[state.msSec]||'ov';state.msSec=null}
   const t0=TABS.some(x=>x[0]===state.mst)?state.mst:'ov', T=TABS.find(x=>x[0]===t0), nm=(e.name||'').split(' ')[0], st=ckStat(e), mg=e.mgr?nm_(+e.mgr):'—';
-  let body;try{body=t0==='sal'?`<div class="card"><p style="color:var(--muted);margin:0">${L_('Your payslips, tax and salary earned open from the buttons above.','आपकी पे-स्लिप, टैक्स और कमाई ऊपर के बटन से खुलती है।')}</p></div>`:t0==='more'?more():T[3](e)}catch(x){body=`<div class="card empty">${L_('Could not load this tab.','यह टैब नहीं खुल सका।')}</div>`}
-  return `<div class="page-h"><div><h1>${nm?L_('Namaste, ','नमस्ते, ')+esc_(nm):L_('My Space','मेरी जगह')}</h1><p>${L_('Everything about you, in one place.','आपके बारे में सब कुछ, एक जगह।')}</p></div></div>
- <div class="card" style="margin-bottom:12px"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="av" style="width:48px;height:48px;font-size:20px">${esc_((e.name||'?')[0])}</div><div style="flex:1;min-width:200px"><h3 style="margin:0">${esc_(e.name)} <small style="color:var(--muted)">${esc_(e.code||'')}</small></h3><small style="color:var(--muted)">${esc_(nm_x('desigs',e.desig))} · ${esc_(nm_x('depts',e.dept))} · ${esc_(nm_x('branches',e.branch))} · ${L_('Manager','मैनेजर')}: ${esc_(mg)} · ${L_('Joined','जॉइन')} ${fmtY(e.doj)}</small></div><span class="pill ${st[0]}">${st[1]}</span></div></div>
+  let body;try{body=SUB[t0]?inline(t0):t0==='sal'?`<div class="card"><p style="color:var(--muted);margin:0">${L_('Your payslips, tax and salary earned open from the buttons above.','आपकी पे-स्लिप, टैक्स और कमाई ऊपर के बटन से खुलती है।')}</p></div>`:t0==='more'?more():T[3](e)}catch(x){body=`<div class="card empty">${L_('Could not load this tab.','यह टैब नहीं खुल सका।')}</div>`}
+  return `<div class="page-h"><div><h1>${L_('Employee 360','एम्प्लॉई 360')}</h1><p>${L_('Everything about you, in one place. It opens right here.','आपके बारे में सब कुछ, एक जगह। यहीं खुलता है।')}</p></div></div>
+ <div class="card" style="margin-bottom:12px"><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="av" style="width:48px;height:48px;font-size:20px">${esc_((e.name||'?')[0])}</div><div style="flex:1;min-width:200px"><h3 style="margin:0">${esc_(e.name)} <small style="color:var(--muted)">${esc_(e.code||'')}</small></h3><small style="color:var(--muted)">${esc_(nm_x('desigs',e.desig))} · ${esc_(nm_x('depts',e.dept))} · ${esc_(nm_x('branches',e.branch))} · ${L_('Manager','मैनेजर')}: ${esc_(mg)} · ${L_('Joined','जॉइन')} ${fmtY(e.doj)}</small></div><span class="pill ${st[0]}">${st[1]}</span>${can('cockpit','V')?`<button type="button" class="btn btn-o btn-s" data-s360other>${L_('See another employee','दूसरे कर्मचारी को देखें')} →</button>`:''}</div></div>
  ${t0==='ov'&&window.msTilesHTML?msTilesHTML():''}
  <div class="tabs" style="margin-top:0;flex-wrap:wrap">${TABS.map(x=>`<button type="button" data-mst="${x[0]}" class="${t0===x[0]?'on':''}">${L_(x[1],x[2])}</button>`).join('')}</div>${bar(T[4])}${body}`}
 const nm_x=(a,id)=>{try{return nm(a,id)}catch(e){return ''}};
 const _ph=placeholder;placeholder=function(P){if(P==='myspace'){const h=self();if(h!=null)return h}return _ph.apply(this,arguments)};
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mst]');if(!b||!b.closest('#main')||state.page!=='myspace')return;state.mst=b.dataset.mst;render();scrollTo(0,0)});
+
+/* names: the page "myspace" is Employee 360 (me), the page "mywork" is My Space (my work) */
+Object.assign(T.en,{myspace:'Employee 360',mywork:'My Space'});Object.assign(T.hi,{myspace:'एम्प्लॉई 360',mywork:'मेरी जगह'});
+window.msSide=function(){return[]};
+{const g=NAVMODS[0];if(g&&g.ids.includes('mywork')&&g.ids.includes('myspace')){g.ids.splice(g.ids.indexOf('mywork'),1);g.ids.splice(g.ids.indexOf('myspace')+1,0,'mywork')}}
+window.hasWork=function(){return state.role!=='platform'};
+const _ph2=placeholder;placeholder=function(P){const h=_ph2.apply(this,arguments);return P==='mywork'?h.replace(/<h1>[^<]*<\/h1><p>[^<]*<\/p>/,`<h1>${L_('My Space','मेरी जगह')}</h1><p>${L_('Your work: every module you have, with the work waiting there. Your own attendance, leave and pay are in Employee 360.','आपका काम: आपके हर मॉड्यूल और वहाँ बाकी काम। आपकी अपनी हाज़िरी, छुट्टी और वेतन Employee 360 में।')}</p>`):h};
+/* the search of other employees (old Employee 360) is opened from the button, not from the menu */
+let NB=0;const _mp=modPageOn;modPageOn=function(p){if(NB&&p==='cockpit')return false;return _mp.apply(this,arguments)};
+const _nh=navHTML;navHTML=function(){NB++;try{return _nh.apply(this,arguments)}finally{NB--}};
+const _ck=cockpitPage;cockpitPage=function(){return `<button type="button" class="back" data-s360me>← ${L_('My Employee 360','मेरा एम्प्लॉई 360')}</button>`+_ck()};
+/* after drawing: the module screen shown inside a tab loses its own title and tabs */
+const _r=render;render=function(){const r=_r.apply(this,arguments);try{if(state.page==='myspace')document.querySelectorAll('#main .s360-mod').forEach(m=>{[...m.children].forEach(c=>{if(c.matches('.tabs,.ms-crumb,.bc'))c.remove();else if(c.matches('.page-h')){const h=c.querySelector('h1');const d=h&&h.closest('.page-h > *');if(d)d.remove();if(!c.querySelector('button,a,select,input'))c.remove();else c.style.justifyContent='flex-end'}})})}catch(e){}return r};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-s360],[data-s360other],[data-s360me]');if(!b||!b.closest('#main'))return;
+  if('s360other' in b.dataset){state.page='cockpit';state.cktab='home';state.ckemp=0;render();scrollTo(0,0);return}
+  if('s360me' in b.dataset){state.page='myspace';render();scrollTo(0,0);return}
+  const [k,p,tv]=b.dataset.s360.split('|');state['s360_'+k]=p+'|'+tv;render()});
+/* the tiles on top open their tab here, not the module */
+const TT={attendance:'att',leave:'lv',payroll:'sal',pms:'perf'};
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mstile]');if(!b||state.page!=='myspace'||!b.closest('#main'))return;
+  const k=(b.querySelector('.k')||{}).textContent||'';const tile=[...document.querySelectorAll('#main [data-mstile]')].indexOf(b);
+  const map=[[/attendance|हाज़िरी/i,'att'],[/leave|छुट्टी/i,'lv'],[/payslip|पे-स्लिप/i,'sal'],[/KPI/i,'perf']].find(x=>x[0].test(k));
+  if(map){ev.stopImmediatePropagation();ev.preventDefault();state.mst=map[1];render();scrollTo(0,0)}},true);
 }catch(e){console.error('myself',e)}})();

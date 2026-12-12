@@ -28,7 +28,9 @@ function pend(){if(PEND)return PEND;const c={};try{const add=(p,tb)=>{if(!p)retu
   ibVirtual().forEach(x=>{if(x.status==='Pending'||x.status==null)add(x.page,x.tab)});ibStored().forEach(t=>{if(t.status==='Pending'&&t.opener)add(t.opener.page,t.opener.tab)})}catch(e){}return PEND=c}
 
 /* ---------- the module cards of "Mera kaam" ---------- */
-function cards(){const mine=state.role==='employee'?myMods():null, out=[], used=new Set(), cs=csMapped();
+/* a plain employee: every module he can open except the ones that are only about himself (those are in Employee 360) */
+const SELF=['attendance','attreq','locreq','leave','payroll','expense','training','library','pms','myasset','myreq','profile'];
+function cards(){const mine=state.role==='employee'?NAV.map(n=>n.id).filter(p=>canV(p)&&!SELF.includes(p)):null, out=[], used=new Set(), cs=csMapped();
   NAVMODS.forEach(g=>{let ids=g.ids.filter(p=>!SKIP.includes(p)&&!(cs&&CSP.includes(p))&&canV(p)&&(!mine||mine.includes(p)));ids.forEach(p=>used.add(p));if(!ids.length)return;
     const multi=!g.h&&g.ids.length>1;(multi?ids.map(p=>[p]):[ids]).forEach(pp=>{const title=g.h&&!multi?L(g.h[0],g.h[1]):t(pp[0]), items=[];
       pp.forEach(p=>{const ss=navSections(p);if(ss.length)ss.forEach(s=>items.push({p,tk:s.tk,tv:s.tv,label:s.label,sub:pp.length>1&&t(p)!==title?t(p):'',n:pend()[p+'|'+s.tv]||0}));else items.push({p,tk:'',tv:'',label:t(p),sub:'',n:0})});

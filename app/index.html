@@ -15723,7 +15723,7 @@ function sbEnhance(){const nav=$('#nav'), asd=document.querySelector('aside');if
       if(own)g='mods';
       const cs=window.csMapped&&pgs.some(p=>(window.CSP||[]).includes(p))&&csMapped();if(cs)g='home';
       const hide=MSH&&(['profile','myreq','myasset'].includes(pp)||(pp==='mywork'&&window.hasWork&&!hasWork())||(pp==='team'&&window.hasTeam&&!hasTeam())||(EMP&&!['home','me','mods'].includes(g)));blocks.push({g,els:[el],hide,cs})}else if(blocks.length)blocks[blocks.length-1].els.push(el)});
-  blocks.forEach((x,i)=>x.i=i);{const ms=blocks.find(x=>pgOf(x.els[0])==='myspace'), sp=blocks.find(x=>pgOf(x.els[0])==='support');if(ms&&sp&&sp.g===ms.g)sp.i=ms.i+0.5}{const rb=blocks.find(x=>pgOf(x.els[0])==='reports');if(rb)blocks.forEach(x=>{if(x.cs)x.i=rb.i+0.5})}blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
+  blocks.forEach((x,i)=>x.i=i);{const ms=blocks.find(x=>pgOf(x.els[0])==='myspace'), sp=blocks.find(x=>pgOf(x.els[0])==='support');if(ms&&sp&&sp.g===ms.g)sp.i=ms.i+0.5;const mw=blocks.find(x=>pgOf(x.els[0])==='mywork');if(ms&&mw&&mw.g===ms.g)mw.i=ms.i+0.25}{const rb=blocks.find(x=>pgOf(x.els[0])==='reports');if(rb)blocks.forEach(x=>{if(x.cs)x.i=rb.i+0.5})}blocks.sort((p,q)=>ORD.indexOf(p.g)-ORD.indexOf(q.g)||p.i-q.i);
   const keep={};blocks.forEach(x=>{if(x.els.some(el=>el.classList.contains('own')||el.classList.contains('on')||el.classList.contains('hov')))keep[x.g]=1});
   if(state._navPg!==state.page){state._navPg=state.page;state.navG=null}
   const act=state.navG!=null?state.navG:(Object.keys(keep)[0]||'');
