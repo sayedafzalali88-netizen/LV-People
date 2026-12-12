@@ -57,8 +57,7 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
    - Signature: print-scan or e-sign.
    - Requirement per site when a client has many sites.
 4. **Running Sites open questions** (`client-live.md`):
-   - Strength and bill per site or for the whole client.
-   - Strength and rate per designation (Guard, Supervisor, Gunman).
+   - Strength and bill per site, and strength and rate per designation: decided and built on 12 Dec 2026 (Sites).
    - Inactive clients: hide them, or show them in a "Closed" tab.
 5. **Cockpit and other older items marked "waiting for review"** in `points-to-discuss.md`. These are built and need the user's check, not new work.
 
@@ -66,7 +65,12 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
 
 1. **Running Sites: attendance export in the client's format.** The user will give the format. There is no export yet.
 2. **Running Sites: monthly client report.** One file that merges daily reporting, supervisor visits, training and site surveillance. The user said "aage aur discuss karege".
-3. **Client portal.** The client sees only its own data (attendance, bills).
+3. **Client portal, part 2** (`client-portal.md`). Part 1 (Sites) was built on 12 Dec 2026. Part 2 waits for the go-ahead:
+   - A Portal users tab on the client: Client Admin and Site Head, login ID = company code + mobile, first password shown once.
+   - A Site Head does not see bills unless the Client Admin turns it on. Guards' own mobile numbers are never shown, only the FO's and the supervisor's.
+   - A new role whose login cannot read ERP data at all (blocked by the database); one server function gives it only its own sites.
+   - The client screen: dashboard, guards on site, attendance, bills and payments, requests (a "Client request" ticket in the Support Hub, to the site's FO, with escalation and a rating), feedback.
+   - Password login now; OTP later.
 4. **Monthly client feedback** (`client-feedback.md`).
    - The client fills it every month: feedback on each deployed employee, and on the overall service. It is linked to KPIs by designation.
    - Open questions: stars or good/OK/bad, questions per designation, what counts if the client does not fill it, and whose KPI the service feedback goes to.

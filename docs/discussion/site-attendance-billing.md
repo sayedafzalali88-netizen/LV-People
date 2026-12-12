@@ -17,3 +17,11 @@ New client settings: bill extra duty, payment terms, billing from, short code, c
 New in Core Setting → General: our GSTIN and bank details (shown on invoices).
 
 Server: the field officer's marks (CLDUTY) and the "submitted" mark (CLMON) need server/site_attendance_save.sql. Bills and payments are HR only.
+
+## Sites (12 Dec 2026)
+- A client has sites; a site has posts (designation, strength, rate). Everything above is counted slot by slot (a slot is a post on a site), inside the days the site runs (its start date to its last day).
+- Duty done of a slot = sum over the days of min(post strength, guards of that post present + relief on that post). Short = needed − done, added over the slots.
+- A guard counts on the post he is mapped to (chosen at mapping; by default the post of his designation, else the first post). Relief and extra duty are added with a site and a post.
+- Bill lines: one line per post of each site: contract (strength × rate, pro-rata by the site's days), short × rate ÷ divisor, extra × rate ÷ divisor. The rate is the post's rate at the time the bill is made.
+- Client setting "Bill": one bill with site-wise lines (default), or a separate bill for each site (own number, total and annexure). The month is still locked once for the whole client.
+- A month locked before sites keeps working: it bills as one line at the client's rate.
