@@ -194,3 +194,13 @@ main{padding:16px 18px}
     box.querySelectorAll('[data-hb]').forEach(el=>el.onclick=()=>{try{openModal(`<h3>${esc(b[+el.dataset.hb].t)}</h3><p style="font-size:14px">${esc(b[+el.dataset.hb].x)}</p><div class="acts"><button type="button" class="btn btn-p" data-close>${t('close')||'OK'}</button></div>`)}catch(e){}})
   }catch(e){console.warn('header badges',e)}
   return r}}
+
+/* ---- Time Office: only the module's own work. My attendance, my leave and my requests live in My Space; Team has its own menu row. ---- */
+(function(){try{
+  const OWN=['attendance','attreq','locreq','leave'];
+  const hid=p=>p==='attendance'||(OWN.includes(p)&&!can('timeoffice','V'));
+  let NB=0;const _mp2=modPageOn;modPageOn=function(p){if(NB&&OWN.includes(p)&&hid(p))return false;return _mp2.apply(this,arguments)};
+  const _nh=navHTML;navHTML=function(){NB++;try{return _nh.apply(this,arguments)}finally{NB--}};
+  const _nl=navListed;navListed=function(P){return OWN.includes(P)&&hid(P)?false:_nl(P)};
+  const _ap=attendancePage;attendancePage=function(){state.atab='mine';return _ap().replace(/<div class="tabs"><button data-atab[\s\S]*?<\/div>/,'')};
+}catch(e){console.log("TOERR",e.message)}})();
