@@ -146,3 +146,6 @@ const _r=render;render=function(){
 
 /* Support Hub sits in Home, right under My Space */
 try{SB_PG.support='home';const g=NAVMODS[0];if(g){const i=g.ids.indexOf('support');if(i>=0)g.ids.splice(i,1);const m=g.ids.indexOf('myspace');g.ids.splice(m<0?g.ids.length:m+1,0,'support')}}catch(e){console.warn('support menu',e)}
+
+/* smaller side menu */
+{const st=document.createElement('style');st.textContent='nav button{font-size:13px;padding-top:7px;padding-bottom:7px;gap:10px}nav button.sub{font-size:12.5px;padding-top:6px;padding-bottom:6px}nav .nav-grp{font-size:10px;padding-top:12px}nav .nav-h.sbm .chip{width:20px;height:20px}';document.head.appendChild(st)}
