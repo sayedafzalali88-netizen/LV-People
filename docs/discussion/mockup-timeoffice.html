@@ -1,0 +1,37 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time Office mockup</title>
+<style>
+:root{--bg:#f5f6fa;--c:#fff;--t:#1d2433;--m:#6b7385;--b:#dfe3ec;--p:#2f5bea;--ok:#1a8f4d;--bad:#c0392b;--pl:#e8eefc}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--c:#1d2331;--t:#e8ebf3;--m:#99a1b5;--b:#2c3447;--pl:#25305a}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--t);font:13px system-ui,sans-serif}
+h2{margin:20px 0 8px;font-size:15px}.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px;min-width:230px;flex:1}
+.card h3{margin:0 0 8px;font-size:13px}.g{font-weight:700;color:var(--m);font-size:11px;text-transform:uppercase;margin:10px 0 4px}
+.i{padding:4px 8px;border-radius:6px}.new{background:var(--pl);color:var(--p);font-weight:600}.bad{color:var(--bad);text-decoration:line-through}
+small{color:var(--m)}.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--pl);color:var(--p);margin-left:4px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--b);padding:6px;text-align:left;vertical-align:top}
+</style></head><body>
+<h2>Abhi kya hai</h2>
+<div class="row"><div class="card"><h3>Left menu: "Time Office" group (jisko right mile)</h3>
+<div class="i">Time Office <small>(shift, import, process…)</small></div><div class="i bad">Attendance → [My attendance | Team]</div><div class="i">Attendance requests</div><div class="i">Location requests</div><div class="i">Leave</div>
+<p><small>Problem: My attendance aur Team har jagah pehle se hain (My Space, Team). Time Office me wo dobara dikhte hain, aur sirf tab tak jab tak right mile.</small></p></div>
+<div class="card"><h3>Pehle se alag jagah</h3><div class="g">Home › My Space</div><div class="i">My attendance, Attendance requests, Leave…</div><div class="g">Left bar</div><div class="i">Team (jiski team ho usko)</div></div></div>
+
+<h2>Prastaav</h2>
+<div class="row">
+<div class="card"><h3>Home › My Space <span class="tag">sabko, bina right ke</span></h3>
+<div class="i new">My attendance → poora page (calendar, punch, regularize)</div><div class="i new">My leave</div><div class="i new">My requests (attendance, location, on duty)</div>
+<p><small>Option: Dashboard me "My attendance" tab bhi laga sakte hain. Meri salah: nahi, kyunki wahi kaam teen jagah ho jayega.</small></p></div>
+<div class="card"><h3>Left bar › Team <span class="tag">jiski team ho</span></h3>
+<div class="i new">Team attendance (aaj kaun aaya, late, absent)</div><div class="i new">Team ke leave / regularize ki approval</div></div>
+<div class="card"><h3>Time Office <span class="tag">sirf module ka right</span></h3>
+<div class="i">Shifts aur assignment</div><div class="i">Holiday calendar</div><div class="i">Attendance import / biometric</div><div class="i">Punch Correction (+ Manual mark)</div><div class="i">Process attendance</div><div class="i">Sabki requests ki approval (HR)</div>
+<p><small>Yahan personal cheez kuch nahi. Right milne par sirf wahi extra kaam dikhega jo common nahi hai.</small></p></div></div>
+
+<h2>Kya badlega</h2>
+<div class="card"><table><tr><th>Cheez</th><th>Pehle</th><th>Baad me</th></tr>
+<tr><td>My attendance</td><td>Time Office › Attendance</td><td>My Space</td></tr>
+<tr><td>Team</td><td>Time Office › Attendance › Team, aur left bar</td><td>sirf left bar Team</td></tr>
+<tr><td>Leave, Attendance/Location requests (apni)</td><td>Time Office group</td><td>My Space</td></tr>
+<tr><td>Time Office right dene par</td><td>apni hazri bhi wahi dikhti</td><td>sirf HR/Time Office ka kaam</td></tr>
+<tr><td>Purane link</td><td colspan="2">Koi purana user nahi hai, isliye redirect ki zaroorat nahi</td></tr></table></div>
+</body></html>
