@@ -1,0 +1,49 @@
+<!doctype html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>360 and My Space mockup</title>
+<style>
+:root{--bg:#f5f6fa;--c:#fff;--t:#1d2433;--m:#6b7385;--b:#dfe3ec;--p:#2f5bea;--pl:#e8eefc;--ok:#1a8f4d;--bad:#c0392b;--w:#c27a00}
+@media(prefers-color-scheme:dark){:root{--bg:#141821;--c:#1d2331;--t:#e8ebf3;--m:#99a1b5;--b:#2c3447;--pl:#25305a}}
+body{margin:0;padding:16px;background:var(--bg);color:var(--t);font:13px system-ui,sans-serif}
+h2{margin:20px 0 8px;font-size:15px}.row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+.card{background:var(--c);border:1px solid var(--b);border-radius:10px;padding:12px;flex:1;min-width:300px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid var(--b);margin:8px 0}.tabs span{padding:5px 9px;color:var(--m)}
+.tabs .on{color:var(--p);border-bottom:2px solid var(--p);font-weight:600}.tabs .hr{color:var(--bad);text-decoration:line-through}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.tiles div{background:var(--pl);border-radius:8px;padding:7px;font-size:12px}.tiles b{display:block;font-size:13px}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--pl);color:var(--p);margin-left:4px}small{color:var(--m)}
+.sb{border:1px dashed var(--b);padding:6px 8px;border-radius:8px;margin-top:8px}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--b);padding:6px;text-align:left;vertical-align:top}
+</style></head><body>
+<h2>Ek hi page, do tarah se khulta hai</h2>
+<div class="row">
+<div class="card"><b>HR / Admin: Employee 360</b><span class="tag">Employee 360 right</span>
+<div class="sb">Search: <b>Priya Verma (E002)</b> ▾ <small>(kisi ko bhi chun sakte hain)</small></div>
+<div class="tiles" style="margin-top:8px"><div><b>11 present</b>is mahine</div><div><b>CL 12 · SL 8</b>leave balance</div><div><b>₹46,750</b>net pay</div><div><b>—</b>KPI</div></div>
+<div class="tabs"><span class="on">Overview</span><span>Profile</span><span>Documents</span><span>Attendance</span><span>Salary</span><span>Advance</span><span>Leave</span><span>Expense</span><span>Assets</span><span>Training</span><span>Letters</span><span>Performance</span><span>Counselling</span><span>Exit</span><span>History</span></div>
+<small>Sab tab, aur HR wale tab bhi.</small></div>
+
+<div class="card"><b>Employee: My Space</b><span class="tag">sabko, bina right ke</span>
+<div class="sb">Namaste, Rahul <small>(search nahi; sirf apna)</small></div>
+<div class="tiles" style="margin-top:8px"><div><b>9 present</b>is mahine</div><div><b>CL 10 · SL 6</b>leave balance</div><div><b>₹38,200</b>last payslip</div><div><b>On track</b>KPI</div></div>
+<div class="tabs"><span class="on">Overview</span><span>Profile</span><span>Documents</span><span>Attendance</span><span>Salary</span><span>Advance</span><span>Leave</span><span>Expense</span><span>Assets</span><span>Training</span><span>Letters</span><span>Performance</span><span class="hr">Counselling</span><span class="hr">Exit</span><span class="hr">History</span><span>Company &amp; help</span></div>
+<small>Wahi page, wahi tab. Counselling, Exit, History nahi dikhte (HR ke). "Company &amp; help" naya tab hai.</small></div></div>
+
+<h2>My Space ki cheezen ab kahan jayengi</h2>
+<div class="card"><table><tr><th>My Space me abhi</th><th>Baad me</th></tr>
+<tr><td>Today's attendance, My attendance, Attendance requests</td><td>Attendance tab (requests bhi yahin)</td></tr>
+<tr><td>Leave balance, My leaves, Short leave, Encash, Holidays</td><td>Leave tab</td></tr>
+<tr><td>Last payslip, My tax, Salary earned, Salary advance</td><td>Salary tab aur Advance tab</td></tr>
+<tr><td>Expense claims, advances, Travel</td><td>Expense tab</td></tr>
+<tr><td>My KPIs, My career growth</td><td>Performance tab</td></tr>
+<tr><td>My training, Library</td><td>Training tab (Library "Company &amp; help" me)</td></tr>
+<tr><td>My assets, Asset requests, My requests</td><td>Assets tab aur Overview ka "Requests"</td></tr>
+<tr><td>Profile</td><td>Profile tab</td></tr>
+<tr><td>Notice board, Polls, Letters, Surveys, Recognition, Open Positions, Vote, Hall of Fame, Refer</td><td><b>Company &amp; help</b> tab</td></tr>
+<tr><td>Support tickets, Knowledge base, Feedback</td><td><b>Company &amp; help</b> tab</td></tr>
+<tr><td>My tasks, Interviews, My field work</td><td><b>Company &amp; help</b> tab ("My work")</td></tr></table></div>
+
+<h2>Kya hataya jayega</h2>
+<div class="card"><ul style="margin:0;padding-left:18px">
+<li>360 ke landing page ka "Go to" grid (35 tiles, left menu ka duplicate) hat jayega. Landing = Search + neeche apne/chune hue ka Overview.</li>
+<li>My Space ka alag page aur alag code nahi rahega. Left menu me "My Space" ka row wahi page kholega, sirf apne liye.</li>
+<li>Employee kisi aur ko nahi dekh sakta, na hi HR wale tab. Ye server-side rights se bhi rukega, sirf chhupane se nahi.</li>
+<li>Purane link: koi purana user nahi hai, isliye redirect nahi.</li></ul></div>
+</body></html>
