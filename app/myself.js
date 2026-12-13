@@ -90,15 +90,20 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-mstile]'
   if(map){ev.stopImmediatePropagation();ev.preventDefault();state.mst=map[1];render();scrollTo(0,0)}},true);
 
 /* ---- the "my" tabs leave the modules: they are only in Employee 360 ---- */
-const PERS={leave:['ltab',['mine','short','encash','hol'],'lv'],attreq:['artab',['mine'],'att'],payroll:['paytab',['mine','tax','earned'],'sal'],pms:['pmtab',['mine','mycareer'],'perf']};
+const PERS0={leave:['ltab',['mine','short','encash','hol'],'lv'],attreq:['artab',['mine'],'att'],payroll:['paytab',['mine','tax','earned'],'sal'],pms:['pmtab',['mine','mycareer'],'perf']};
+const emp0=()=>state.role==='employee';
+const PERS1={expense:()=>['xtab',['rep','adv',...(xSeeAll()?[]:['trip']),...(emp0()&&!xMyTasks().length?['appr']:[])],'exp'],training:()=>['tngrp',['tmine'],'train'],library:()=>['libtab',['mine'],'train'],engage:()=>['egtab',emp0()&&!can('eg_let','A')?['letters']:[],'let']};
+const pers=P=>PERS0[P]||(PERS1[P]&&PERS1[P]());
 const WHOLE={attendance:()=>['att','attendance|mine'],myreq:()=>['req','myreq|'],myasset:()=>['ast','myasset|'+(state.matab||'mine')],profile:()=>['prof','profile|']};
-const _ns=navSections;navSections=function(P){const r=_ns.apply(this,arguments);if(INL||!PERS[P]||state.page==='myspace'&&INL)return r;const l=PERS[P][1];return r.filter(x=>!l.includes(x.tv))};
+const _ns=navSections;navSections=function(P){const r=_ns.apply(this,arguments);const ps=!INL&&pers(P);if(!ps||!ps[1].length)return r;const l=ps[1];return r.filter(x=>!l.includes(x.tv))};
 try{const _rg=regModal;regModal=function(pre){if(state.page==='myspace'){arNew('REG',pre?ds(pre):'');return}return _rg.apply(this,arguments)}}catch(e){}
 const to360=(tab,sub)=>{state.page='myspace';state.mst=tab;state['s360_'+tab]=sub;state.msFrom=null};
 const _r0=render;render=function(){try{if(!INL&&state.role!=='platform'&&can('myspace','V')){const P=state.page;
    if(WHOLE[P]){const [t,sv]=WHOLE[P]();to360(t,sv)}
-   else if(PERS[P]){const [tk,l,t]=PERS[P], ss=_ns(P), cur=state[tk]!=null&&ss.some(x=>x.tv===state[tk])?state[tk]:(ss[0]||{}).tv;if(!ss.length){to360(t,P+'|'+l[0])}else if(l.includes(cur)){const rest=ss.filter(x=>!l.includes(x.tv));if(rest.length)state[tk]=rest[0].tv;else to360(t,P+'|'+cur)}}}}catch(e){}
+   else if(pers(P)&&pers(P)[1].length){const [tk,l,t]=pers(P), ss=_ns(P), cur=state[tk]!=null&&ss.some(x=>x.tv===state[tk])?state[tk]:(ss[0]||{}).tv;if(!ss.length){to360(t,P+'|'+l[0])}else if(l.includes(cur)){const rest=ss.filter(x=>!l.includes(x.tv));if(rest.length)state[tk]=rest[0].tv;else to360(t,P+'|'+cur)}else if(state[tk]!==cur)state[tk]=cur}}}catch(e){}
   const r=_r0.apply(this,arguments);
-  try{const P=state.page;if(PERS[P]){const [tk,l]=PERS[P];l.forEach(v=>document.querySelectorAll(`#main [data-${tk}="${v}"]`).forEach(b=>{if(!b.closest('.s360-mod'))b.remove()}))}}catch(e){}
+  try{const P=state.page;const ps=pers(P);if(ps){const [tk,l]=ps;l.forEach(v=>document.querySelectorAll(`#main [data-${tk}="${v}"]`).forEach(b=>{if(!b.closest('.s360-mod'))b.remove()}))}}catch(e){}
   return r};
+/* HR keeps the Travel tab for the all-trips table only; their own trips are in Employee 360 */
+try{const _xt=xTripTab;xTripTab=function(){const h=_xt.apply(this,arguments);if(INL||!xSeeAll())return h;const d=document.createElement('div');d.innerHTML=h;const c=[...d.querySelectorAll('.card')].pop();return c?c.outerHTML:h}}catch(e){}
 }catch(e){console.error('myself',e)}})();
