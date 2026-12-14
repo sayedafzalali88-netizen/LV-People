@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261214g"></script>
+<script src="kpis.js?v=20261214h"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -4214,7 +4214,7 @@ function wfModal(id){
     if(steps.some(s=>s.k==='emp'&&!s.emp))return err(L('Choose the employee for each “Specific employee” step','हर “तय कर्मचारी” स्टेप के लिए कर्मचारी चुनें'));
     if(!steps.length)return err(L('Add at least one step','कम से कम एक स्टेप जोड़ें'));if(steps.some((s,i)=>s.k==='init'&&i>0))return err(L('Only the first step can be the initiator','सिर्फ़ पहला स्टेप शुरू करने वाला हो सकता है'));
     if(steps.some(s=>s.k==='role'&&!s.role))return err(L('Choose a role for each role step','हर रोल स्टेप के लिए रोल चुनें'));steps.forEach(s=>{if(s.k==='rm'||s.k==='emp')Object.assign(s,{role:'',multi:''});if(s.k!=='emp')delete s.emp;if(s.k==='role'&&!s.multi)s.multi='first'});
-    if(id){audit('Workflow','Edit',w.id,steps.map(stepTxt).join(' → '));Object.assign(w,{name:v.name.trim(),type:v.type,steps})}else{const n={id:'WF-'+String(WFD.length+1).padStart(3,'0'),name:v.name.trim(),type:v.type,st:'Active',steps};WFD.push(n);audit('Workflow','Add',n.id,n.name)}close();toast(t('saved'));render()});
+    if(id){audit('Workflow','Edit',w.id,steps.map(stepTxt).join(' → '));Object.assign(w,{name:v.name.trim(),type:v.type,steps})}else{const n={id:'WF-'+String(WFD.reduce((m,x)=>Math.max(m,+((/^WF-(\d+)$/.exec(x.id||'')||[])[1]||0)),0)+1).padStart(3,'0'),name:v.name.trim(),type:v.type,st:'Active',steps};WFD.push(n);audit('Workflow','Add',n.id,n.name)}close();toast(t('saved'));render()});
   const bg=document.querySelector('.modal-bg'), wire=r=>{r.querySelector('.srm').onclick=()=>r.remove();const tg=()=>{const k=r.querySelector('.sk').value;r.querySelector('.sr').style.display=k==='role'||k==='init'?'':'none';r.querySelector('.sm').style.display=k==='role'?'':'none';r.querySelector('.se').style.display=k==='emp'?'':'none'};r.querySelector('.sk').onchange=tg;tg()};bg.querySelectorAll('.srow').forEach(wire);
   bg.querySelector('#sadd').onclick=()=>{const d=document.createElement('div');d.innerHTML=rowH({k:'role',role:'',multi:'first'});const r=d.firstChild;bg.querySelector('#srows').appendChild(r);wire(r)};
 }
@@ -4230,7 +4230,7 @@ function taModal(id){
    <label>${L('Linked workflow','जुड़ा वर्कफ़्लो')}</label><select class="inp" name="wf"><option value="">— ${L('direct to Inbox','सीधे इनबॉक्स')}</option>${WFD.filter(w=>w.st==='Active'||w.id===a.wf).map(w=>`<option value="${w.id}" ${a.wf===w.id?'selected':''}>${w.id} · ${esc(w.name)}</option>`).join('')}</select><label>${L('Note','टिप्पणी')}</label><input class="inp" name="note" value="${esc(a.note)}">
    <div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${t('save')}</button></div>`,
   (f,close,bg)=>{const v=Object.fromEntries(new FormData(f));if(!v.name.trim()||!v.type.trim())return bg.querySelector('#me').textContent=t('e_req');
-    if(id){audit('Task automation','Edit',a.id,`${a.wf||'-'} → ${v.wf||'-'}`);Object.assign(a,{name:v.name.trim(),type:v.type.trim(),wf:v.wf,note:v.note.trim()})}else{const n={id:'TA-'+String(TAR.length+1).padStart(2,'0'),name:v.name.trim(),type:v.type.trim(),wf:v.wf,note:v.note.trim(),st:'Active'};TAR.push(n);audit('Task automation','Add',n.id,n.name)}close();toast(t('saved'));render()});
+    if(id){audit('Task automation','Edit',a.id,`${a.wf||'-'} → ${v.wf||'-'}`);Object.assign(a,{name:v.name.trim(),type:v.type.trim(),wf:v.wf,note:v.note.trim()})}else{const n={id:'TA-'+String(TAR.reduce((m,x)=>Math.max(m,+((/^TA-(\d+)$/.exec(x.id||'')||[])[1]||0)),0)+1).padStart(2,'0'),name:v.name.trim(),type:v.type.trim(),wf:v.wf,note:v.note.trim(),st:'Active'};TAR.push(n);audit('Task automation','Add',n.id,n.name)}close();toast(t('saved'));render()});
 }
 /* the Settings page itself: new tabs first, the old org / rights / audit tabs kept */
 function settingsPage(){
@@ -16466,9 +16466,9 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261214g"></script><script src="guide/g1.js?v=20261214g"></script><script src="guide/g2.js?v=20261214g"></script><script src="guide/g3.js?v=20261214g"></script><script src="guide/g4.js?v=20261214g"></script><script src="guide/g5.js?v=20261214g"></script><script src="guide/g6.js?v=20261214g"></script><script src="guide/g7.js?v=20261214g"></script><script src="guide/g8.js?v=20261214g"></script><script src="guide/g9.js?v=20261214g"></script>
-<script src="live.js?v=20261214g"></script>
-<script src="kpiguide.js?v=20261214g"></script><script src="policy.js?v=20261214g"></script><script src="orgimport.js?v=20261214g"></script><script src="paygroup.js?v=20261214g"></script><script src="salary.js?v=20261214g"></script><script src="setupmove.js?v=20261214g"></script><script src="smartsearch.js?v=20261214g"></script><script src="counsel.js?v=20261214g"></script><script src="advsetup.js?v=20261214g"></script><script src="shift2.js?v=20261214g"></script><script src="empfmt.js?v=20261214g"></script><script src="clientlive.js?v=20261214g"></script><script src="sitebill.js?v=20261214g"></script><script src="cpcore.js?v=20261214g"></script><script src="cportal.js?v=20261214g"></script><script src="sales.js?v=20261214g"></script><script src="openpos.js?v=20261214g"></script><script src="simplify.js?v=20261214g"></script><script src="platbill.js?v=20261214g"></script>
-<script src="myspace.js?v=20261214g"></script><script src="nav2.js?v=20261214g"></script><script src="myself.js?v=20261214g"></script>
+<script src="guide/g0.js?v=20261214h"></script><script src="guide/g1.js?v=20261214h"></script><script src="guide/g2.js?v=20261214h"></script><script src="guide/g3.js?v=20261214h"></script><script src="guide/g4.js?v=20261214h"></script><script src="guide/g5.js?v=20261214h"></script><script src="guide/g6.js?v=20261214h"></script><script src="guide/g7.js?v=20261214h"></script><script src="guide/g8.js?v=20261214h"></script><script src="guide/g9.js?v=20261214h"></script>
+<script src="live.js?v=20261214h"></script>
+<script src="kpiguide.js?v=20261214h"></script><script src="policy.js?v=20261214h"></script><script src="orgimport.js?v=20261214h"></script><script src="paygroup.js?v=20261214h"></script><script src="salary.js?v=20261214h"></script><script src="setupmove.js?v=20261214h"></script><script src="smartsearch.js?v=20261214h"></script><script src="counsel.js?v=20261214h"></script><script src="advsetup.js?v=20261214h"></script><script src="shift2.js?v=20261214h"></script><script src="empfmt.js?v=20261214h"></script><script src="clientlive.js?v=20261214h"></script><script src="sitebill.js?v=20261214h"></script><script src="cpcore.js?v=20261214h"></script><script src="cportal.js?v=20261214h"></script><script src="sales.js?v=20261214h"></script><script src="openpos.js?v=20261214h"></script><script src="simplify.js?v=20261214h"></script><script src="platbill.js?v=20261214h"></script>
+<script src="myspace.js?v=20261214h"></script><script src="nav2.js?v=20261214h"></script><script src="myself.js?v=20261214h"></script>
 </body>
 </html>
