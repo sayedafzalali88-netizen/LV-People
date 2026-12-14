@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}
+.wrap{padding:22px 26px;width:1180px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px}
+.tabs{display:flex;gap:26px;margin:16px 0 14px;border-bottom:1px solid #c9d6d6}.tabs span{padding:8px 2px;color:#4b5d5d}.tabs .on{color:#0f6e64;border-bottom:3px solid #0f6e64;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;border:1px solid #d7e2e2}.chip.on{background:#0f6e64;color:#fff;border-color:#0f6e64}
+select{padding:7px 10px;border-radius:8px;border:1px solid #c9d6d6;background:#fff;font-size:13px}
+.new{outline:3px dashed #e07a1f;outline-offset:2px}
+.ks{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-bottom:14px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;border:2px solid transparent}
+.k small{color:#5b6b6b;font-size:12px}.k b{display:block;font-size:24px;margin-top:4px}.k .go{font-size:11px;color:#0f6e64}
+.k.on{border-color:#0f6e64;background:#e8f5f3}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:#5b6b6b;font-weight:600;text-align:left;padding:8px;border-bottom:1px solid #e3eaea}td{padding:8px;border-bottom:1px solid #f0f4f4}
+.pill{padding:2px 9px;border-radius:12px;font-size:12px}.pb{background:#e6f0fb;color:#2563a8}.pr{background:#fde8e8;color:#b42318}.pg{background:#e5f6ee;color:#11734b}
+.lnk{color:#0f6e64;text-decoration:underline;cursor:pointer}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e07a1f;color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.note{position:absolute;background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:12px;padding:6px 9px;border-radius:8px;width:230px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hd h3{margin:0;font-size:16px}
+.x{margin-left:auto;border:1px solid #c9d6d6;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px}
+.srch{padding:7px 10px;border:1px solid #c9d6d6;border-radius:8px;width:220px;font-size:13px}
+.py{background:#fff6dc;color:#8a5a00}.pgr{background:#eef1f1;color:#4b5d5d}
+.ks{grid-template-columns:repeat(5,1fr) 1.4fr}.k.val{background:#0f6e64;color:#fff;cursor:default}.k.val small{color:#cfe9e5}
+.tg{font-size:13px;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #d7e2e2;border-radius:8px;padding:6px 10px}
+.py{background:#fff6dc;color:#8a5a00}.pgr{background:#eef1f1;color:#4b5d5d}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}.lab{font-weight:700;color:#0f6e64;margin:0 0 8px;font-size:14px}
+.btn{border-radius:8px;padding:7px 12px;font-size:13px;border:1px solid #0f6e64;background:#fff;color:#0f6e64;display:inline-block}.btn.p{background:#0f6e64;color:#fff}.btn.dis{opacity:.4}.btn.d{border-color:#b42318;color:#b42318}
+.box{background:#f3f7f7;border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.8}
+.modal{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.kv{display:grid;grid-template-columns:150px 1fr;font-size:13px;gap:4px 10px}.kv span{color:#5b6b6b}
+textarea{width:100%;border:1px solid #c9d6d6;border-radius:8px;height:44px;margin-top:4px}
+.steps{display:flex;gap:6px;font-size:12px;flex-wrap:wrap}.steps span{padding:3px 9px;border-radius:12px;background:#eef1f1}.steps .ok{background:#e5f6ee;color:#11734b}.steps .now{background:#fff6dc;color:#8a5a00;font-weight:600}
+.ks{grid-template-columns:repeat(6,1fr) 1.3fr}
+</style></head><body><div class="wrap">
+<h1>Quotation approval</h1><div class="sub">A quotation goes to the client only after the workflow approves it.</div>
+<div class="legend" style="margin-top:12px"><b>How it works</b><br>
+<span class="n">1</span> The field officer makes a quotation (V1, V2…). It does not go to the client yet. It shows <b>Approval pending</b> and goes through the workflow.<br>
+<span class="n">2</span> Each approver gets it in the <b>Inbox</b> with the full details: company, guards, rate, monthly total, the earlier versions and how much the rate came down. They can approve, or reject with a reason.<br>
+<span class="n">3</span> Approved: the field officer is told and can send it to the client. The "Waiting" days start from the approval. Rejected: the reason is shown and the field officer makes a new version, which goes for approval again.<br>
+<span class="n">4</span> While a version is pending, no new version and no Final can be made. "Final" works only on an approved version.<br>
+<span class="n">5</span> Who approves is set in Core Setting → Workflow. Default: Reporting Manager, then Division Manager. Admin can add or remove steps. With no workflow selected, quotations go without approval, like today.</div>
+<div class="grid">
+<div><p class="lab">Field officer: client record → Quotation <span class="n">1</span><span class="n">3</span><span class="n">4</span></p>
+<div class="card"><h3 style="margin:0 0 8px;font-size:16px">Quotation</h3>
+<table><thead><tr><th>Version</th><th>Date</th><th style="text-align:right">Rate / guard</th><th style="text-align:right">Month with GST</th><th>Approval</th></tr></thead><tbody>
+<tr><td>V1</td><td>02/12/26</td><td style="text-align:right">₹18,500</td><td style="text-align:right">₹6,54,900</td><td><span class="pill pr">Rejected</span><br><small style="color:#5b6b6b">Rajesh: "Rate too high, try 17,800"</small></td></tr>
+<tr><td>V2 <span class="pill pb">Latest</span></td><td>12/12/26</td><td style="text-align:right">₹17,800</td><td style="text-align:right">₹6,30,120</td><td><span class="pill py">Approval pending</span></td></tr>
+</tbody></table>
+<div class="box" style="margin-top:10px"><b>V2 is with:</b> Rajesh Kumar (Reporting Manager) · since 12/12/26<div class="steps" style="margin-top:6px"><span class="now">1 Reporting Manager ⏳</span><span>2 Division Manager</span></div></div>
+<div style="margin-top:10px;display:flex;gap:8px"><span class="btn dis">New version</span><span class="btn p dis">Final: approve</span></div>
+<small style="color:#5b6b6b">Waiting for approval of V2. You can make a new version after the decision.</small></div>
+<div class="card"><b style="font-size:13px">After approval</b><table style="margin-top:6px"><tbody><tr><td>V2</td><td>12/12/26</td><td style="text-align:right">₹17,800</td><td><span class="pill pg">Approved ✓</span><br><small style="color:#5b6b6b">Rajesh 12/12 · Vikram 13/12</small></td></tr></tbody></table>
+<div style="margin-top:8px;display:flex;gap:8px"><span class="btn">New version (negotiation)</span><span class="btn p">Final: approve</span></div></div>
+</div>
+<div><p class="lab">Approver: Inbox → Approve or reject <span class="n">2</span></p>
+<div class="modal"><h3 style="margin:0;font-size:16px">Quotation V2: Jay Shree Krishna Steel</h3><p style="color:#5b6b6b;font-size:12px;margin:4px 0 10px">WFI-0141 · WF-031 · step 1 / 2 · from Ramesh Yadav</p>
+<div class="box"><div class="kv"><span>Company</span><b>Jay Shree Krishna Steel, Indore</b><span>Field officer</span>Ramesh Yadav<span>Guards</span>30 (26 M · 4 F) · 8 h<span>Rate / guard / month</span><b>₹17,800</b><span>Month with GST</span><b>₹6,30,120</b><span>Earlier versions</span>V1 ₹18,500 (rejected)<span>Rate came down</span>₹700 / guard (3.8%)<span>They pay now</span>Agency · ₹17,500</div></div>
+<label style="font-size:13px;display:block;margin-top:10px">Comment (needed to reject)</label><textarea></textarea>
+<div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end"><span class="btn">Cancel</span><span class="btn d">Reject</span><span class="btn p">Approve</span></div></div>
+<p class="lab" style="margin-top:18px">Quotations tab: new box and status</p>
+<div class="ks" style="grid-template-columns:repeat(3,1fr)"><div class="k"><small>All quotations</small><b>14</b></div><div class="k on"><small>Approval pending</small><b>2</b><span class="go">See list ›</span></div><div class="k"><small>Waiting for reply</small><b>5</b></div></div>
+<div class="card" style="font-size:13px"><span class="pill py">Approval pending</span> &nbsp;<span class="pill pr">Rejected</span> &nbsp;<span class="pill py">Waiting for reply</span> &nbsp;<span class="pill pb">Negotiation</span> &nbsp;<span class="pill pg">Final ✓</span></div>
+<p class="lab" style="margin-top:14px">Core Setting → Workflow <span class="n">5</span></p>
+<div class="card" style="font-size:13px"><b>WF-031</b> Quotation: Reporting Manager, then Division Manager<div class="steps" style="margin-top:6px"><span>1 Reporting Manager</span><span>2 Division Manager</span></div><small style="color:#5b6b6b;display:block;margin-top:6px">Task automation TA-22 "Quotation" → WF-031. Change the steps or pick another workflow here.</small></div>
+</div></div></div></body></html>
