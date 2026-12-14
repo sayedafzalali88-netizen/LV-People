@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}.wrap{padding:22px 26px;width:1100px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px}
+.tabs{display:flex;gap:26px;margin:14px 0 14px;border-bottom:1px solid #c9d6d6}.tabs span{padding:8px 2px;color:#4b5d5d}.tabs .on{color:#0f6e64;border-bottom:3px solid #0f6e64;font-weight:600}
+.chip{display:inline-block;background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;border:1px solid #d7e2e2;margin-right:6px}.chip.on{background:#0f6e64;color:#fff;border-color:#0f6e64}.chip.red{color:#b42318}
+.sep{display:inline-block;width:1px;height:22px;background:#b9c9c9;vertical-align:middle;margin:0 8px 0 2px}
+.grp{font-size:13px;color:#5b6b6b;font-weight:600;margin:14px 0 6px}
+.fu{display:grid;grid-template-columns:60px 1fr auto;gap:12px;align-items:center;background:#fff;border-radius:12px;padding:12px 16px;border-left:4px solid var(--k);margin-bottom:8px}
+.d{text-align:center}.d b{font-size:22px;display:block}.d small{color:#5b6b6b}
+.pill{padding:2px 9px;border-radius:12px;font-size:12px}.pt{background:#e3f3f1;color:#0f6e64}.pw{background:#fdf0d9;color:#8a5a00}.pr{background:#fde8e8;color:#b42318}.pg{background:#e5f6ee;color:#11734b}.pb{background:#e6f0fb;color:#2563a8}
+small.m{display:block;color:#5b6b6b;font-size:12px;margin-top:2px}
+.btn{border-radius:8px;padding:6px 12px;font-size:13px;border:1px solid #c9d6d6;background:#fff}.btn.p{background:#0f6e64;color:#fff;border-color:#0f6e64}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:12px 16px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.flow{display:flex;gap:8px;align-items:center;margin:8px 0 4px;flex-wrap:wrap}.flow span{background:#fff;border:1px solid #e0b98a;border-radius:8px;padding:4px 10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel h3{margin:0 0 6px;font-size:14px;color:#0f6e64}
+</style></head><body><div class="wrap">
+<div class="legend"><b>New flow: one follow-up is in one place only</b>
+<div class="flow"><span>Visit done today, next date 29 Dec</span>→<span><b>Later</b> (more than 7 days away)</span>→<span>7 days before: <b>Coming up</b></span>→<span>On 29 Dec: <b>Today</b></span>→<span>Date passed, no visit: <b>Overdue</b></span>→<span>Visit done: <b>Done</b>, and its next date starts again</span></div>
+• <b>Pending</b> is removed: it was all of them together, so the same client showed twice.<br>
+• <b>Done</b> shows only follow-up visits. The first visit, when the client was added, is in the Clients tab, not here.<br>
+• The page opens on <b>Overdue + Today</b>, the work for now. The red Overdue shows on top.</div>
+<h1>New Clients</h1><div class="sub">Visits, follow-ups, quotation and agreement. A final client goes to Active Clients.</div>
+<div class="tabs"><span>Clients</span><span class="on">Follow-Ups</span><span>Team Report</span><span>Pipeline</span></div>
+<div><span class="chip on">To do now · 2</span><span class="chip red">Overdue · 1</span><span class="chip">Today · 1</span><span class="chip">Coming up (7 days) · 1</span><span class="chip">Later · 1</span><span class="sep"></span><span class="chip">Done · 1</span><span class="chip">Date moved · 0</span></div>
+<div class="cols"><div class="panel">
+<div class="grp">Overdue · 1</div>
+<div class="fu" style="--k:#b42318"><div class="d"><b>12</b><small>Dec</small></div><div><b>Bharat Rice Mill</b> <span class="pill pr">2 days late</span><small class="m">Bhilai · Follow-up · Amit Verma</small><small class="m">“Manager not there”</small></div><div><button class="btn p">Start visit</button></div></div>
+<div class="grp">Today · 1</div>
+<div class="fu" style="--k:#c88a00"><div class="d"><b>14</b><small>Dec</small></div><div><b>Shiv Shakti Ispat</b> <span class="pill pw">Today</span><small class="m">Urla · Interested · Amit Verma</small><small class="m">“Call before coming”</small></div><div><button class="btn p">Start visit</button></div></div>
+</div><div class="panel">
+<h3>Click "Coming up"</h3>
+<div class="fu" style="--k:#0f6e64"><div class="d"><b>18</b><small>Dec</small></div><div><b>Maa Durga Steels</b> <span class="pill pt">in 4 days</span><small class="m">Siltara · Follow-up · Sunil Patel</small></div><div><button class="btn">Move date</button></div></div>
+<h3 style="margin-top:14px">Click "Later"</h3>
+<div class="fu" style="--k:#9fb3b3"><div class="d"><b>29</b><small>Dec</small></div><div><b>Jay shree Krishna steel</b> <span class="pill pt">in 15 days</span><small class="m">Raipur · Follow-up · Rahul Sharma</small><small class="m">“Will discuss later”</small></div><div><button class="btn">Move date</button></div></div>
+<h3 style="margin-top:14px">Click "Done"</h3>
+<div class="fu" style="--k:#11734b"><div class="d"><b>13</b><small>Dec</small></div><div><b>Shiv Shakti Ispat</b> <span class="pill pg">Follow-up done</span><small class="m">photo ✓ · 40 m ✓ · Amit Verma · 16:05</small><small class="m">“Wants 6 guards”</small></div><div><button class="btn">View</button></div></div>
+</div></div>
+</div></body></html>
