@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}
+.wrap{padding:22px 26px;width:1180px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px}
+.tabs{display:flex;gap:26px;margin:16px 0 14px;border-bottom:1px solid #c9d6d6}.tabs span{padding:8px 2px;color:#4b5d5d}.tabs .on{color:#0f6e64;border-bottom:3px solid #0f6e64;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;border:1px solid #d7e2e2}.chip.on{background:#0f6e64;color:#fff;border-color:#0f6e64}
+select{padding:7px 10px;border-radius:8px;border:1px solid #c9d6d6;background:#fff;font-size:13px}
+.new{outline:3px dashed #e07a1f;outline-offset:2px}
+.ks{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-bottom:14px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;border:2px solid transparent}
+.k small{color:#5b6b6b;font-size:12px}.k b{display:block;font-size:24px;margin-top:4px}.k .go{font-size:11px;color:#0f6e64}
+.k.on{border-color:#0f6e64;background:#e8f5f3}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:#5b6b6b;font-weight:600;text-align:left;padding:8px;border-bottom:1px solid #e3eaea}td{padding:8px;border-bottom:1px solid #f0f4f4}
+.pill{padding:2px 9px;border-radius:12px;font-size:12px}.pb{background:#e6f0fb;color:#2563a8}.pr{background:#fde8e8;color:#b42318}.pg{background:#e5f6ee;color:#11734b}
+.lnk{color:#0f6e64;text-decoration:underline;cursor:pointer}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e07a1f;color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.note{position:absolute;background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:12px;padding:6px 9px;border-radius:8px;width:230px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hd h3{margin:0;font-size:16px}
+.x{margin-left:auto;border:1px solid #c9d6d6;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px}
+.srch{padding:7px 10px;border:1px solid #c9d6d6;border-radius:8px;width:220px;font-size:13px}
+</style></head><body><div class="wrap" style="position:relative">
+<h1>New Clients</h1><div class="sub">Visits, follow-ups, quotation and agreement. A final client goes to Active Clients.</div>
+<div class="legend"><b>What is new</b><br><span class="n">1</span> Field officer filter next to the branch filter. The boxes, the list and the table all follow both filters.<br><span class="n">2</span> Click any box: the list of those records opens just below. Click the same box again, or ✕ Close, to hide it. Search and Excel work on that list.<br><span class="n">3</span> Every number in the table is clickable too: it opens the same list for that one field officer.</div>
+<div class="tabs"><span>Clients</span><span>Follow-Ups</span><span class="on">Team Report</span><span>Pipeline</span></div>
+<div class="tools"><span class="chip">Today</span><span class="chip">This week</span><span class="chip on">This month</span><span class="chip">Last month</span><span class="chip">Dates</span>
+<small style="color:#5b6b6b">01/12/26 – 14/12/26</small>
+<select><option>All branches</option></select>
+<select class="new"><option>All field officers</option></select><span class="n">1</span>
+<span class="chip" style="margin-left:auto">⬇ Excel</span></div>
+<div class="ks">
+<div class="k on"><small>Visits <span class="n">2</span></small><b>6</b><span class="go">See list ›</span></div>
+<div class="k"><small>New clients</small><b>3</b><span class="go">See list ›</span></div>
+<div class="k"><small>Follow-ups done</small><b>3</b><span class="go">See list ›</span></div>
+<div class="k"><small>Overdue now</small><b style="color:#b42318">1</b><span class="go">See list ›</span></div>
+<div class="k"><small>Date moved</small><b>2</b><span class="go">See list ›</span></div>
+<div class="k"><small>Far from client</small><b style="color:#b42318">1</b><span class="go">See list ›</span></div>
+<div class="k"><small>Interested</small><b>1</b><span class="go">See list ›</span></div>
+<div class="k"><small>Quotation</small><b>1</b><span class="go">See list ›</span></div>
+<div class="k"><small>Sites made</small><b>0</b><span class="go">See list ›</span></div>
+</div>
+<div class="card">
+<div class="hd"><h3>Visits · 6</h3><small style="color:#5b6b6b">01/12/26 – 14/12/26 · All branches · All field officers</small>
+<input class="srch" placeholder="Search company, area"><button class="x">⬇ Excel</button><button class="x">✕ Close</button></div>
+<table><thead><tr><th>Date</th><th>Company</th><th>Area</th><th>Field officer</th><th>Branch</th><th>Visit</th><th>What was said</th><th>Stage now</th></tr></thead><tbody>
+<tr><td>14/12/26 11:32</td><td class="lnk">Jay shree Krishna steel</td><td>Raipur</td><td>Rahul Sharma</td><td>Head Office</td><td><span class="pill pg">First visit</span></td><td>Met the owner, asked for rates</td><td><span class="pill pb">Follow-up</span></td></tr>
+<tr><td>13/12/26 16:05</td><td class="lnk">Shiv Shakti Ispat</td><td>Urla</td><td>Amit Verma</td><td>Raipur</td><td><span class="pill pb">Follow-up</span></td><td>Wants 6 guards from January</td><td><span class="pill pb">Interested</span></td></tr>
+<tr><td>12/12/26 12:40</td><td class="lnk">Bharat Rice Mill</td><td>Bhilai</td><td>Amit Verma</td><td>Raipur</td><td><span class="pill pb">Follow-up</span> <span class="pill pr">Far 820 m</span></td><td>Manager not there</td><td><span class="pill pb">Follow-up</span></td></tr>
+<tr><td>10/12/26 11:15</td><td class="lnk">Maa Durga Steels</td><td>Siltara</td><td>Sunil Patel</td><td>Bilaspur</td><td><span class="pill pg">First visit</span></td><td>Present agency contract ends in March</td><td><span class="pill pb">Follow-up</span></td></tr>
+<tr><td colspan="8" style="color:#5b6b6b;text-align:center">… 2 more</td></tr>
+</tbody></table></div>
+<div class="card"><table><thead><tr><th>Field officer <span class="n">3</span></th><th>Visits</th><th>New clients</th><th>Follow-ups done</th><th>Overdue now</th><th>Date moved</th><th>Far</th><th>Interested</th><th>Quotation</th><th>Sites made</th></tr></thead><tbody>
+<tr><td><b class="lnk">Amit Verma</b></td><td class="lnk">3</td><td class="lnk">1</td><td class="lnk">2</td><td><span class="pill pr">1</span></td><td class="lnk">2</td><td><span class="pill pr">1</span></td><td class="lnk">1</td><td class="lnk">1</td><td>0</td></tr>
+<tr><td><b class="lnk">Rahul Sharma</b></td><td class="lnk">2</td><td class="lnk">1</td><td class="lnk">1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td><b class="lnk">Sunil Patel</b></td><td class="lnk">1</td><td class="lnk">1</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table></div>
+</div></body></html>
