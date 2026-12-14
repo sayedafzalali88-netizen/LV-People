@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}
+.wrap{padding:22px 26px;width:1180px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px}
+.tabs{display:flex;gap:26px;margin:16px 0 14px;border-bottom:1px solid #c9d6d6}.tabs span{padding:8px 2px;color:#4b5d5d}.tabs .on{color:#0f6e64;border-bottom:3px solid #0f6e64;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;border:1px solid #d7e2e2}.chip.on{background:#0f6e64;color:#fff;border-color:#0f6e64}
+select{padding:7px 10px;border-radius:8px;border:1px solid #c9d6d6;background:#fff;font-size:13px}
+.new{outline:3px dashed #e07a1f;outline-offset:2px}
+.ks{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-bottom:14px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;border:2px solid transparent}
+.k small{color:#5b6b6b;font-size:12px}.k b{display:block;font-size:24px;margin-top:4px}.k .go{font-size:11px;color:#0f6e64}
+.k.on{border-color:#0f6e64;background:#e8f5f3}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:#5b6b6b;font-weight:600;text-align:left;padding:8px;border-bottom:1px solid #e3eaea}td{padding:8px;border-bottom:1px solid #f0f4f4}
+.pill{padding:2px 9px;border-radius:12px;font-size:12px}.pb{background:#e6f0fb;color:#2563a8}.pr{background:#fde8e8;color:#b42318}.pg{background:#e5f6ee;color:#11734b}
+.lnk{color:#0f6e64;text-decoration:underline;cursor:pointer}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e07a1f;color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.note{position:absolute;background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:12px;padding:6px 9px;border-radius:8px;width:230px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hd h3{margin:0;font-size:16px}
+.x{margin-left:auto;border:1px solid #c9d6d6;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px}
+.srch{padding:7px 10px;border:1px solid #c9d6d6;border-radius:8px;width:220px;font-size:13px}
+.py{background:#fff6dc;color:#8a5a00}.pgr{background:#eef1f1;color:#4b5d5d}
+.ks{grid-template-columns:repeat(5,1fr) 1.4fr}.k.val{background:#0f6e64;color:#fff;cursor:default}.k.val small{color:#cfe9e5}
+.tg{font-size:13px;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #d7e2e2;border-radius:8px;padding:6px 10px}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}.lab{font-weight:700;color:#0f6e64;margin:0 0 8px;font-size:14px}
+.btn{border-radius:8px;padding:7px 12px;font-size:13px;border:1px solid #0f6e64;background:#fff;color:#0f6e64;display:inline-block}.btn.p{background:#0f6e64;color:#fff}
+.bar{background:#0f6e64;color:#fff;border-radius:10px;padding:9px 14px;display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:13px}.bar .btn{border-color:#fff}
+.modal{background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.f{margin-top:10px;font-size:13px}.f label{display:block;color:#5b6b6b;margin-bottom:4px}.f .in{border:1px solid #c9d6d6;border-radius:8px;padding:8px 10px;background:#fff}
+.chips span{display:inline-block;border:1px solid #d7e2e2;border-radius:16px;padding:3px 10px;font-size:12px;margin-right:4px}.chips .on{background:#0f6e64;color:#fff;border-color:#0f6e64}
+.log{border-left:3px solid #d7e2e2;padding-left:10px;font-size:13px;line-height:1.6}
+.py{background:#fff6dc;color:#8a5a00}
+</style></head><body><div class="wrap">
+<h1>Assign follow-up / change field officer</h1><div class="sub">For clients already in New Clients. Only the Branch Manager (for their branch) and Admin / HR can do it.</div>
+<div class="legend" style="margin-top:12px"><b>How it works</b><br>
+<span class="n">1</span> In the Clients tab, BM and Admin get a tick box on each client. Tick one or many, then press <b>Assign follow-up</b>.<br>
+<span class="n">2</span> Choose the new field officer, the follow-up date and a note. A BM sees only the field officers of their branch, Admin sees all.<br>
+<span class="n">3</span> The client moves to the new field officer: it shows in their My Follow-ups on that date with the tag <b>Assigned to you</b>, and they get an Inbox notice. The old field officer gets a notice too, and the client leaves their list.<br>
+<span class="n">4</span> The visit record keeps it: "Assigned by Rahul Sharma: Ramesh Yadav → Sana Ali". Old visits stay in the old field officer's name, new visits go in the new name.<br>
+<span class="n">5</span> One client can also be changed from its own record (<b>Change field officer</b> button). A <b>Not interested</b> client can be assigned too: it comes back as Follow-up. An Active Client cannot be assigned here.</div>
+<div class="grid">
+<div><p class="lab">Clients tab (BM / Admin) <span class="n">1</span></p>
+<div class="bar"><b>3 selected</b><span style="flex:1"></span><span class="btn">Clear</span><span class="btn p" style="background:#fff;color:#0f6e64">Assign follow-up ›</span></div>
+<div class="card"><table><thead><tr><th>☐</th><th>Company</th><th>Area</th><th>Field officer</th><th>Stage</th><th>Last visit</th><th>Next follow-up</th></tr></thead><tbody><tr style="background:#eef8f6"><td style="font-size:16px;color:#0f6e64">☑</td><td class="lnk">Jay Shree Krishna Steel</td><td>Indore</td><td>Ramesh Yadav</td><td>Follow-up</td><td>02/12/26</td><td>19/12/26</td></tr><tr style="background:#eef8f6"><td style="font-size:16px;color:#0f6e64">☑</td><td class="lnk">Patel Textiles</td><td>Indore</td><td>Ramesh Yadav</td><td>Interested</td><td>28/11/26</td><td>16/12/26</td></tr><tr><td style="font-size:16px;color:#0f6e64">☐</td><td class="lnk">Metro Mall</td><td>Indore</td><td>Sunil Joshi</td><td>Quotation V2</td><td>10/12/26</td><td>18/12/26</td></tr><tr style="background:#eef8f6"><td style="font-size:16px;color:#0f6e64">☑</td><td class="lnk">City Logistics</td><td>Indore</td><td>Ramesh Yadav</td><td>Not interested</td><td>15/10/26</td><td>—</td></tr></tbody></table></div>
+<p class="lab" style="margin-top:16px">Field officer: My Follow-ups <span class="n">3</span></p>
+<div class="card" style="font-size:13px"><div style="display:flex;justify-content:space-between"><b style="font-size:14px">Jay Shree Krishna Steel</b><span class="pill py">Assigned to you</span></div>
+<div style="color:#5b6b6b">Indore · Follow-up · Due 16/12/26</div><div style="margin-top:6px;background:#f3f7f7;border-radius:8px;padding:7px 10px">📝 Rahul Sharma: "Rate dobara discuss karna hai, client ne 17,500 bola tha"</div>
+<div style="margin-top:8px"><span class="btn p">Start follow-up visit</span> <span class="btn">Move date</span></div></div>
+<p class="lab" style="margin-top:16px">Client record → Visit record <span class="n">4</span><span class="n">5</span></p>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Jay Shree Krishna Steel</b><span class="btn">Change field officer</span></div>
+<div style="font-size:12px;color:#5b6b6b;margin:4px 0 10px">Field officer: Sana Ali · earlier: Ramesh Yadav</div>
+<div class="log"><b>14/12/26 16:40</b> · Rahul Sharma<br>Assigned: Ramesh Yadav → Sana Ali · follow-up 16/12/26 · "Rate dobara discuss karna hai"</div>
+<div class="log" style="margin-top:8px"><b>02/12/26 11:20</b> · Ramesh Yadav<br>Follow-up visit · "Client wants a lower rate"</div></div>
+</div>
+<div><p class="lab">Assign follow-up <span class="n">2</span></p>
+<div class="modal"><h3 style="margin:0;font-size:16px">Assign follow-up · 3 clients</h3>
+<div style="font-size:12px;color:#5b6b6b;margin-top:4px">Jay Shree Krishna Steel, Patel Textiles, City Logistics (Not interested → comes back as Follow-up)</div>
+<div class="f"><label>New field officer *</label><div class="in">Sana Ali · Indore ▾</div><small style="color:#5b6b6b">Indore branch field officers only (you are BM of Indore)</small></div>
+<div class="f"><label>Follow-up visit date *</label><div class="chips"><span>Today</span><span>Tomorrow</span><span class="on">+2 days</span><span>+7 days</span><span>Keep each client's date</span></div><div class="in" style="margin-top:6px;width:150px">16/12/2026</div></div>
+<div class="f"><label>Note for the field officer</label><div class="in" style="height:44px">Rate dobara discuss karna hai, client ne 17,500 bola tha</div></div>
+<div class="f"><label>Reason for the change</label><div class="chips"><span class="on">Officer left / moved</span><span>Workload</span><span>Area change</span><span>Other</span></div></div>
+<div style="margin-top:14px;display:flex;gap:8px;justify-content:flex-end"><span class="btn">Cancel</span><span class="btn p">Assign 3 clients</span></div></div>
+<div class="legend" style="margin-top:14px;background:#eef6f5;border-color:#0f6e64;color:#1d2b2b"><b>Who can do it</b><br>Admin / HR: any client, any field officer.<br>Branch Manager: clients of their branch, field officers of their branch.<br>Field officer: cannot assign.</div>
+</div></div></div></body></html>
