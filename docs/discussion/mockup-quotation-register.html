@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}
+.wrap{padding:22px 26px;width:1180px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px}
+.tabs{display:flex;gap:26px;margin:16px 0 14px;border-bottom:1px solid #c9d6d6}.tabs span{padding:8px 2px;color:#4b5d5d}.tabs .on{color:#0f6e64;border-bottom:3px solid #0f6e64;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;border:1px solid #d7e2e2}.chip.on{background:#0f6e64;color:#fff;border-color:#0f6e64}
+select{padding:7px 10px;border-radius:8px;border:1px solid #c9d6d6;background:#fff;font-size:13px}
+.new{outline:3px dashed #e07a1f;outline-offset:2px}
+.ks{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-bottom:14px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;border:2px solid transparent}
+.k small{color:#5b6b6b;font-size:12px}.k b{display:block;font-size:24px;margin-top:4px}.k .go{font-size:11px;color:#0f6e64}
+.k.on{border-color:#0f6e64;background:#e8f5f3}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:#5b6b6b;font-weight:600;text-align:left;padding:8px;border-bottom:1px solid #e3eaea}td{padding:8px;border-bottom:1px solid #f0f4f4}
+.pill{padding:2px 9px;border-radius:12px;font-size:12px}.pb{background:#e6f0fb;color:#2563a8}.pr{background:#fde8e8;color:#b42318}.pg{background:#e5f6ee;color:#11734b}
+.lnk{color:#0f6e64;text-decoration:underline;cursor:pointer}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e07a1f;color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.note{position:absolute;background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:12px;padding:6px 9px;border-radius:8px;width:230px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hd h3{margin:0;font-size:16px}
+.x{margin-left:auto;border:1px solid #c9d6d6;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px}
+.srch{padding:7px 10px;border:1px solid #c9d6d6;border-radius:8px;width:220px;font-size:13px}
+.py{background:#fff6dc;color:#8a5a00}.pgr{background:#eef1f1;color:#4b5d5d}
+.ks{grid-template-columns:repeat(5,1fr) 1.4fr}.k.val{background:#0f6e64;color:#fff;cursor:default}.k.val small{color:#cfe9e5}
+.tg{font-size:13px;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #d7e2e2;border-radius:8px;padding:6px 10px}
+</style></head><body><div class="wrap">
+<h1>New Clients</h1><div class="sub">Visits, follow-ups, quotation and agreement. A final client goes to Active Clients.</div>
+<div class="legend"><b>What is new: a Quotations tab</b><br>
+<span class="n">1</span> Every quotation made, in one place. One line per client, with all its versions (V1 → V2 → V3) and the rate in each.<br>
+<span class="n">2</span> Boxes: All, Waiting for reply, Negotiation, Final, Not interested. Click a box to see only those. The green box shows the monthly value (with GST) of the quotations still open.<br>
+<span class="n">3</span> "Waiting" counts the days since the latest version was sent. It turns red after 7 days so nobody forgets to call the client back.<br>
+<span class="n">4</span> Filters: period, branch, field officer, search, and Excel. Click a company to open its full record.<br>
+<span class="n">5</span> A field officer sees "My Quotations" (only their own). Manager and HR see everyone's.</div>
+<div class="tabs"><span>Clients</span><span>Follow-Ups</span><span>Team Report</span><span>Pipeline</span><span class="on new">Quotations <span class="n">1</span></span></div>
+<div class="tools new"><span class="chip">This month</span><span class="chip">Last month</span><span class="chip on">All</span><span class="chip">Dates</span>
+<select><option>All branches</option></select><select><option>All field officers</option></select>
+<input class="srch" placeholder="Search company…"><button class="x" style="margin-left:0">⬇ Excel</button><span class="n">4</span></div>
+<div class="ks new"><div class="k on"><small>All quotations</small><b>14</b><span class="go">See list ›</span></div>
+<div class="k"><small>Waiting for reply</small><b>6</b><span class="go">See list ›</span></div>
+<div class="k"><small>Negotiation (V2+)</small><b>3</b><span class="go">See list ›</span></div>
+<div class="k"><small>Final</small><b>4</b><span class="go">See list ›</span></div>
+<div class="k"><small>Not interested</small><b>1</b><span class="go">See list ›</span></div>
+<div class="k val"><small>Open quotations: value / month</small><b>₹10,59,640</b><small>9 clients · 92 guards</small></div></div>
+<div style="margin:-6px 0 12px"><span class="n">2</span></div>
+<div class="card"><div class="hd"><h3>All quotations · 14</h3><span class="n">3</span></div>
+<table><thead><tr><th>Latest date</th><th>Company</th><th>Field officer</th><th>Branch</th><th style="text-align:right">Guards</th><th>Versions</th><th style="text-align:right">Rate now / guard</th><th style="text-align:right">Month with GST</th><th>Status</th><th>Waiting</th></tr></thead><tbody>
+<tr><td>12/12/26</td><td class="lnk">Jay Shree Krishna Steel</td><td>Ramesh Yadav</td><td>Indore</td><td style="text-align:right">30</td><td><b>V1</b> ₹18,500 → <b>V2</b> ₹17,800</td><td style="text-align:right">₹17,800</td><td style="text-align:right">₹6,30,120</td><td><span class="pill pb">Negotiation</span></td><td><span class="pill pr">2 days</span></td></tr><tr><td>10/12/26</td><td class="lnk">Sunrise Hospital</td><td>Amit Verma</td><td>Bhopal</td><td style="text-align:right">12</td><td><b>V1</b> ₹19,000</td><td style="text-align:right">₹19,000</td><td style="text-align:right">₹2,69,040</td><td><span class="pill py">Waiting for reply</span></td><td><span class="pill pr">9 days</span></td></tr><tr><td>08/12/26</td><td class="lnk">Patel Textiles</td><td>Ramesh Yadav</td><td>Indore</td><td style="text-align:right">8</td><td><b>V1</b> ₹17,000</td><td style="text-align:right">₹17,000</td><td style="text-align:right">₹1,60,480</td><td><span class="pill py">Waiting for reply</span></td><td>6 days</td></tr><tr><td>05/12/26</td><td class="lnk">Metro Mall</td><td>Sunil Joshi</td><td>Indore</td><td style="text-align:right">22</td><td><b>V1</b> ₹18,000 → <b>V2</b> ₹17,500 → <b>V3</b> ₹17,200</td><td style="text-align:right">₹17,200</td><td style="text-align:right">₹4,46,512</td><td><span class="pill pg">Final ✓</span></td><td>—</td></tr><tr><td>03/12/26</td><td class="lnk">Green Valley School</td><td>Amit Verma</td><td>Bhopal</td><td style="text-align:right">6</td><td><b>V1</b> ₹16,500</td><td style="text-align:right">₹16,500</td><td style="text-align:right">₹1,16,820</td><td><span class="pill pg">Active Client ✓</span></td><td>—</td></tr><tr><td>01/12/26</td><td class="lnk">City Logistics</td><td>Sunil Joshi</td><td>Indore</td><td style="text-align:right">15</td><td><b>V1</b> ₹18,200</td><td style="text-align:right">₹18,200</td><td style="text-align:right">₹3,22,140</td><td><span class="pill pgr">Not interested</span><br><small style="color:#5b6b6b">Rate too high</small></td><td>—</td></tr></tbody></table></div>
+<div class="legend" style="background:#eef6f5;border-color:#0f6e64;color:#1d2b2b"><span class="n">5</span> Field officer view: the same tab is called <b>My Quotations</b>, without the field officer filter, and it shows only the quotations they made.</div>
+</div></body></html>
