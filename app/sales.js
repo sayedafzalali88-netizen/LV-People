@@ -171,11 +171,11 @@ const foPick=()=>{if(!isMgr())return '';const fos=[...new Set(SLEAD.filter(seeLe
 const bucketOf=l=>l.sent?'run':l.stg==='lost'?'lost':l.stg==='fu'?'fu':l.stg==='int'?'int':'quo';
 function mineHTML(){const all=listOf(), bucket=bucketOf;
   const cnt=k=>all.filter(l=>bucket(l)===k).length, xs=all.filter(l=>SL.cf==='all'||bucket(l)===SL.cf).sort((a,b)=>lastVisit(a)<lastVisit(b)?1:lastVisit(a)>lastVisit(b)?-1:b.id-a.id);
-  const k=(lab,v)=>`<div class="card slk pc-k"><small>${lab}</small><b>${v}</b></div>`;
+  const k=(lab,v,cf)=>`<div class="card slk pc-k sltk ${SL.cf===cf?'on':''}" data-slcf="${cf}" role="button" tabindex="0"><small>${lab}</small><b>${v}</b><span class="slgo">${L('See list','लिस्ट देखें')} ›</span></div>`;
   const chips=[['all',L('All','सब'),all.length],['fu',stgName('fu'),cnt('fu')],['int',stgName('int'),cnt('int')],['quo',L('Quotation','कोटेशन'),cnt('quo')],['run',L('Active Client','एक्टिव क्लाइंट'),cnt('run')],['lost',stgName('lost'),cnt('lost')]];
   const nxt=l=>!open_(l)||!l.next?'—':l.next<T0()?`<span class="pill p-bad">${fd(l.next)} · ${L('overdue','ओवरड्यू')}</span>`:l.next===T0()?`<span class="pill p-warn">${L('Today','आज')}</span>`:fd(l.next);
   const cur=l=>l.cur==='agency'?(l.agency||L('Agency','एजेंसी')):l.cur==='inhouse'?L('Own guards','अपने गार्ड'):L('None','नहीं');
-  return `<div class="slks">${k(L('Visited','विज़िट किए'),all.length)}${k(stgName('int'),cnt('int'))}${k(L('Quotation','कोटेशन'),cnt('quo'))}${k(L('Active Client','एक्टिव क्लाइंट'),cnt('run'))}${k(stgName('lost'),cnt('lost'))}</div>
+  return `<div class="slks">${k(L('Visited','विज़िट किए'),all.length,'all')}${k(stgName('int'),cnt('int'),'int')}${k(L('Quotation','कोटेशन'),cnt('quo'),'quo')}${k(L('Active Client','एक्टिव क्लाइंट'),cnt('run'),'run')}${k(stgName('lost'),cnt('lost'),'lost')}</div>
   <div class="tools"><input class="inp" data-slq placeholder="${L('Search company, area, mobile','कंपनी, एरिया, मोबाइल से खोजें')}" value="${esc(SL.q)}" style="flex:1;min-width:12em">${foPick()}<button class="btn btn-o btn-s" data-slxl="clients">⬇ Excel</button></div>
   <div class="slchips" style="margin-bottom:10px">${chips.map(([k,s,n])=>`<button class="slchip ${SL.cf===k?'on':''}" data-slcf="${k}">${esc(s)} · ${n}</button>`).join('')}</div>
   <div class="card tw" style="padding:0"><table class="tbl sltbl"><thead><tr><th>${L('Company','कंपनी')}</th><th>${L('Last visit','आख़िरी विज़िट')}</th><th>${L('Stage','स्टेज')}</th><th class="slh">${L('Security now','अभी सिक्योरिटी')}</th><th class="slh">${L('Guards','गार्ड')}</th>${isMgr()?`<th class="slh">${L('Field officer','फ़ील्ड ऑफ़िसर')}</th>`:''}<th>${L('Next follow-up','अगला फ़ॉलो-अप')}</th></tr></thead><tbody>
@@ -390,7 +390,7 @@ document.addEventListener('click',ev=>{if(state.page!=='sales')return;const b=ev
   if('slimg' in d){try{const w=window.open('','_blank');if(w)w.document.write(`<img src="${b.src}" style="max-width:100%">`)}catch(e){}return}
   if(b.closest('.modal-bg'))return; /* the change-details window keeps its own buttons */
   if(d.sltab){SL.tab=d.sltab;render();return}
-  if(d.slcf){SL.cf=d.slcf;render();return}
+  if(d.slcf){SL.cf=d.slcf;render();if(b.classList.contains('sltk')){const t=document.querySelector('#main .sltbl');if(t)t.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
   if(d.slff){SL.ff=d.slff;render();return}
   if('sltk' in d){const fo=d.sltkfo||'';if(!d.sltk||(SL.tk===d.sltk&&(SL.tkfo||'')===fo)){SL.tk='';SL.tkfo=''}else{SL.tk=d.sltk;SL.tkfo=fo;SL.tq=''}render();if(SL.tk){const e=document.getElementById('slTd');if(e)e.scrollIntoView({block:'nearest',behavior:'smooth'})}return}
   if(d.slper){SL.per=d.slper;if(d.slper==='custom'&&!SL.pf){const r=perRange();SL.pf=r[0];SL.pt=r[1]}render();return}
