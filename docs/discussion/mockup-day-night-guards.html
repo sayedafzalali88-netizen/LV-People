@@ -1,0 +1,99 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}
+.wrap{padding:22px 26px;width:1180px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px;margin-bottom:14px}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e07a1f;color:#fff;font-size:12px;font-weight:700;margin:0 4px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:#fff;border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:17px}
+.cap{font-size:12px;font-weight:700;color:#0f6e64;text-transform:uppercase;letter-spacing:.04em;margin-bottom:8px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 14px}
+label{display:block;font-size:13px;margin-bottom:5px}
+.inp{border:1px solid #c9d6d6;border-radius:8px;padding:9px 10px;font-size:14px;background:#fff}
+.new{outline:3px dashed #e07a1f;outline-offset:3px;border-radius:10px}
+.ok{background:#e5f6ee;color:#11734b;border-radius:8px;padding:8px 11px;font-size:13px;margin-top:12px}
+.bad{background:#fde8e8;color:#b42318;border-radius:8px;padding:8px 11px;font-size:13px;margin-top:12px}
+.hint{font-size:12px;color:#5b6b6b;margin-top:4px}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kv div{background:#f3f7f7;border-radius:8px;padding:8px 10px;font-size:12px;color:#5b6b6b}.kv b{display:block;color:#1d2b2b;font-size:14px;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #d9e3e3;padding:6px 8px;text-align:left}th{background:#eef4f4}
+.shiftbox{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head><body><div class="wrap">
+<h1>Add new client › What they need: day and night guards</h1>
+<div class="sub">Mockup · orange dashed box = new</div>
+<div class="legend">
+<span class="n">1</span> Shift ke saath do naye box: <b>Day shift guards</b> aur <b>Night shift guards</b>.<br>
+<span class="n">2</span> Day likhte hi Night apne aap bhar jayega (Male + Female − Day). Badalna ho to badal sakte hain.<br>
+<span class="n">3</span> Niche ek line: Day + Night = kul guard. Match nahi hua to laal line aur form aage nahi badhega.<br>
+<span class="n">4</span> Ye ginti client record, Interested ki Requirement, quotation PDF aur approval me apne aap jayegi, taaki operation team ko pehle se pata ho.
+</div>
+
+<div class="row">
+<div>
+<div class="cap">Form · sab theek</div>
+<div class="card"><h3>What they need</h3>
+<div class="g">
+<div><label>Male guards</label><div class="inp">6</div></div>
+<div><label>Female guards</label><div class="inp">2</div></div>
+<div><label>Supervisor</label><div class="inp">1</div></div>
+<div><label>Gunman</label><div class="inp">0</div></div>
+<div><label>Shift</label><div class="inp">12 hours ▾</div></div>
+<div class="new" style="grid-column:span 2"><div class="shiftbox">
+<div><label>Day shift guards <span class="n" style="width:16px;height:16px;font-size:10px">1</span></label><div class="inp">5</div></div>
+<div><label>Night shift guards</label><div class="inp">3</div><div class="hint">Apne aap: 8 − 5 <span class="n" style="width:16px;height:16px;font-size:10px">2</span></div></div>
+</div></div>
+<div><label>Needed from</label><div class="inp">Jan 2027</div></div>
+</div>
+<div class="ok new">✓ Day 5 + Night 3 = 8 guards (6 male, 2 female) <span class="n">3</span></div>
+</div>
+
+<div class="cap">Form · match nahi hua</div>
+<div class="card"><h3>What they need</h3>
+<div class="g">
+<div><label>Male guards</label><div class="inp">6</div></div>
+<div><label>Female guards</label><div class="inp">2</div></div>
+<div><label>Supervisor</label><div class="inp">1</div></div>
+<div><label>Gunman</label><div class="inp">0</div></div>
+<div><label>Shift</label><div class="inp">12 hours ▾</div></div>
+<div style="grid-column:span 2"><div class="shiftbox">
+<div><label>Day shift guards</label><div class="inp" style="border-color:#b42318">6</div></div>
+<div><label>Night shift guards</label><div class="inp" style="border-color:#b42318">4</div></div>
+</div></div>
+<div><label>Needed from</label><div class="inp">Jan 2027</div></div>
+</div>
+<div class="bad">Day 6 + Night 4 = 10, par guard 8 hain (6 male + 2 female). Ginti theek karein.</div>
+</div>
+</div>
+
+<div>
+<div class="cap">Client record me <span class="n">4</span></div>
+<div class="card"><h3>What they need</h3>
+<div class="kv">
+<div>Guards<b>8 · 6 M · 2 F</b></div>
+<div>Shift<b>12 hours</b></div>
+<div class="new">Day / Night<b>Day 5 · Night 3</b></div>
+<div>Supervisor<b>1</b></div>
+<div>Gunman<b>0</b></div>
+<div>Needed from<b>Jan 2027</b></div>
+</div></div>
+
+<div class="cap">Interested ke baad Requirement (pehle se bhari hui)</div>
+<div class="card"><h3>Requirement</h3>
+<div class="g" style="grid-template-columns:repeat(6,1fr)">
+<div><label>Total</label><div class="inp">8</div></div>
+<div><label>Male</label><div class="inp">6</div></div>
+<div><label>Female</label><div class="inp">2</div></div>
+<div class="new"><label>Day</label><div class="inp">5</div></div>
+<div class="new"><label>Night</label><div class="inp">3</div></div>
+<div><label>Shift</label><div class="inp">12 h ▾</div></div>
+</div></div>
+
+<div class="cap">Quotation PDF me</div>
+<div class="card">
+<table><tr><th>#</th><th>Service</th><th>Guards</th><th>Shift</th><th>Rate / guard</th><th>Amount</th></tr>
+<tr><td>1</td><td>Security guard (male)</td><td>6</td><td class="new">12 h · day 5, night 3</td><td>₹17,800</td><td>₹1,06,800</td></tr>
+<tr><td>2</td><td>Lady security guard</td><td>2</td><td class="new">12 h · day 5, night 3</td><td>₹17,800</td><td>₹35,600</td></tr></table>
+</div>
+</div>
+</div>
+</div></body></html>
