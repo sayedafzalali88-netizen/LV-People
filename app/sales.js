@@ -338,7 +338,16 @@ function qApCard(p){const k=(a,b)=>`<span style="color:var(--muted)">${a}</span>
    ${k(L('Rate / guard / month','रेट / गार्ड / माह'),[rs(p.rate)+(p.gst===false?' · '+L('without GST','बिना GST'):''),1])}${k(L('Month with GST','महीना GST सहित'),[rs(p.month),1])}
    ${pv.length?k(L('Earlier versions','पहले के वर्ज़न'),[pv.map(z=>`V${z.v} ${rs(z.rate)}${z.ap==='no'?' ('+L('rejected','अस्वीकृत')+')':''}`).join(' → ')]):''}${pv.length?k(L('Rate came down','रेट कम हुआ'),[d>0?`${rs(d)} / ${L('guard','गार्ड')} (${(d*100/pv[0].rate).toFixed(1)}%)`:d<0?`${L('went up','बढ़ा')} ${rs(-d)}`:'—']):''}
    ${p.cur?k(L('They pay now','अभी कितना देते हैं'),[esc(p.cur)]):''}</div></div>`}
-try{const _wm=wfTaskModal;wfTaskModal=function(id){const r=_wm.apply(this,arguments);try{const tk=TASKS.find(x=>x.id===id), i=tk&&WFI.find(x=>x.id===tk.inst);if(i&&i.action==='quote'){const bs=document.querySelectorAll('.modal-bg'), p=bs.length&&bs[bs.length-1].querySelector('.modal > p');if(p)p.insertAdjacentHTML('afterend',qApCard(i.payload||{}))}}catch(e){}return r}}catch(e){}
+/* what the approver sees in the Inbox and in the approval pop-up: the facts, then the quotation itself (a draft until approved) */
+function qApView(i){const p=i.payload||{}, l=leadOf(p.lead), x=l&&(l.q||[]).find(z=>+z.v===+p.v);let h=qApCard(p);
+  if(l&&x){const dr=qAp(x)!=='ok', k=l.id+':'+x.v+':'+(dr?1:0);qNo(l);
+    h+=`<div class="tools" style="margin:6px 0"><button type="button" class="btn btn-o btn-s" data-slqdl="${k}">⬇ ${L('Download PDF','PDF डाउनलोड')}</button><button type="button" class="btn btn-o btn-s" data-slqbig="${k}">⛶ ${L('Open on a full page','पूरे पेज पर खोलें')}</button></div>
+     <div style="background:#eef3f3;border-radius:8px;padding:8px"><iframe title="Quotation" srcdoc="${esc(qPage(l,x,dr))}" style="width:100%;height:560px;border:0;background:#fff;border-radius:4px"></iframe></div>`}
+  return h}
+window.IBDET=(i)=>i&&i.action==='quote'?qApView(i):'';
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-slqdl],[data-slqbig]');if(!b)return;ev.preventDefault();const [li,v,dr]=(b.dataset.slqdl||b.dataset.slqbig).split(':'), l=leadOf(+li), x=l&&(l.q||[]).find(z=>+z.v===+v);if(!l||!x)return;
+  if(b.dataset.slqdl)return qPdf(l,x,dr==='1');const w=window.open('','_blank');if(!w)return toast(L('Allow pop-ups to open the full page','पूरा पेज खोलने के लिए पॉप-अप की अनुमति दें'));w.document.open();w.document.write(qPage(l,x,dr==='1'));w.document.close()});
+try{const _wm=wfTaskModal;wfTaskModal=function(id){const r=_wm.apply(this,arguments);try{const tk=TASKS.find(x=>x.id===id), i=tk&&WFI.find(x=>x.id===tk.inst);if(i&&i.action==='quote'){const bs=document.querySelectorAll('.modal-bg'), p=bs.length&&bs[bs.length-1].querySelector('.modal > p');if(p){p.insertAdjacentHTML('afterend',qApView(i));const m=bs[bs.length-1].querySelector('.modal');if(m)m.style.maxWidth='860px'}}}catch(e){}return r}}catch(e){}
 /* a render after the saved settings load must find the quotation workflow again */
 try{const _rq=render;render=function(){qWfEnsure();return _rq.apply(this,arguments)}}catch(e){}
 /* ---------- quotation PDF on the company letterhead ---------- */
@@ -352,13 +361,13 @@ function inWords(n){n=Math.round(+n||0);if(!n)return 'Zero';const a=['','One','T
   const out=[];[[1e7,'Crore'],[1e5,'Lakh'],[1e3,'Thousand']].forEach(([d,w])=>{if(n>=d){const k=Math.floor(n/d);out.push((k>=100?three(k):two(k))+' '+w);n%=d}});if(n)out.push(three(n));return out.join(' ')}
 const qPdfOk=x=>!!x&&qOk(x);
 const orgName=()=>{try{return ORGS.org||''}catch(e){return ''}};
-function qDoc(l,x){const T=qtSet(), R=l.req||{tot:qGuards(l),m:l.m,f:l.f,sh:l.sh}, tot=+R.tot||qGuards(l), rate=+x.rate||0, gst=x.gst!==false, base=tot*rate, g=gst?base*.18:0, d=x.apd||qInfo(x).at||x.d, f=qInfo(x), fo=empOf(x.by)||empOf(l.fo)||{}, ex=e=>esc(e==null?'':String(e));
+function qDoc(l,x,draft){const T=qtSet(), R=l.req||{tot:qGuards(l),m:l.m,f:l.f,sh:l.sh}, tot=+R.tot||qGuards(l), rate=+x.rate||0, gst=x.gst!==false, base=tot*rate, g=gst?base*.18:0, d=x.apd||qInfo(x).at||x.d, f=qInfo(x), fo=empOf(x.by)||empOf(l.fo)||{}, ex=e=>esc(e==null?'':String(e));
   const sh=[(R.sh||l.sh||8)+' h',(+R.day||+R.night)?[(+R.day?L('day','दिन')+' '+R.day:''),(+R.night?L('night','रात')+' '+R.night:'')].filter(Boolean).join(', '):''].filter(Boolean).join(' · ');
   const m=+R.m||0, fe=+R.f||0, rows=m+fe===tot&&(m||fe)?[[L('Security guard (male)','सिक्योरिटी गार्ड (पुरुष)'),m],[L('Lady security guard','महिला सिक्योरिटी गार्ड'),fe]].filter(r=>r[1]):[[L('Security guard','सिक्योरिटी गार्ड'),tot]];
   const td='border:1px solid #cfdcdc;padding:6px 8px', r_=td+';text-align:right';
   let head='';try{head=ltHeadHTML()}catch(e){head=`<div style="font-size:20px;font-weight:700">${ex(orgName())}</div>`}
   const terms=String(T.terms||'').split('\n').map(z=>z.trim()).filter(Boolean);
-  return `${head}
+  return `${draft?`<div style="background:#fff4e6;color:#7a3e00;border:1px solid #e9b98a;padding:5px 10px;border-radius:4px;margin-bottom:10px;font-weight:700">DRAFT · ${L('approval pending, not for the client','अप्रूवल बाकी, क्लाइंट के लिए नहीं')}</div><div style="position:absolute;left:0;right:0;top:38%;text-align:center;font-size:110px;font-weight:800;color:rgba(224,122,31,.12);transform:rotate(-20deg);pointer-events:none">DRAFT</div>`:''}${head}
   <div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px"><span><b>${L('Quotation No','कोटेशन नंबर')}:</b> ${ex(qNo(l))} · V${x.v}</span><span><b>${L('Date','तारीख़')}:</b> ${fd(d)} · <b>${L('Valid till','कब तक मान्य')}:</b> ${fd(ad(d,+T.days||30))}</span></div>
   <div style="margin-top:12px"><b>${L('To','प्रति')},</b><br>${ex(l.co)}${l.addr?'<br>'+ex(l.addr)+(l.pin?' '+ex(l.pin):''):l.area?'<br>'+ex(l.area):''}${l.gst?'<br>GSTIN '+ex(l.gst):''}${l.rep||l.mob?`<br><b>${L('Kind attn','ध्यान दें')}:</b> ${ex([l.rep,l.desig,l.mob].filter(Boolean).join(' · '))}`:''}</div>
   <p style="margin:12px 0 6px"><b>${L('Subject','विषय')}:</b> ${L('Quotation for security services at','सिक्योरिटी सेवा का कोटेशन')} ${ex(l.area||l.co)}</p>
@@ -371,19 +380,20 @@ function qDoc(l,x){const T=qtSet(), R=l.req||{tot:qGuards(l),m:l.m,f:l.f,sh:l.sh
   <div style="font-size:12px;margin-top:4px"><i>${L('Rupees','रुपये')} ${inWords(base+g)} ${L('only per month','मात्र प्रति माह')}</i></div>
   ${terms.length?`<div style="margin-top:12px"><b>${L('Terms','शर्तें')}</b><ol style="margin:4px 0 0 18px;padding:0;font-size:12px">${terms.map(z=>`<li>${ex(z)}</li>`).join('')}</ol></div>`:''}
   <div style="display:flex;justify-content:space-between;gap:16px;margin-top:22px;font-size:12px"><div><b>${L('Prepared by','तैयार किया')}</b><br>${ex(fo.name||enm(l.fo))}${fo.desig?', '+ex((()=>{try{return nm('desigs',fo.desig)}catch(e){return ''}})()):''}${fo.mobile?'<br>'+ex(fo.mobile):''}</div>
-   <div style="text-align:right"><b>${L('For','की ओर से')} ${ex(orgName())}</b><br><br>${L('Authorised signatory','अधिकृत हस्ताक्षरकर्ता')}${f.by||x.apBy?`<br><span style="color:#444">${L('Digitally approved by','डिजिटल रूप से मंज़ूर')} ${ex(f.by||x.apBy)}</span>`:''}</div></div>
+   <div style="text-align:right"><b>${L('For','की ओर से')} ${ex(orgName())}</b><br><br>${L('Authorised signatory','अधिकृत हस्ताक्षरकर्ता')}${draft?`<br><span style="color:#444">${L('Approved by','मंज़ूर किया')}: <i>${L('pending','बाकी')}</i></span>`:f.by||x.apBy?`<br><span style="color:#444">${L('Digitally approved by','डिजिटल रूप से मंज़ूर')} ${ex(f.by||x.apBy)}</span>`:''}</div></div>
   <div style="margin-top:16px;border-top:1px solid #bbb;padding-top:5px;font-size:10.5px;color:#555;text-align:center">${ex(T.foot||'')}</div>`}
+const qPage=(l,x,draft)=>'<!doctype html><html><head><meta charset="utf-8"><title>'+esc(qNo(l)+' V'+x.v)+'</title></head><body style="margin:0;background:#fff"><div id="q" style="position:relative;width:794px;max-width:100%;margin:0 auto;box-sizing:border-box;padding:48px 52px;background:#fff;color:#000;font:13px/1.55 Arial,sans-serif">'+qDoc(l,x,draft)+'</div></body></html>';
 const qLoad=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('load'));document.head.appendChild(sc)});
-async function qPdf(l,x){if(!qPdfOk(x))return toast(L('The PDF is made after approval','PDF अप्रूवल के बाद बनता है'));
+async function qPdf(l,x,draft){if(!draft&&!qPdfOk(x))return toast(L('The PDF is made after approval','PDF अप्रूवल के बाद बनता है'));
   try{if(!window.html2canvas)await qLoad('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');if(!(window.jspdf&&window.jspdf.jsPDF))await qLoad('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')}
   catch(e){return toast(L('PDF tools could not load. Check the internet and try again.','PDF के औज़ार लोड नहीं हुए। इंटरनेट देखें और फिर कोशिश करें।'))}
   /* drawn in a frame of its own: the app's styles (newer colour functions) would stop the PDF tool */
   const fr=document.createElement('iframe');fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1200px;border:0';document.body.appendChild(fr);const d=fr;
-  try{const doc=fr.contentDocument;doc.open();doc.write('<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#fff"><div id="q" style="width:794px;box-sizing:border-box;padding:48px 52px;background:#fff;color:#000;font:13px/1.55 Arial,sans-serif">'+qDoc(l,x)+'</div></body></html>');doc.close();
+  try{const doc=fr.contentDocument;doc.open();doc.write(qPage(l,x,draft));doc.close();
     await new Promise(r=>setTimeout(r,60));const el=doc.getElementById('q');
     const cv=await html2canvas(el,{scale:2,backgroundColor:'#fff',windowWidth:794}), pdf=new window.jspdf.jsPDF('p','pt','a4'), pw=pdf.internal.pageSize.getWidth(), ph=pdf.internal.pageSize.getHeight(), ih=cv.height*pw/cv.width, img=cv.toDataURL('image/jpeg',.92);
     pdf.addImage(img,'JPEG',0,0,pw,ih);for(let off=ph;off<ih-4;off+=ph){pdf.addPage();pdf.addImage(img,'JPEG',0,-off,pw,ih)}
-    pdf.save(`${qNo(l)}-V${x.v}-${String(l.co||'').replace(/[^A-Za-z0-9]+/g,'-').slice(0,40)}.pdf`);audit('New Clients','Quotation PDF',l.co,qNo(l)+' V'+x.v);toast(L('PDF downloaded','PDF डाउनलोड हुआ'))}
+    pdf.save(`${draft?'DRAFT-':''}${qNo(l)}-V${x.v}-${String(l.co||'').replace(/[^A-Za-z0-9]+/g,'-').slice(0,40)}.pdf`);audit('New Clients','Quotation PDF',l.co,qNo(l)+' V'+x.v);toast(L('PDF downloaded','PDF डाउनलोड हुआ'))}
   catch(e){console.warn('quotation pdf',e);toast(L('The PDF could not be made','PDF नहीं बन पाया'))}finally{d.remove()}}
 /* Core Setting › New Clients setup › Quotation terms */
 window.slQSetTab=function(){const T=qtSet(), E=(()=>{try{return isHR()||can('settings','E')}catch(e){return isHR()}})(), dis=E?'':'disabled';
