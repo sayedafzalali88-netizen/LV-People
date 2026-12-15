@@ -525,6 +525,13 @@ function agreementDoc(l,noPrint){const r=l.req||{}, q=lastQ(l)||{}, org=orgName(
   <div style="display:flex;gap:30px;margin-top:30px">${sig('For the Service Provider',org)}${sig('For the Client',l.co)}</div></div>
   ${noPrint?'':'<script>setTimeout(()=>print(),400)<\/script>'}</body></html>`}
 try{window.slAgreementDoc=agreementDoc}catch(e){}
+/* a field officer cannot save the Active Clients list: the client sent from New Clients is made by the first HR or Admin screen that opens, with the same number */
+function healSent(){try{if(!isHR()||typeof CLCLI==='undefined'||typeof window.clAddClient!=='function')return;let n=0;
+  SLEAD.forEach(l=>{if(!l.sent||CLCLI.some(c=>+c.id===+l.sent||(+c.lead===+l.id)))return;const q=lastQ(l)||{}, r=l.req||{}, s0=seq;
+    seq=+l.sent-1;const c=window.clAddClient({name:l.co,branch:l.br,fo:l.fo,str:+r.tot||(+l.m||0)+(+l.f||0)||1,rate:+q.rate||0,gst:q.gst!==false,person:l.rep,mobile:l.mob,address:[l.addr||l.area,l.pin].filter(Boolean).join(' '),lead:l.id});
+    seq=Math.max(s0,seq);if(l.dep)c.start=l.dep;if(l.gst)c.gstin=l.gst;c.by=+l.fo||c.by;n++});
+  if(n){try{toast(n+' '+L('client(s) sent from New Clients are now in Active Clients','क्लाइंट New Clients से Active Clients में आ गए'))}catch(e){}try{render()}catch(e){}}}catch(e){console.warn('heal',e)}}
+try{(window.PAGE_RESET=window.PAGE_RESET||[]).push(()=>setTimeout(healSent,1500));setInterval(healSent,60000);setTimeout(healSent,4000)}catch(e){}
 /* ---------- reminders: overdue follow-ups every morning, and the month before the client's agency contract ends ---------- */
 function sweep(){const t=T0(), key=t+'|'+SLEAD.length+'|'+meId();if(sweep.k===key)return;sweep.k=key;let n=0;
   SLEAD.forEach(l=>{if(!canEdit(l)||!l.cEnd||l.cRemDone||l.sent||l.stg==='won')return;const rem=cRemOf(l.cEnd);if(!rem||t<rem)return;
