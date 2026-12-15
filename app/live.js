@@ -516,6 +516,8 @@ async function quickPull(){
         if(t==='id'){const i=v.findIndex(o=>o&&String(o.id)===x);if(i>=0)v[i]=row.data;else v.push(row.data)}else if(t==='i')v[+x]=row.data;else continue}
       else if(row.key.startsWith('k:'))v[row.key.slice(2)]=row.data;else continue;
       snap[row.key]=raw;changed=true}
+    /* new numbers must not reuse an id or task number another person made meanwhile */
+    try{const f=await sb.rpc('next_floor');if(!f.error&&f.data){const id=+f.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=Math.max(TSK_FLOOR||0,+f.data.max_task||0);NO_FLOOR={...(NO_FLOOR||{}),...(f.data.heads||{})}}}catch(e){}
     if(changed&&!document.querySelector('.modal-bg')){const ae=document.activeElement;if(!ae||!['INPUT','TEXTAREA','SELECT'].includes(ae.tagName))render()}}
   catch(e){console.warn('quick',e)}finally{LIVE.quick=false}}
 LIVE.quickPull=quickPull;
