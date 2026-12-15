@@ -483,12 +483,57 @@ function leadHTML(){const l=leadOf(SL.lid);if(!l||!seeLead(l)){SL.lid=null;SL.mo
 function editModal(l){openModal(`<h3 style="margin-top:0">${L('Change details','डिटेल बदलें')} · ${esc(l.co)}</h3><div id="slDup"></div>${detailHTML(l)}<div id="slE" class="slerr"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t_('cancel')}</button><button class="btn btn-p">${t_('save')}</button></div>`,
   (f,close)=>{const v=Object.fromEntries(new FormData(f)), e=needErr(v);if(e){const x=f.querySelector('#slE');if(x)x.textContent=e;return}readDetail(v,l);audit('New Clients','Details',l.co,'');close();toast(t_('saved'));render()});
   setTimeout(()=>{const m=document.querySelector('.modal');if(m){m.classList.add('slmodal');m.dataset.sllead=l.id}},0)}
-function agreementDoc(l){const r=l.req||{}, q=lastQ(l)||{}, org=(()=>{try{return ORGS.org||LIC.name||''}catch(e){return ''}})();
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Service agreement · ${esc(l.co)}</title><style>body{font:14px/1.6 system-ui,sans-serif;max-width:760px;margin:30px auto;padding:0 20px;color:#111}h1{font-size:20px}td{padding:6px 8px;border:1px solid #ccc}table{border-collapse:collapse;width:100%}.s{margin-top:60px;display:flex;justify-content:space-between}</style></head><body>
-  <h1>Security Service Agreement</h1><p>This agreement is made on ${fd(T0())} between <b>${esc(org)}</b> (the Service Provider) and <b>${esc(l.co)}</b>, ${esc(l.addr||l.area||'')}${l.gst?' (GSTIN '+esc(l.gst)+')':''} (the Client).</p>
-  <table><tr><td>Guards</td><td>${+r.tot||0} (Male ${+r.m||0}, Female ${+r.f||0}; Day ${+r.day||0}, Night ${+r.night||0})</td></tr><tr><td>Shift</td><td>${+r.sh||8} hours</td></tr><tr><td>Rate per guard per month</td><td>${rs(q.rate)} ${q.gst!==false?'+ GST 18%':'(without GST)'}</td></tr><tr><td>Monthly value</td><td>${rs((+r.tot||0)*(+q.rate||0)*(q.gst!==false?1.18:1))}</td></tr><tr><td>Billing</td><td>Monthly, on man-days from the attendance of the deployed guards.</td></tr></table>
-  <p>The Service Provider deploys trained guards as above, replaces an absent guard with a reliever, and keeps the statutory records. The Client pays the monthly bill within the agreed days.</p>
-  <div class="s"><div>For the Service Provider<br><br>________________</div><div>For the Client<br><br>________________</div></div><script>setTimeout(()=>print(),300)<\/script></body></html>`}
+function agreementDoc(l,noPrint){const r=l.req||{}, q=lastQ(l)||{}, org=orgName(), ex=e=>esc(e==null?'':String(e)), tot=+r.tot||qGuards(l), rate=+q.rate||0, gst=q.gst!==false, mon=tot*rate*(gst?1.18:1);
+  let O={};try{O=ORGS||{}}catch(e){}let head='';try{head=ltHeadHTML()}catch(e){head=`<div style="font-size:20px;font-weight:700">${ex(org)}</div>`}
+  const dt=T0(), start=l.dep||'', fo=empOf(l.fo)||{}, cl=`<b>${ex(l.co)}</b>, ${ex([l.addr||l.area,l.pin].filter(Boolean).join(' '))}${l.gst?', GSTIN '+ex(l.gst):''}`;
+  const C=[['Scope of service','The Service Provider shall provide trained security guards at the Client\'s premises named above, in the number, shifts and grades given in Annexure B, to watch and guard the premises, control the entry and exit of people, vehicles and material, keep the registers agreed with the Client, and report any incident at once.'],
+  ['Term','This agreement starts on the date of deployment'+(start?' ('+fd(start)+')':'')+' and stays in force for twelve (12) months. It renews for the same period unless either party gives notice under the clause on termination.'],
+  ['Deployment and relievers','The Service Provider shall keep the agreed strength on every shift. A guard on weekly off or leave shall be replaced by a reliever at no extra cost. The Client may ask in writing for a guard to be replaced, and the Service Provider shall do so within 48 hours.'],
+  ['Guards and supervision','The guards shall be medically fit, police verified and trained, and shall wear the uniform of the Service Provider. A supervisor or field officer of the Service Provider shall visit the site regularly and check the guards.'],
+  ['Licence and law','The Service Provider holds a licence under the Private Security Agencies (Regulation) Act, 2005, and shall follow all labour laws, including the minimum wages, EPF, ESI, bonus, gratuity and payment of wages laws. The guards are employees of the Service Provider only, and no relation of employer and employee is made between the guards and the Client.'],
+  ['Duties of the Client','The Client shall give the guards a place to sit, drinking water and a toilet, a copy of its site rules, and the names of the persons who may give instructions. The Client shall not ask the guards to do work other than security work.'],
+  ['Charges','The charges are as per the quotation in Annexure A: '+rs(rate)+' per guard per month'+(gst?', plus GST at 18%':'')+', which comes to '+rs(mon)+' per month for '+tot+' guard(s). Overtime or an extra guard asked for by the Client is charged at the same rate, in proportion.'],
+  ['Billing and payment','The Service Provider shall raise one bill each month on the man-days worked as per the attendance of the guards. The Client shall pay within seven (7) days of the bill. Late payment carries interest at 18% per year, and the Service Provider may stop the service if a bill is unpaid for more than thirty (30) days.'],
+  ['Change in rates','When the government revises the minimum wages or a statutory contribution, the rates change from the same date in the same proportion, with written notice to the Client.'],
+  ['Liability','The Service Provider is responsible for loss caused by proven negligence of its guards, up to one month\'s charges for each incident, after a joint enquiry and a police report where needed. It is not responsible for loss by fire, riot, armed attack or causes beyond the guards\' control.'],
+  ['No hiring of guards','The Client shall not employ, directly or through another agency, a guard deployed under this agreement during the term and for twelve (12) months after it ends.'],
+  ['Confidentiality','Each party shall keep the other\'s business information confidential, during and after this agreement.'],
+  ['Termination','Either party may end this agreement by giving thirty (30) days\' notice in writing. The Client shall pay all charges up to the last day of service.'],
+  ['Force majeure','Neither party is responsible for a failure caused by an act of God, war, riot, strike, epidemic or an order of the government.'],
+  ['Disputes','The parties shall first try to settle a dispute by talks. A dispute not settled in thirty (30) days goes to a sole arbitrator under the Arbitration and Conciliation Act, 1996, appointed by both parties. The courts at the place of the Service Provider\'s head office have jurisdiction.'],
+  ['Notices','A notice under this agreement is given in writing at the address of the party written above, by hand, post or email.'],
+  ['Whole agreement','This agreement with its annexures is the whole agreement between the parties. A change is valid only when written and signed by both parties.']];
+  const box='border:1px solid #cfdcdc;padding:6px 8px', sig=(a,b)=>`<div style="flex:1"><b>${a}</b><br>${ex(b)}<div style="margin-top:46px;border-top:1px solid #555;padding-top:3px">Signature, name and designation<br>Date and seal</div></div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Service agreement · ${ex(l.co)}</title><style>
+  body{margin:0;background:#fff}.pg{width:794px;max-width:100%;margin:0 auto;box-sizing:border-box;padding:48px 56px;color:#000;font:12.5px/1.6 Arial,sans-serif}
+  h1{font-size:17px;text-align:center;letter-spacing:.5px;margin:18px 0 2px}h2{font-size:13.5px;margin:0 0 8px}.sub{text-align:center;color:#444;margin-bottom:14px}
+  ol.cl{padding-left:20px;margin:6px 0}ol.cl li{margin:0 0 7px;text-align:justify}ol.cl b{display:inline}table{border-collapse:collapse;width:100%}
+  .br{page-break-before:always;break-before:page}@media print{.pg{padding:28px 36px}}</style></head><body>
+  <div class="pg">${head}
+  <h1>SECURITY SERVICE AGREEMENT</h1><div class="sub">Agreement No. ${ex(qNo(l).replace('QTN','AGR'))} · ${fd(dt)}</div>
+  <p>This Security Service Agreement is made on <b>${fd(dt)}</b> between:</p>
+  <p><b>${ex(org)}</b>, ${ex(O.addr||O.address||'')}${O.lhId?', '+ex(O.lhId):''} (the <b>"Service Provider"</b>), and</p>
+  <p>${cl}${l.rep?', represented by '+ex([l.rep,l.desig].filter(Boolean).join(', ')):''} (the <b>"Client"</b>).</p>
+  <p>The Client wants security guards at its premises at <b>${ex(l.addr||l.area||l.co)}</b>, and the Service Provider, a licensed private security agency, has agreed to provide them on the terms below and the quotation accepted by the Client (Annexure A).</p>
+  <h2>The parties agree as follows</h2>
+  <ol class="cl">${C.map(c=>`<li><b>${c[0]}.</b> ${ex(c[1])}</li>`).join('')}</ol>
+  <p>Signed by the parties on the date written above.</p>
+  <div style="display:flex;gap:30px;margin-top:10px">${sig('For the Service Provider',org)}${sig('For the Client',l.co)}</div>
+  <div style="display:flex;gap:30px;margin-top:22px">${sig('Witness 1','')}${sig('Witness 2','')}</div>
+  </div>
+  <div class="pg br"><h2 style="font-size:15px">Annexure A · Accepted quotation</h2><p style="margin:0 0 10px;color:#444">The quotation below, approved and accepted by the Client, is part of this agreement.</p>
+  <div style="position:relative;border:1px solid #cfdcdc;padding:22px 26px">${q.v?qDoc(l,q,false):'No quotation'}</div></div>
+  <div class="pg br"><h2 style="font-size:15px">Annexure B · Deployment schedule</h2>
+  <table><tr><td style="${box}">Site</td><td style="${box}">${ex([l.co,l.addr||l.area,l.pin].filter(Boolean).join(', '))}</td></tr>
+  <tr><td style="${box}">Start of deployment</td><td style="${box}">${start?fd(start):'To be agreed'}</td></tr>
+  <tr><td style="${box}">Total guards</td><td style="${box}">${tot}${(+r.m||+r.f)?' (male '+(+r.m||0)+', female '+(+r.f||0)+')':''}</td></tr>
+  <tr><td style="${box}">Shift</td><td style="${box}">${+r.sh||+l.sh||8} hours${(+r.day||+r.night)?' · day '+(+r.day||0)+', night '+(+r.night||0):''}</td></tr>
+  <tr><td style="${box}">Weekly off</td><td style="${box}">Covered by relievers at no extra cost</td></tr>
+  <tr><td style="${box}">Client contact</td><td style="${box}">${ex([l.rep,l.desig,l.mob].filter(Boolean).join(' · ')||'—')}</td></tr>
+  <tr><td style="${box}">Service Provider contact</td><td style="${box}">${ex([fo.name,fo.mobile].filter(Boolean).join(' · ')||'—')}${O.lhPhone?' · Office '+ex(O.lhPhone):''}</td></tr></table>
+  <div style="display:flex;gap:30px;margin-top:30px">${sig('For the Service Provider',org)}${sig('For the Client',l.co)}</div></div>
+  ${noPrint?'':'<script>setTimeout(()=>print(),400)<\/script>'}</body></html>`}
+try{window.slAgreementDoc=agreementDoc}catch(e){}
 /* ---------- reminders: overdue follow-ups every morning, and the month before the client's agency contract ends ---------- */
 function sweep(){const t=T0(), key=t+'|'+SLEAD.length+'|'+meId();if(sweep.k===key)return;sweep.k=key;let n=0;
   SLEAD.forEach(l=>{if(!canEdit(l)||!l.cEnd||l.cRemDone||l.sent||l.stg==='won')return;const rem=cRemOf(l.cEnd);if(!rem||t<rem)return;
