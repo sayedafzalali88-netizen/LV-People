@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261214q"></script>
+<script src="kpis.js?v=20261214r"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -6048,6 +6048,30 @@ const IBK={Leave:'leave att miss bio',Perf:'eval audit cns pip pc survey poll ch
 const IBKM={};Object.keys(IBK).forEach(c=>IBK[c].split(' ').forEach(k=>IBKM[k]=c));
 const IBWT={'Quotation':'Client','Location request':'Leave','Overtime':'Leave','Leave Encashment':'Leave','Career growth':'Perf','Salary advance':'Pay','Salary revision':'Pay','Incentive assignment':'Pay','Statutory assignment':'Pay','Expense Advance':'Pay','Expense Claim':'Pay','Salary Lines':'Pay','Travel Request':'Pay','Requisition':'Hire','Manpower plan row':'Hire','Additional manpower':'Hire','Offer Letter':'Hire','Resignation':'Exit','Performance separation':'Exit','Letter':'Docs','Reminder Letter':'Docs','Circular':'Docs','Office Order':'Docs','Decision':'Dec','Stock Requirement':'Store','Asset Request':'Store','Evidence Photo':'Store'};
 const IBPG={sales:'Client',clientlive:'Client',attreq:'Leave',leave:'Leave',attendance:'Leave',locreq:'Leave',timeoffice:'Leave',myreq:'Exit',exits:'Exit',assets:'Store',employees:'Hire',pms:'Perf',rewards:'Perf',payroll:'Pay',expense:'Pay',recruit:'Hire',workforce:'Hire',training:'Train',library:'Docs',engage:'Docs',decision:'Dec',support:'Sup',crm:'Sup',stock:'Store',marketing:'Store',myasset:'Store'};
+/* the name of the task, used as the Inbox category: Leave, Quotation, Warning Letter, PIP... */
+const IBTN={leave:['Leave','छुट्टी'],att:['Attendance','हाज़िरी'],miss:['Attendance','हाज़िरी'],bio:['Biometric machine','बायोमेट्रिक मशीन'],eval:['Rating','रेटिंग'],audit:['Audit','ऑडिट'],cns:['Counselling','काउंसलिंग'],pip:['PIP','PIP'],pc:['Performance case','परफॉर्मेंस केस'],
+ survey:['Poll / Survey','पोल / सर्वे'],poll:['Poll / Survey','पोल / सर्वे'],chal:["Today's challenge",'आज की चुनौती'],'chal-m':["Today's challenge",'आज की चुनौती'],rwnom:['Rewards','रिवॉर्ड'],rwvote:['Rewards','रिवॉर्ड'],dscore:['Daily scoring','डेली स्कोरिंग'],
+ adv:['Salary advance','सैलरी एडवांस'],'adv-disb':['Salary advance','सैलरी एडवांस'],fs:['Full & final','फ़ुल एंड फ़ाइनल'],inc:['Incentive','इंसेंटिव'],bank:['Bank details','बैंक डिटेल'],salstr:['Salary structure','सैलरी स्ट्रक्चर'],stasg:['Statutory assignment','स्टैच्यूटरी असाइनमेंट'],xp:['Expense','एक्सपेंस'],
+ req:['Requisition','रिक्विज़िशन'],iv:['Interview','इंटरव्यू'],kyc:['KYC','KYC'],onb:['Onboarding','ऑनबोर्डिंग'],jd:['JD & JS','JD और JS'],jdneed:['JD & JS','JD और JS'],jdpend:['JD & JS','JD और JS'],ind:['Induction','इंडक्शन'],'ind-w':['Induction','इंडक्शन'],'ind-c':['Induction','इंडक्शन'],xt:['Exit','एक्ज़िट'],
+ 'trn-done':['Training','ट्रेनिंग'],'trn-review':['Training','ट्रेनिंग'],'trn-check':['Training','ट्रेनिंग'],test:['Training test','ट्रेनिंग टेस्ट'],fb:['Feedback','फ़ीडबैक'],ojt:['OJT','OJT'],learn:['Learning','लर्निंग'],letter:['Letter','पत्र'],doc:['Policy to read','पढ़ने वाली पॉलिसी'],
+ dec:['Decision','निर्णय'],'dec-ack':['Decision','निर्णय'],'dec-act':['Decision','निर्णय'],'dec-send':['Decision','निर्णय'],asg:['Assigned work','सौंपा काम'],'asg-c':['Assigned work','सौंपा काम'],todo:['To-do','टू-डू'],
+ sup:['Support ticket','सपोर्ट टिकट'],'sup-c':['Support ticket','सपोर्ट टिकट'],'sup-fu':['Support ticket','सपोर्ट टिकट'],'sup-r':['Support ticket','सपोर्ट टिकट'],cmp:['Complaint','शिकायत'],
+ stock:['Stock','स्टॉक'],stk:['Stock','स्टॉक'],'stk-r':['Stock','स्टॉक'],'stk-v':['Stock','स्टॉक'],'srq-o':['Stock requirement','स्टॉक की माँग'],'srq-r':['Stock requirement','स्टॉक की माँग'],alt:['Alteration','अल्टरेशन'],'alt-d':['Alteration','अल्टरेशन'],ast:['Asset','एसेट'],'ast-m':['Asset','एसेट'],content:['Marketing content','मार्केटिंग कंटेंट'],aud:['Store audit','स्टोर ऑडिट']};
+/* a notice, a reminder or an overdue line goes with the work it is about */
+const IBTX=[[/quotation/i,'Quotation','कोटेशन'],[/warning/i,'Warning Letter','वार्निंग लेटर'],[/\bPIP\b/,'PIP','PIP'],[/onboarding/i,'Onboarding','ऑनबोर्डिंग'],[/(daily|weekly) scor/i,'Daily scoring','डेली स्कोरिंग'],[/expense advance|EXA-/i,'Expense advance','एक्सपेंस एडवांस'],[/travel|TRP-/i,'Travel request','यात्रा अनुरोध'],[/advance/i,'Salary advance','सैलरी एडवांस'],[/feedback/i,'Feedback','फ़ीडबैक'],
+ [/ticket|TKT-/i,'Support ticket','सपोर्ट टिकट'],[/\bOJT\b/,'OJT','OJT'],[/training|course/i,'Training','ट्रेनिंग'],[/exit interview|resignation/i,'Exit','एक्ज़िट'],[/alteration|ALT-/i,'Alteration','अल्टरेशन'],[/counsell/i,'Counselling','काउंसलिंग'],[/performance case/i,'Performance case','परफॉर्मेंस केस'],[/leave/i,'Leave','छुट्टी'],[/attendance/i,'Attendance','हाज़िरी'],
+ [/circular|office order|notice:/i,'Circular / Notice','सर्कुलर / सूचना'],[/poll|survey/i,'Poll / Survey','पोल / सर्वे'],[/requisition|REQ-/i,'Requisition','रिक्विज़िशन'],[/stock/i,'Stock','स्टॉक'],[/asset|ASR-/i,'Asset','एसेट'],[/KPI month|month/i,'Month close','महीना बंद']];
+const IBTP={sales:['New clients','नए क्लाइंट'],clientlive:['Client sites','क्लाइंट साइट']};
+function ibType(r){
+  if(r.kind==='wf'){const i=WFI.find(x=>x.id===(r.tk&&r.tk.inst)), p=(i&&i.payload)||{};const t=(i&&i.action==='letter'&&p.type)||(i&&i.type)||'Approval';return [t,t]}
+  const en=r.en||r.title||'';
+  if(r.kind==='eng'){const h=IBTX.find(x=>x[0].test(en));return h?[h[1],h[2]]:['Circular / Notice','सर्कुलर / सूचना']}
+  if(r.kind!=='notice'&&IBTN[r.kind])return IBTN[r.kind];
+  const core=en.replace(/^(Reminder|Escalated)\s*:?\s*/i,'').replace(/^Overdue[^·:]*[·:]\s*[^:]*:\s*/i,'');
+  const h=IBTX.find(x=>x[0].test(core));if(h)return [h[1],h[2]];
+  if(IBTP[r.page])return IBTP[r.page];
+  if(r.kind==='notice')return ['Other notices','अन्य सूचनाएँ'];
+  const o=IBCATS.find(c=>c[0]===ibCat(r));return o&&o[0]!=='Other'?[o[1],o[2]]:['Other','अन्य']}
 function ibCat(r){
   if(r.kind==='wf'){const i=WFI.find(x=>x.id===(r.tk&&r.tk.inst));return IBWT[i&&i.type]||'Other'}
   if(IBKM[r.kind])return IBKM[r.kind];
@@ -10981,9 +11005,9 @@ function ibList(){
  rows0.forEach(r=>{r.cls=r.status==='Pending'?ibClass(r):{g:'done',v:['Done','पूरा'],b:['','']}});
  const cnt={decide:0,do:0,info:0};rows0.forEach(r=>{if(cnt[r.cls.g]!=null)cnt[r.cls.g]++});
  const late=r=>r.status==='Pending'&&r.due&&r.due<TODAY_S, key=r=>['decide','do','info','done'].indexOf(r.cls.g)+(late(r)?'0':'1')+(r.due||'9999');
- rows0.forEach(r=>{r.cat=ibCat(r);r.key=r.virtual?'v|'+r.kind+'|'+(r.subject||0)+'|'+r.en:'s|'+r.id});
+ rows0.forEach(r=>{const ty=ibType(r);r.tyN=ty;r.cat=r.cls.g+'|'+ty[0];r.key=r.virtual?'v|'+r.kind+'|'+(r.subject||0)+'|'+r.en:'s|'+r.id});
  const isDone=state.ibc==='__done', pendAll=rows0.filter(r=>r.status==='Pending'), pendG=pendAll.filter(r=>!state.ibg||r.cls.g===state.ibg), cntC=c=>pendG.filter(r=>r.cat===c).length;/* the category counts follow the Decide / Do / Information chip, as the list does */
- if(state.ibc!=='All'&&!isDone&&!IBCATS.some(c=>c[0]===state.ibc))state.ibc='All';
+ if(state.ibc!=='All'&&!isDone&&!pendG.some(r=>r.cat===state.ibc))state.ibc='All';
  const rows=rows0.filter(r=>isDone?r.status!=='Pending':(r.status==='Pending'&&(state.ibc==='All'||r.cat===state.ibc))).filter(r=>!state.ibg||r.cls.g===state.ibg).sort((a,b)=>key(a)<key(b)?-1:key(a)>key(b)?1:0);
  const sel=rows.find(r=>r.key===state.ibsel)||rows[0]||null;
  const wfRows=rows.filter(r=>r.kind==='wf'&&r.status==='Pending');
@@ -11024,7 +11048,7 @@ function ibList(){
  const gchip=g=>`<button class="pill ${IBGRP[g].pill}" data-ibg="${g}" style="cursor:pointer;border:${state.ibg===g?'2px solid var(--teal)':'0'}">${L(IBGRP[g].en,IBGRP[g].hi)} ${pendAll.filter(r=>r.cls.g===g).length}</button>`;
  return `<div class="tools">${gchip('decide')} ${gchip('do')} ${gchip('info')}${state.ibg?`<button class="pill p-teal" data-ibg="" style="cursor:pointer;border:0">${L('Show all','सब दिखाएँ')}</button>`:''}<div style="flex:1"></div>
    ${wfRows.length?`<label style="margin:0;font-weight:400;display:flex;gap:6px;align-items:center"><input type="checkbox" id="ibSelAll"> ${L('Select all approvals','सभी मंज़ूरियाँ चुनें')}</label><button class="btn btn-p btn-s" data-ibbulk>${L('Approve selected','चुनी हुई मंज़ूर करें')} (<span id="ibSelN">0</span>)</button>`:''}<button class="btn btn-o btn-s" data-ibread>${L('Mark notices read','सूचनाएँ पढ़ी करें')}</button></div>
-  <div class="ibx"><div class="ibx-c1">${cb('All',L('All','सभी'),pendG.length,!isDone&&state.ibc==='All')}${IBCATS.map(c=>cb(c[0],L(c[1],c[2]),cntC(c[0]),!isDone&&state.ibc===c[0])).join('')}<div style="border-top:1px solid var(--line);margin:8px 0"></div>${cb('__done',L('Done','पूरे हुए'),'',isDone)}</div>
+  <div class="ibx"><div class="ibx-c1">${cb('All',L('All','सभी'),pendG.length,!isDone&&state.ibc==='All')}${['decide','do','info'].map(g=>{const m={};pendG.filter(r=>r.cls.g===g).forEach(r=>{(m[r.cat]=m[r.cat]||{n:0,t:r.tyN}).n++});const ks=Object.keys(m).sort((a,b)=>m[b].n-m[a].n||m[a].t[0].localeCompare(m[b].t[0]));return ks.length?`<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:10px 6px 4px">${L(...({decide:['To approve','मंज़ूर करना है'],do:['To do','काम करना है'],info:['Information and reminders','जानकारी और याद']})[g])}</div>`+ks.map(k=>cb(esc(k),esc(L(...m[k].t)),m[k].n,!isDone&&state.ibc===k)).join(''):''}).join('')}<div style="border-top:1px solid var(--line);margin:8px 0"></div>${cb('__done',L('Done','पूरे हुए'),'',isDone)}</div>
   <div class="ibx-c2">${list||`<div class="ibx-empty">${L('Nothing here.','यहाँ कुछ नहीं।')}</div>`}</div><div class="ibx-c3">${det}</div></div>`}
 {const _bi=bindExtra;bindExtra=function(){_bi();const m=$('#main'), on=(s,fn)=>m.querySelectorAll(s).forEach(fn);
  on('[data-ibg]',b=>b.onclick=()=>{state.ibg=state.ibg===b.dataset.ibg?'':b.dataset.ibg;render()});
@@ -16477,9 +16501,9 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261214q"></script><script src="guide/g1.js?v=20261214q"></script><script src="guide/g2.js?v=20261214q"></script><script src="guide/g3.js?v=20261214q"></script><script src="guide/g4.js?v=20261214q"></script><script src="guide/g5.js?v=20261214q"></script><script src="guide/g6.js?v=20261214q"></script><script src="guide/g7.js?v=20261214q"></script><script src="guide/g8.js?v=20261214q"></script><script src="guide/g9.js?v=20261214q"></script>
-<script src="live.js?v=20261214q"></script>
-<script src="kpiguide.js?v=20261214q"></script><script src="policy.js?v=20261214q"></script><script src="orgimport.js?v=20261214q"></script><script src="paygroup.js?v=20261214q"></script><script src="salary.js?v=20261214q"></script><script src="setupmove.js?v=20261214q"></script><script src="smartsearch.js?v=20261214q"></script><script src="counsel.js?v=20261214q"></script><script src="advsetup.js?v=20261214q"></script><script src="shift2.js?v=20261214q"></script><script src="empfmt.js?v=20261214q"></script><script src="clientlive.js?v=20261214q"></script><script src="sitebill.js?v=20261214q"></script><script src="cpcore.js?v=20261214q"></script><script src="cportal.js?v=20261214q"></script><script src="sales.js?v=20261214q"></script><script src="openpos.js?v=20261214q"></script><script src="simplify.js?v=20261214q"></script><script src="platbill.js?v=20261214q"></script>
-<script src="myspace.js?v=20261214q"></script><script src="nav2.js?v=20261214q"></script><script src="myself.js?v=20261214q"></script>
+<script src="guide/g0.js?v=20261214r"></script><script src="guide/g1.js?v=20261214r"></script><script src="guide/g2.js?v=20261214r"></script><script src="guide/g3.js?v=20261214r"></script><script src="guide/g4.js?v=20261214r"></script><script src="guide/g5.js?v=20261214r"></script><script src="guide/g6.js?v=20261214r"></script><script src="guide/g7.js?v=20261214r"></script><script src="guide/g8.js?v=20261214r"></script><script src="guide/g9.js?v=20261214r"></script>
+<script src="live.js?v=20261214r"></script>
+<script src="kpiguide.js?v=20261214r"></script><script src="policy.js?v=20261214r"></script><script src="orgimport.js?v=20261214r"></script><script src="paygroup.js?v=20261214r"></script><script src="salary.js?v=20261214r"></script><script src="setupmove.js?v=20261214r"></script><script src="smartsearch.js?v=20261214r"></script><script src="counsel.js?v=20261214r"></script><script src="advsetup.js?v=20261214r"></script><script src="shift2.js?v=20261214r"></script><script src="empfmt.js?v=20261214r"></script><script src="clientlive.js?v=20261214r"></script><script src="sitebill.js?v=20261214r"></script><script src="cpcore.js?v=20261214r"></script><script src="cportal.js?v=20261214r"></script><script src="sales.js?v=20261214r"></script><script src="openpos.js?v=20261214r"></script><script src="simplify.js?v=20261214r"></script><script src="platbill.js?v=20261214r"></script>
+<script src="myspace.js?v=20261214r"></script><script src="nav2.js?v=20261214r"></script><script src="myself.js?v=20261214r"></script>
 </body>
 </html>
