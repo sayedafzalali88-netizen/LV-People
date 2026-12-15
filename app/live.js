@@ -117,6 +117,8 @@ const EMPSTORES=['CSACK','SHOLD','DSCORE','LEAVES','AR','REGS','RH','ADV','MRATE
 /* the add-on modules (clients, sites, new clients, open positions) add their stores to these lists */
 window.CONFIG=CONFIG;window.DATASTORES=DATASTORES;window.EMPSTORES=EMPSTORES;
 const involved=(x,me,team,store,key)=>{/* course progress: the employee is only in the key */if(store==='SLP')return String(key).startsWith('k:'+me+'|');if(store==='MRATE'||store==='CT')return team.has(+String(key).slice(2).split('|')[0]);if(store==='KYC')return +String(key).slice(2).split('|')[0]===me;if(!x||typeof x!=='object')return false;
+  /* the approval task of a workflow this person started (a quotation, a request): it goes to the approver, so it carries only the approver's number */
+  if(store==='TASKS'&&x.kind==='wf'&&x.inst){try{const w=(ref('WFI')||[]).find(i=>+i.id===+x.inst);if(w&&+w.by===me)return true}catch(e){}}
   if(['emp','by','mgr','owner','assignee','auditor','chair','reviewer','creator','poster'].some(f=>+x[f]===me))return true;if(['to','att','invited','emps','done'].some(f=>Array.isArray(x[f])&&x[f].includes(me)))return true;
   if(Array.isArray(x.steps)&&x.steps.some(s=>Array.isArray(s.holders)&&s.holders.includes(me)))return true;return team.has(+x.emp)};
 const ref=n=>{try{return eval(n)}catch(e){return undefined}};
