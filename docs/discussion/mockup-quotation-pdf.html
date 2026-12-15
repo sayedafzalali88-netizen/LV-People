@@ -1,0 +1,76 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#dfeaea;color:#1d2b2b}
+.wrap{padding:22px 26px;width:1180px}
+h1{font-size:24px;margin:0 0 4px}.sub{color:#5b6b6b;font-size:13px}
+.tabs{display:flex;gap:26px;margin:16px 0 14px;border-bottom:1px solid #c9d6d6}.tabs span{padding:8px 2px;color:#4b5d5d}.tabs .on{color:#0f6e64;border-bottom:3px solid #0f6e64;font-weight:600}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:#fff;border-radius:20px;padding:6px 14px;font-size:13px;border:1px solid #d7e2e2}.chip.on{background:#0f6e64;color:#fff;border-color:#0f6e64}
+select{padding:7px 10px;border-radius:8px;border:1px solid #c9d6d6;background:#fff;font-size:13px}
+.new{outline:3px dashed #e07a1f;outline-offset:2px}
+.ks{display:grid;grid-template-columns:repeat(9,1fr);gap:10px;margin-bottom:14px}
+.k{background:#fff;border-radius:12px;padding:10px 12px;cursor:pointer;border:2px solid transparent}
+.k small{color:#5b6b6b;font-size:12px}.k b{display:block;font-size:24px;margin-top:4px}.k .go{font-size:11px;color:#0f6e64}
+.k.on{border-color:#0f6e64;background:#e8f5f3}
+.card{background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{color:#5b6b6b;font-weight:600;text-align:left;padding:8px;border-bottom:1px solid #e3eaea}td{padding:8px;border-bottom:1px solid #f0f4f4}
+.pill{padding:2px 9px;border-radius:12px;font-size:12px}.pb{background:#e6f0fb;color:#2563a8}.pr{background:#fde8e8;color:#b42318}.pg{background:#e5f6ee;color:#11734b}
+.lnk{color:#0f6e64;text-decoration:underline;cursor:pointer}
+.n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e07a1f;color:#fff;font-size:12px;font-weight:700;margin-left:4px}
+.legend{background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:13px;padding:10px 14px;border-radius:10px;margin-bottom:14px;line-height:1.7}
+.note{position:absolute;background:#fff4e6;border:1px solid #e07a1f;color:#7a3e00;font-size:12px;padding:6px 9px;border-radius:8px;width:230px}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hd h3{margin:0;font-size:16px}
+.x{margin-left:auto;border:1px solid #c9d6d6;background:#fff;border-radius:8px;padding:5px 10px;font-size:12px}
+.srch{padding:7px 10px;border:1px solid #c9d6d6;border-radius:8px;width:220px;font-size:13px}
+.py{background:#fff6dc;color:#8a5a00}.pgr{background:#eef1f1;color:#4b5d5d}
+.ks{grid-template-columns:repeat(5,1fr) 1.4fr}.k.val{background:#0f6e64;color:#fff;cursor:default}.k.val small{color:#cfe9e5}
+.tg{font-size:13px;display:flex;gap:6px;align-items:center;background:#fff;border:1px solid #d7e2e2;border-radius:8px;padding:6px 10px}
+.grid{display:grid;grid-template-columns:1fr 1.05fr;gap:18px}.lab{font-weight:700;color:#0f6e64;margin:0 0 8px;font-size:14px}
+.btn{border-radius:8px;padding:6px 11px;font-size:12.5px;border:1px solid #0f6e64;background:#fff;color:#0f6e64;display:inline-block}.btn.p{background:#0f6e64;color:#fff}.btn.dis{opacity:.45}
+.path{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px}.path span{padding:4px 10px;border-radius:14px;border:1px solid #c9d6d6;background:#fff}.path .done{background:#e5f6ee;color:#11734b;border-color:#bfe5d2}.path .now{background:#0f6e64;color:#fff;border-color:#0f6e64;font-weight:600}
+.bad{outline:2px solid #b42318;outline-offset:3px;border-radius:14px}
+.a4{background:#fff;border-radius:6px;box-shadow:0 6px 24px rgba(0,0,0,.15);padding:30px 34px;font:12.5px/1.55 Arial,sans-serif;color:#111}
+.a4 table{font-size:12px}.a4 th{color:#111;background:#eef4f3;border:1px solid #cfdcdc}.a4 td{border:1px solid #dde5e5}
+.py{background:#fff6dc;color:#8a5a00}
+</style></head><body><div class="wrap">
+<h1>Interested stage and quotation PDF</h1><div class="sub">Two changes in the client record of New Clients.</div>
+<div class="legend" style="margin-top:12px"><b>What changes</b><br>
+<span class="n">1</span> The step line shows the stage the client is in now, not the next one. After "Mark interested" it shows <b>Interested</b> as the current step; <b>Quotation</b> becomes current only when a quotation is made.<br>
+<span class="n">2</span> Every approved quotation version gets a <b>⬇ PDF</b> button. A version waiting for approval, or rejected, has no PDF. With no approval workflow, every version has it.<br>
+<span class="n">3</span> The PDF is on the company letterhead (the same one as the letters): quotation number, date, valid till, client details, the guards and rate table, GST, monthly total in words, terms, and who prepared and approved it.<br>
+<span class="n">4</span> The terms and the validity days are set once in <b>Core Setting → New Clients → Quotation terms</b>. Admin can change them.<br>
+<span class="n">5</span> The Quotations tab also gets a ⬇ PDF button on each line (latest approved version).</div>
+<div class="grid">
+<div><p class="lab">Step line after "Mark interested" <span class="n">1</span></p>
+<div class="card"><small style="color:#5b6b6b">Now (wrong: looks like the client is in Quotation)</small><div class="path" style="margin:6px 0 12px"><span class="done">Visit ✓</span><span class="done">Follow-up ✓</span><span class="done">Interested ✓</span><span class="now bad">Quotation</span><span>Final</span><span>Deployment date</span><span>Active Client</span></div>
+<small style="color:#5b6b6b">After the change</small><div class="path" style="margin-top:6px"><span class="done">Visit ✓</span><span class="done">Follow-up ✓</span><span class="now">Interested</span><span>Quotation</span><span>Final</span><span>Deployment date</span><span>Active Client</span></div>
+<small style="color:#5b6b6b;display:block;margin-top:10px">After a quotation is made</small><div class="path" style="margin-top:6px"><span class="done">Visit ✓</span><span class="done">Follow-up ✓</span><span class="done">Interested ✓</span><span class="now">Quotation V2</span><span>Final</span><span>Deployment date</span><span>Active Client</span></div></div>
+<p class="lab" style="margin-top:16px">Client record → Quotation <span class="n">2</span></p>
+<div class="card"><table><thead><tr><th>Version</th><th>Date</th><th style="text-align:right">Rate / guard</th><th style="text-align:right">Month with GST</th><th>Approval</th><th></th></tr></thead><tbody>
+<tr><td>V1</td><td>02/12/26</td><td style="text-align:right">₹18,500</td><td style="text-align:right">₹6,54,900</td><td><span class="pill pg">Approved ✓</span></td><td><span class="btn">⬇ PDF</span></td></tr>
+<tr><td>V2 <span class="pill pb">Latest</span></td><td>12/12/26</td><td style="text-align:right">₹17,800</td><td style="text-align:right">₹6,30,120</td><td><span class="pill pg">Approved ✓</span></td><td><span class="btn p">⬇ PDF</span></td></tr>
+<tr><td>V3</td><td>15/12/26</td><td style="text-align:right">₹17,600</td><td style="text-align:right">₹6,23,040</td><td><span class="pill py">Approval pending</span></td><td><small style="color:#5b6b6b">PDF after approval</small></td></tr></tbody></table></div>
+<p class="lab" style="margin-top:16px">Core Setting → New Clients → Quotation terms <span class="n">4</span></p>
+<div class="card" style="font-size:13px"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">Valid for <span style="border:1px solid #c9d6d6;border-radius:8px;padding:4px 10px">30</span> days</div>
+<div style="border:1px solid #c9d6d6;border-radius:8px;padding:8px 10px;line-height:1.7">1. Rates are for one guard per month for the shift shown. Weekly offs are covered by relievers.<br>2. Rates include PF, ESIC, bonus and uniform as per law.<br>3. GST at 18% is extra.<br>4. The bill is raised monthly and is payable within 7 days.<br>5. Rates change when the government revises the minimum wages.</div></div>
+</div>
+<div><p class="lab">The PDF (A4) <span class="n">3</span></p>
+<div class="a4">
+<div style="display:flex;gap:12px;align-items:center;border-bottom:3px solid #0f766e;padding-bottom:10px"><div style="width:48px;height:48px;border-radius:10px;background:#0f766e;color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center">S</div><div><div style="font-size:18px;font-weight:700;color:#0f766e">Shield Security Services Pvt Ltd</div><div style="font-size:11px">12, MG Road, Indore 452001 · +91 731 400 0000 · info@shieldsec.in<br>GSTIN 23ABCDE1234F1Z5 · PSARA licence MP/123/2024</div></div></div>
+<div style="display:flex;justify-content:space-between;margin-top:12px"><span><b>Quotation No:</b> QTN-0007 · V2</span><span><b>Date:</b> 12/12/2026 · <b>Valid till:</b> 11/01/2027</span></div>
+<div style="margin-top:10px"><b>To,</b><br>Jay Shree Krishna Steel<br>Plot 44, Sector F, Sanwer Road, Indore 452015<br>GSTIN 23AAACJ1111K1Z2<br><b>Kind attn:</b> Mr. Mehta, Admin Manager · 98260 00000</div>
+<p style="margin:10px 0"><b>Subject:</b> Quotation for security services at Sanwer Road, Indore</p>
+<p style="margin:0 0 8px">Thank you for the meeting. As discussed, we are pleased to quote for the security services below.</p>
+<table><thead><tr><th>#</th><th>Service</th><th style="text-align:right">Guards</th><th>Shift</th><th style="text-align:right">Rate / guard / month</th><th style="text-align:right">Amount / month</th></tr></thead><tbody>
+<tr><td>1</td><td>Security guard (male)</td><td style="text-align:right">26</td><td>8 h · day 22, night 4</td><td style="text-align:right">₹17,800</td><td style="text-align:right">₹4,62,800</td></tr>
+<tr><td>2</td><td>Lady security guard</td><td style="text-align:right">4</td><td>8 h · day</td><td style="text-align:right">₹17,800</td><td style="text-align:right">₹71,200</td></tr>
+<tr><td colspan="5" style="text-align:right">Total before GST (30 guards)</td><td style="text-align:right">₹5,34,000</td></tr>
+<tr><td colspan="5" style="text-align:right">GST 18%</td><td style="text-align:right">₹96,120</td></tr>
+<tr><td colspan="5" style="text-align:right"><b>Total per month</b></td><td style="text-align:right"><b>₹6,30,120</b></td></tr></tbody></table>
+<div style="font-size:11.5px;margin-top:4px"><i>Rupees Six Lakh Thirty Thousand One Hundred Twenty only per month</i></div>
+<div style="margin-top:10px"><b>Terms</b><ol style="margin:4px 0 0 18px;padding:0;font-size:11.5px"><li>Rates are for one guard per month for the shift shown. Weekly offs are covered by relievers.</li><li>Rates include PF, ESIC, bonus and uniform as per law.</li><li>GST at 18% is extra.</li><li>The bill is raised monthly and is payable within 7 days.</li><li>Rates change when the government revises the minimum wages.</li></ol></div>
+<div style="display:flex;justify-content:space-between;margin-top:18px;font-size:11.5px"><div><b>Prepared by</b><br>Ramesh Yadav, Field Officer<br>98270 00000</div><div style="text-align:right"><b>For Shield Security Services Pvt Ltd</b><br><br>Authorised signatory<br><span style="color:#444">Digitally approved by Rajesh Kumar, Vikram Singh · 13/12/2026</span></div></div>
+<div style="margin-top:12px;border-top:1px solid #bbb;padding-top:5px;font-size:10px;color:#555;text-align:center">This is a system generated quotation.</div>
+</div>
+<p class="lab" style="margin-top:14px">Quotations tab <span class="n">5</span></p>
+<div class="card" style="font-size:13px">Jay Shree Krishna Steel · V1 ₹18,500 → V2 ₹17,800 · <span class="pill pb">Negotiation</span> · 2 days &nbsp; <span class="btn">⬇ PDF</span></div>
+</div></div></div></body></html>
