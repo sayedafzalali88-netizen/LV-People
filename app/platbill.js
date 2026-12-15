@@ -118,6 +118,7 @@ function payModal(){const i=cur();if(!i)return;const due=Math.max(0,+i.total-pai
 /* ---------- client details window ---------- */
 /* one page: company and GST, contact, plan and billing, modules and admins, bills. It opens read-only; Edit turns the client's own details into fields */
 let DET={id:null,edit:false};
+try{window.viewReset(DET)}catch(e){}
 const DSTY='.pbd{max-width:960px!important;padding-bottom:0!important}.pbd .acts{position:sticky;bottom:0;background:var(--card);margin:12px -22px 0;padding:12px 22px;border-top:1px solid var(--line);z-index:1}.pbdg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}.pbds{border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0}.pbds h4{margin:0 0 8px;font-size:13px;color:var(--teal,#0e5a4c)}.pbkv{display:grid;grid-template-columns:minmax(8em,auto) minmax(0,1fr);gap:6px 12px;font-size:13px;align-items:baseline}.pbkv>span{color:var(--muted)}.pbkv>b{font-weight:600;overflow-wrap:anywhere}.pbkv .inp{margin:0;padding:6px 9px}.pbds .pbw{grid-column:1/-1}@media(max-width:720px){.pbdg{grid-template-columns:minmax(0,1fr)}.pbkv{grid-template-columns:minmax(0,1fr)}.pbkv>span{margin-top:4px}}';
 function detBody(){const c=PB.cl.find(x=>x.id===DET.id);if(!c)return'';const p=prof(c), tm=terms(c), E=esc, ED=DET.edit;
   const miss=`<i style="color:var(--bad);font-style:normal">${L('not filled','नहीं भरा')}</i>`;

@@ -78,6 +78,7 @@ try{SCHEDJOBS.push(['Open Positions: internal applications, new vacancy notice, 
 
 /* ---------- the page ---------- */
 const S={q:'',br:''};
+try{window.viewReset(S)}catch(e){}
 function card(v,hr){const ap=applied(v), why=whyNot(v), pos=+v.positions||1, jd=v.jd||{};
   const pill=v.opHide?`<span class="op-pill op-hid">${L('Hidden from employees','कर्मचारियों से छिपी')}</span>`:ap?`<span class="op-pill op-mine">${L('You applied','आपने आवेदन किया')}</span>`:isNew(v)?`<span class="op-pill op-new">${L('New','नई')}</span>`:'';
   return `<div class="card op-job" data-optext="${esc_((post(v)+' '+br(v)).toLowerCase())}" data-opbrid="${esc_(v.branch)}">

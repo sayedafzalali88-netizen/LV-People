@@ -45,7 +45,8 @@ const open_=l=>l.stg!=='won'&&l.stg!=='lost';
 const visits=l=>(l.log||[]).filter(x=>x.kind==='visit');
 const lastVisit=l=>{const v=visits(l);return v.length?v[v.length-1].d:(l.at||'')};
 const FAR=300;
-const SL={tab:'mine',lid:null,mode:null,br:'',fo:'',q:'',cf:'all',ff:'now',gps:null,gpsErr:'',photo:'',draft:null};window.slState=SL;
+const SL={tab:'mine',lid:null,mode:null,br:'',fo:'',q:'',cf:'all',ff:'now',gps:null,gpsErr:'',photo:'',draft:null}
+try{window.viewReset(SL)}catch(e){};window.slState=SL;
 /* the stage a person reads */
 const stView=l=>l.sent?[L('Active Client ✓','एक्टिव क्लाइंट ✓'),'p-ok']:l.stg==='won'?[L('Final','फ़ाइनल'),'p-ok']:l.stg==='lost'?[stgName('lost'),'sl-m']:l.stg==='int'?[stgName('int'),'p-ok']:l.stg==='fu'?[stgName('fu'),'sl-b']:[L('Quotation','कोटेशन')+(l.stg==='neg'?' V'+(l.q||[]).length:''),'p-teal'];
 /* ---------- location ---------- */

@@ -69,7 +69,8 @@ function sweep(){const t=T0();if(sweep.day===t&&sweep.n===CLMAP.length)return;sw
     if(left<0){const b=m.back&&CLMAP.find(x=>+x.id===+m.back), bc=b&&!b.end&&cliOf(b.cl);
       notify([fo],`${L('Fixed mapping ended','तय अवधि की मैपिंग ख़त्म हुई')} ${fd(m.to)}: ${e.name} · ${c.name}${bc?'. '+L('Back to','वापस')+' '+bc.name:''}`,{page:'clientlive'},'CLEND|'+m.id)}})}
 /* ---------- state ---------- */
-const CL={v:'dash',cid:null,q:'',br:'',eq:'',pick:null,pt:'P',un:null,ext:null,tab:'sites',fs:null,ms:null,mp:null};window.clState=CL;
+const CL={v:'dash',cid:null,q:'',br:'',eq:'',pick:null,pt:'P',un:null,ext:null,tab:'sites',fs:null,ms:null,mp:null}
+try{window.viewReset(CL)}catch(e){};window.clState=CL;
 /* ---------- dashboard ---------- */
 /* people mapped on a day, site by site and post by post */
 function fill(c,d){const out={};sitesOf(c).forEach(s=>{out[s.id]={s,n:0,posts:{}};postsOf(s).forEach(p=>out[s.id].posts[p.id]={p,n:0})});

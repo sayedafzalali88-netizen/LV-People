@@ -34,6 +34,7 @@ const mkName=mk=>{try{return mkP(mk)}catch(e){return mk}};
 const prevMk=mk=>{const y=+mk.slice(0,4), m=+mk.slice(5,7);return m===1?`${y-1}-12`:`${y}-${p2(m-1)}`};
 const mkList=()=>{const out=[];let m=curMk();for(let i=0;i<13;i++){out.push(m);m=prevMk(m)}return out};
 const S={amk:null,bmk:null,rq:'',rk:'R',rd:'',asite:null,rsite:null,rpost:null};
+try{window.viewReset(S)}catch(e){}
 const wdN=d=>['Su','Mo','Tu','We','Th','Fr','Sa'][new Date(d+'T00:00:00Z').getUTCDay()];
 
 /* ---------- the month of a client: open, submitted or locked ---------- */
