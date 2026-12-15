@@ -501,6 +501,25 @@ async function refreshLive(force){
     const ae=document.activeElement;if(!ae||!['INPUT','TEXTAREA','SELECT'].includes(ae.tagName))render()}
   catch(e){console.warn('refresh',e)}finally{LIVE.refreshing=false}}
 LIVE.refresh=refreshLive;
+/* changing the page pulls only the records changed on the server since the last pull (a decision made by someone else shows without a full reload) */
+LIVE.qAt=new Date(Date.now()-10*60000).toISOString();
+async function quickPull(){
+  if(!LIVE.on||LIVE.platform||!LIVE.profile||LIVE.refreshing||LIVE.quick)return;
+  if(Date.now()-(LIVE.quickT||0)<8000)return;LIVE.quickT=Date.now();LIVE.quick=true;
+  try{await syncNow();while(LIVE.busy)await new Promise(r=>setTimeout(r,200));
+    const since=new Date(new Date(LIVE.qAt).getTime()-60000).toISOString();
+    const r=await sb.from('app_store').select('store,key,data,updated_at').gt('updated_at',since).limit(1000);if(r.error)throw r.error;
+    let changed=false;
+    for(const row of r.data||[]){if(row.updated_at>LIVE.qAt)LIVE.qAt=row.updated_at;
+      const n=row.store, v=ref(n);if(v==null||typeof v!=='object')continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});const raw=JSON.stringify(row.data);if(snap[row.key]===raw)continue;
+      if(Array.isArray(v)){const [t,x]=[row.key.slice(0,row.key.indexOf(':')),row.key.slice(row.key.indexOf(':')+1)];
+        if(t==='id'){const i=v.findIndex(o=>o&&String(o.id)===x);if(i>=0)v[i]=row.data;else v.push(row.data)}else if(t==='i')v[+x]=row.data;else continue}
+      else if(row.key.startsWith('k:'))v[row.key.slice(2)]=row.data;else continue;
+      snap[row.key]=raw;changed=true}
+    if(changed&&!document.querySelector('.modal-bg')){const ae=document.activeElement;if(!ae||!['INPUT','TEXTAREA','SELECT'].includes(ae.tagName))render()}}
+  catch(e){console.warn('quick',e)}finally{LIVE.quick=false}}
+LIVE.quickPull=quickPull;
+try{(window.PAGE_RESET=window.PAGE_RESET||[]).push(()=>setTimeout(quickPull,0))}catch(e){}
 window.addEventListener('focus',()=>refreshLive(false));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLive(false)});
 setInterval(()=>refreshLive(true),5*60000);
