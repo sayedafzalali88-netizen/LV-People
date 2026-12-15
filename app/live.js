@@ -209,7 +209,7 @@ async function syncStores(){
   /* a reporting manager also saves the shift and weekly off of the own team */
   const mgr=LIVE.profile.role==='manager';
   /* a session goes up before its attendance and review: the server looks at the session */
-  const order=[...CONFIG,...DATASTORES];if(!hr){const first=n=>n==='SRC.tsess'?2:n==='SLT'?1:0;order.sort((a,b)=>first(b)-first(a))}
+  const order=[...CONFIG,...DATASTORES];if(!hr){const first=n=>n==='SRC.tsess'||n==='WFI'?2:n==='SLT'?1:0;order.sort((a,b)=>first(b)-first(a))}
   for(const n of order){if(!hr&&!EMPSTORES.includes(n)&&!TR_STORES.includes(n)&&!(mgr&&['ASSIGN','WOD','WOH','SHOV'].includes(n))&&!(apSyncGate(n)&&apAny()))continue;const items=itemsOf(n);if(!items)continue;const snap=LIVE.stSnap[n]||(LIVE.stSnap[n]={});
     let up=[];for(const k of Object.keys(items)){const raw=JSON.stringify(items[k]);if(raw===undefined||snap[k]===raw)continue;let d=items[k];
       if(raw.includes('"data:')||raw.includes('token=')){const bk=n+'|'+k, mark=raw.length;LIVE.badFile=LIVE.badFile||{};if(LIVE.badFile[bk]===mark)continue;
@@ -221,8 +221,8 @@ async function syncStores(){
     else{/* not HR: only own requests and the team's approvals go to the server, one by one; the server checks each */
       const me=LIVE.rev.emps[LIVE.profile.employee_id], team=new Set(DATA.emps.filter(e=>+e.mgr===me).map(e=>e.id));
       const mine=up.filter(x=>apSyncOk(n,x.data)||(['ENC','XIT','XPAY'].includes(n)?reqSend(n,x,me,snap):n==='SLASG'?lrSend(n,x.key,x.data,me):['SLT','SLP','SLCERT'].includes(n)&&lrSend(n,x.key,x.data,me)?true:mgr&&['ASSIGN','WOD','WOH','SHOV'].includes(n)?teamIds(me).has(+x.data.emp):TR_STORES.includes(n)?trMine(n,x.data,me)||(n==='SRC.ttest'&&involved(x.data,me,team,n,x.key)):involved(x.data,me,team,n,x.key)));up.filter(x=>!mine.includes(x)).forEach(x=>snap[x.key]=JSON.stringify(x.data));
-      for(const x of mine){const r=await sb.from('app_store').upsert(x);if(r.error){LIVE.err=r.error.message;try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}}
-      up=mine}
+      const bad=new Set();for(const x of mine){const r=await sb.from('app_store').upsert(x);if(r.error){const bk=n+'|'+x.key+'|'+JSON.stringify(x.data).length;LIVE.badSave=LIVE.badSave||{};const again=LIVE.badSave[bk];LIVE.badSave[bk]=(again||0)+1;if(again>=2){snap[x.key]=JSON.stringify(x.data);continue}bad.add(x);LIVE.err=r.error.message;if(!again)try{toast(L('Not saved: ','सेव नहीं हुआ: ')+r.error.message)}catch(e){}}}
+      up=mine.filter(x=>!bad.has(x))}
     if(gone.length){const r=await sb.from('app_store').delete().eq('store',n).in('key',gone);if(r.error)throw r.error}
     up.forEach(x=>snap[x.key]=JSON.stringify(x.data));gone.forEach(k=>delete snap[k])}
 }
