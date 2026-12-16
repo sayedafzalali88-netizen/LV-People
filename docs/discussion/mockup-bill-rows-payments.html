@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+</style></head><body>
+<h1>Bills month-wise → Generate bill → Client &amp; FO → Record payment bill-wise</h1><p class="s">Green Valley Society (Demo)</p>
+<div class="cap">1. Billing tab · HR / Admin (Rahul)</div>
+<div class="card"><table><tr><th>Month</th><th>Attendance</th><th>Client approval</th><th>Bill</th><th class="r">Amount</th><th>Status</th><th></th></tr>
+<tr><td><b>Nov-2026</b></td><td><span class="pill g">Locked</span></td><td><span class="pill g">Approved · Mr Mehta · 02 Dec</span></td><td>—</td><td class="r">₹57,820 <small>(preview)</small></td><td><span class="pill y">Ready to bill</span></td><td><span class="btn bp">Generate bill</span></td></tr>
+<tr><td><b>Oct-2026</b></td><td><span class="pill g">Locked</span></td><td><span class="pill gr">Approved by mail</span></td><td>INV-0011</td><td class="r">₹56,640</td><td><span class="pill t">Sent</span></td><td><span class="btn bo">View</span><span class="btn bo">Bill PDF</span><span class="btn bo">Attendance PDF</span></td></tr>
+<tr><td><b>Dec-2026</b></td><td><span class="pill y">Submitted</span></td><td><span class="pill y">Waiting for client</span></td><td>—</td><td class="r">—</td><td><span class="pill gr">Not ready</span></td><td></td></tr></table></div>
+<div class="row"><div style="flex:1.2"><div class="cap">2. Click "Generate bill" → full bill page</div>
+<div class="card"><b>Bill · Nov-2026 · Green Valley Society</b> <span class="pill y">Draft</span>
+<table style="margin-top:6px"><tr><td>Contract: 4 × ₹14,000</td><td class="r">₹56,000.00</td></tr><tr><td>Short duty: 15 × ₹466.67 <small>(1 duty = rate ÷ 30)</small></td><td class="r" style="color:#c22">− ₹7,000.00</td></tr><tr><td>Extra duty: 0</td><td class="r">₹0.00</td></tr><tr><td><b>Taxable amount</b></td><td class="r"><b>₹49,000.00</b></td></tr><tr><td>CGST 9% + SGST 9%</td><td class="r">₹8,820.00</td></tr><tr><td><b>Invoice total</b></td><td class="r"><b>₹57,820</b></td></tr></table>
+<small>Guard-wise duty sheet (annexure) is attached below the bill.</small><div style="margin-top:8px;text-align:right"><span class="btn bo">Cancel</span><span class="btn bp">Submit &amp; generate bill</span></div><small>On submit: invoice number given (INV-0012), bill goes to the client portal and to the FO.</small></div></div>
+<div style="flex:1"><div class="cap">3. FO (Kabir) · Billing tab (read only)</div>
+<div class="card"><table><tr><th>Month</th><th>Bill</th><th class="r">Amount</th><th>Status</th><th></th></tr><tr><td>Nov-2026</td><td>INV-0012</td><td class="r">₹57,820</td><td><span class="pill t">Sent</span></td><td><span class="btn bo">Bill PDF</span><span class="btn bo">Attendance PDF</span></td></tr></table>
+<small>Attendance PDF = full day-wise P/A/WO sheet, guard-wise totals, client approval line, signature space. Print and attach with the bill, or mail.</small></div>
+<div class="cap">4. Client portal · Bills</div>
+<div class="card"><table><tr><th>Month</th><th>Bill</th><th class="r">Amount</th><th>Status</th><th></th></tr><tr><td>Nov-2026</td><td>INV-0012</td><td class="r">₹57,820</td><td><span class="pill rd">Unpaid</span></td><td><span class="btn bo">Bill PDF</span><span class="btn bo">Attendance PDF</span></td></tr></table></div></div></div>
+<div class="row"><div style="flex:1.4"><div class="cap">5. Payments tab · bill-wise rows (HR / Accounts)</div>
+<div class="card"><table><tr><th>Bill</th><th>Month</th><th class="r">Bill amount</th><th class="r">Received</th><th class="r">Outstanding</th><th>Due</th><th></th></tr>
+<tr><td>INV-0012</td><td>Nov-2026</td><td class="r">₹57,820</td><td class="r">₹0</td><td class="r"><b>₹57,820</b></td><td>01 Jan</td><td><span class="btn bp">Record payment</span></td></tr>
+<tr><td>INV-0011</td><td>Oct-2026</td><td class="r">₹56,640</td><td class="r">₹56,640</td><td class="r">₹0</td><td><span class="pill g">Paid</span></td><td><span class="btn bo">History</span></td></tr></table></div></div>
+<div><div class="cap">6. Record payment</div><div class="modal"><b>Record payment · INV-0012 · ₹57,820</b>
+<div class="f"><label>Date received</label><div>05 Jan 2027</div></div><div class="f"><label>Amount received</label><div>₹57,820</div></div><div class="f"><label>TDS cut by client</label><div>₹0</div></div><div class="f"><label>Mode</label><div>NEFT / RTGS / UPI / Cheque</div></div><div class="f"><label>UTR / Cheque no.</label><div>UTIB000123456</div></div><div class="f"><label>Note</label><div>—</div></div>
+<div style="text-align:right;margin-top:8px"><span class="btn bo">Cancel</span><span class="btn bp">Save payment</span></div></div></div></div>
+</body></html>
