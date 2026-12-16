@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+</head><body>
+.chk{display:inline-block;width:13px;height:13px;border:1.5px solid #0f766e;border-radius:3px;vertical-align:-2px;margin-right:4px}.on{background:#0f766e}
+.rad{display:inline-block;width:12px;height:12px;border:1.5px solid #0f766e;border-radius:50%;vertical-align:-2px;margin-right:4px}.ron{box-shadow:inset 0 0 0 3px #fff;background:#0f766e}
+.st{display:inline-block;background:#e6f4f1;color:#0f766e;font-weight:700;border-radius:6px;padding:4px 9px;font-size:12px;margin-right:8px}
+.flow{display:flex;gap:6px;align-items:center;font-size:12px;flex-wrap:wrap}.flow span.b{background:#fff;border:1px solid #cfd8dc;border-radius:7px;padding:5px 9px}
+</style></head><body>
+<h1>Comp-off apne aap · Step 3 sirf Extra pay</h1><p class="s">Rule me har din-type (Weekly off / Holiday) ke liye ek hi chuna jaayega: Comp-off YA Extra pay.</p>
+
+<div class="row">
+<div style="flex:1">
+<div class="cap">1 · Rule (Step 3 → Rule)</div>
+<div class="modal" style="width:auto">
+<b>Weekly off / holiday par kaam ka rule</b>
+<table style="margin-top:8px"><tr><th></th><th>Comp-off (leave)</th><th>Extra pay (salary)</th></tr>
+<tr><td>Weekly off par kaam</td><td><span class="rad ron"></span>Comp-off</td><td><span class="rad"></span>Extra pay <small>(SLA: 1 din)</small></td></tr>
+<tr><td>Holiday par kaam</td><td><span class="rad ron"></span>Comp-off</td><td><span class="rad"></span>Extra pay <small>(SLA: 2 din)</small></td></tr></table>
+<div class="f"><label>Comp-off kitne din me lena hai</label><div>30 din</div></div>
+<small>Comp-off: punch aane ke agle din apne aap workflow shuru. Extra pay: month-end par Step 3 se.</small>
+<div style="margin-top:8px"><span class="btn bp">Save</span></div></div>
+
+<div class="cap">2 · Comp-off ka flow (roz apne aap, koi button nahi)</div>
+<div class="card"><div class="flow"><span class="b">Punch: 3 Nov (Holiday) 9:12–6:10</span>→<span class="b">Agle din system entry banata hai</span>→<span class="b">Reporting Manager approve</span>→<span class="b">HR Manager approve</span>→<span class="b"><b>Leave balance +1 Comp-off</b><br><small>3 Dec tak lena hai</small></span></div>
+<div style="margin-top:8px"><small>Employee ko notification: "Comp-off jud gaya: 1 din, 3 Nov ke liye". Reject hone par bhi notification.</small></div></div>
+
+<div class="cap">3a · Step 3 jab rule = Comp-off (sirf jaankari)</div>
+<div class="card" style="display:flex;align-items:center"><span class="st">Step 3</span><div style="flex:1"><b>Comp-off (weekly off / holiday work)</b> <i style="color:#889">(apne aap chalta hai)</i><br>
+• Mile 38 &nbsp; • Manager ke paas <b>12</b> &nbsp; • HR ke paas <b>6</b> &nbsp; • Leave me jude <b>18</b> &nbsp; • Reject 2</div><span class="btn bo">Rule</span><span class="btn bo">View</span> <span style="color:#11683f;font-size:18px">✓</span></div>
+<small>Salary ko rokta nahi: comp-off ka paisa se lena-dena nahi.</small>
+</div>
+
+<div style="flex:1.15">
+<div class="cap">3b · Step 3 jab rule = Extra pay</div>
+<div class="card" style="display:flex;align-items:center"><span class="st">Step 3</span><div style="flex:1"><b>Weekly off / holiday work — Extra pay</b><br>• Mile 38 &nbsp; • Approval me 0 &nbsp; • Approved 0</div><span class="btn bo">Rule</span><span class="btn bp">Calculate (38)</span><span class="btn bo">View</span></div>
+
+<div class="cap">4 · Calculate dabane par pehle LIST khulegi</div>
+<div class="modal" style="width:auto">
+<b>Nov-2026 · Extra pay ke liye 38 din</b> <small>— untick karein jo nahi bhejna</small>
+<table style="margin-top:6px"><tr><th><span class="chk on"></span></th><th>Employee</th><th>Date</th><th>Type</th><th>In–Out</th><th class="r">Extra din</th><th class="r">Amount</th></tr>
+<tr><td><span class="chk on"></span></td><td>Rahul Sharma</td><td>03 Nov</td><td><span class="pill g">Holiday</span></td><td>09:34–06:21</td><td class="r">2</td><td class="r">₹3,200</td></tr>
+<tr><td><span class="chk on"></span></td><td>Priya Verma</td><td>03 Nov</td><td><span class="pill g">Holiday</span></td><td>09:12–06:10</td><td class="r">2</td><td class="r">₹2,800</td></tr>
+<tr><td><span class="chk on"></span></td><td>Sana Ali</td><td>01 Nov</td><td><span class="pill y">Weekly off</span></td><td>09:56–07:36</td><td class="r">1</td><td class="r">₹1,100</td></tr>
+<tr><td><span class="chk"></span></td><td>Imran Sheikh</td><td>01 Nov</td><td><span class="pill y">Weekly off</span></td><td>09:53–07:26</td><td class="r">1</td><td class="r" style="color:#aaa">—</td></tr>
+<tr><td colspan="7"><small>… 34 aur</small></td></tr>
+<tr><td></td><td colspan="4"><b>Chune gaye 37 · 18 employees</b></td><td class="r"><b>58</b></td><td class="r"><b>₹61,400</b></td></tr></table>
+<div style="margin-top:10px"><span class="btn bp">Approval ke liye bhejein (Manager → HR)</span><span class="btn bo">Cancel</span></div>
+<small>Untick wale "Nahi diya" mark honge, dobara nahi aayenge. Approve hone ke baad hi salary me judega.</small></div>
+</div></div>
+<p class="s" style="margin-top:12px">Amount sirf udaharan hai.</p>
+</body></html>
