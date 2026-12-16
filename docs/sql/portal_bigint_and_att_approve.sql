@@ -22,7 +22,7 @@ begin
   -- store_guard: the client portal may set only the "cap" (approval) of a CLMON row, and only through portal_att_approve
   d := pg_get_functiondef('app_private.store_guard'::regproc);
   d := replace(d, E'  if tg_op = ''DELETE'' then raise exception ''Not allowed''; end if;\n',
-    E'  if tg_op = ''DELETE'' then raise exception ''Not allowed''; end if;\n  -- the client portal approves a submitted month: only the "cap" field of CLMON, only through portal_att_approve\n  if tg_op = ''UPDATE'' and new.store = ''CLMON'' and current_setting(''app.portal_cap'', true) = ''1'' and (old.data - ''cap'') = (new.data - ''cap'') and old.data->''cap'' is null then return new; end if;\n');
+    E'  if tg_op = ''DELETE'' then raise exception ''Not allowed''; end if;\n  -- the client portal approves a submitted month: only the "cap" field of CLMON, only through portal_att_approve\n  if tg_op = ''UPDATE'' and new.store = ''CLMON'' and current_setting(''app.portal_cap'', true) = ''1'' and (old.data - ''cap'') = (new.data - ''cap'') and coalesce(old.data->''cap'',''null''::jsonb) = ''null''::jsonb then return new; end if;\n');
   if d not like '%app.portal_cap%' then raise exception 'store_guard patch did not apply'; end if;
   execute d;
 end $$;
@@ -46,7 +46,7 @@ begin
   update public.app_store set data = data || jsonb_build_object('cap', jsonb_build_object(
       'by', me.name, 'uid', me.user_id, 'at', to_char(now() at time zone 'Asia/Kolkata','YYYY-MM-DD"T"HH24:MI'), 'sum', p_sum))
    where client_id = me.client_id and store = 'CLMON' and (data->>'cl') = me.cl::text and data->>'mk' = p_mk
-     and data->>'st' = 'sub' and data->'cap' is null;
+     and data->>'st' = 'sub' and coalesce(data->'cap','null'::jsonb) = 'null'::jsonb;
   get diagnostics n = row_count;
   perform set_config('app.portal_cap', '', true);
   if n = 0 then raise exception 'This month is not waiting for your approval'; end if;
