@@ -121,6 +121,12 @@ function bStat(b,al){if(b.st==='old')return['old',L('Replaced','बदला ग
   if(got>0)return['part',L('Part paid','कुछ मिला'),'p-teal'];return b.st==='sent'?['sent',L('Sent','भेजा'),'p-teal']:['appr',L('Approved','मंज़ूर'),'p-teal']}
 
 /* ---------- Attendance tab ---------- */
+/* the client's approval of the month (client portal), or HR's note when the client approved outside the portal */
+const fdt_=x=>{x=String(x||'');return x?fd(x.slice(0,10))+(x.length>10?' '+x.slice(11,16):''):''};
+function capPill(mon,st){if(!mon)return '';
+  if(mon.cap)return `<span class="pill p-ok" title="${e_(L('The client ticked the declaration','क्लाइंट ने घोषणा पर टिक किया'))}">${L('Client approved','क्लाइंट ने मंज़ूर किया')}: ${e_(mon.cap.by||'')} · ${fdt_(mon.cap.at)}</span>`;
+  if(mon.capOff)return `<span class="pill p-gray" title="${e_(mon.capOff.note||'')}">${L('Approved outside the portal','पोर्टल के बाहर मंज़ूर')}: ${e_(mon.capOff.note||'')}</span>`;
+  return st==='sub'?`<span class="pill p-warn">${L('Waiting for client approval','क्लाइंट की मंज़ूरी बाकी')}</span>`:''}
 function attHTML(c){const ms=mkList(), mk=ms.includes(S.amk)?S.amk:curMk(), st=stOf(c.id,mk), mon=monOf(c.id,mk), H=isHR();
   const E=canMap(c)&&(st==='open'||(st==='sub'&&H)), KA=calc(c,mk), past=mk<curMk(), ss=sitesOf(c), many=ss.length>1;
   const sid=many&&S.asite!=null&&S.asite!==''&&ss.some(x=>+x.id===+S.asite)?+S.asite:null, K=part(KA,sid), Es=x=>E&&canSite(c,siteOf(c,x));
@@ -142,9 +148,10 @@ function attHTML(c){const ms=mkList(), mk=ms.includes(S.amk)?S.amk:curMk(), st=s
   const mySites=ss.filter(x=>x.active!==false&&canSite(c,x)), rs_=mySites.find(x=>+x.id===+(S.rsite!=null?S.rsite:sid))||mySites[0], rps=rs_?postsOf(rs_):[];
   const days=K.dates.length?K.dates:KA.dates;
   return `<div class="tools"><select class="inp" data-clamk style="max-width:170px">${ms.map(m=>`<option value="${m}" ${m===mk?'selected':''}>${mkName(m)}</option>`).join('')}</select>${many?`<select class="inp" data-clasite style="max-width:200px"><option value="">${L('All sites','सभी साइट')}</option>${ss.map(x=>`<option value="${x.id}" ${sid===+x.id?'selected':''}>${e_(x.name)}</option>`).join('')}</select>`:''}${stPill(st)}
-   ${mon&&mon.subBy&&st!=='open'?`<small style="color:var(--muted)">${L('Submitted by','सबमिट')}: ${e_((empOf(mon.subBy)||{}).name||'')} · ${fd(mon.subAt)}</small>`:''}<span class="grow"></span>
+   ${mon&&mon.subBy&&st!=='open'?`<small style="color:var(--muted)">${L('Submitted by','सबमिट')}: ${e_((empOf(mon.subBy)||{}).name||'')} · ${fd(mon.subAt)}</small>`:''}
+   ${capPill(mon,st)}<span class="grow"></span>
    ${st==='open'&&canMap(c)&&past?`<button class="btn btn-p btn-s" data-clsub>${L('Submit month','महीना सबमिट करें')}</button>`:''}
-   ${H&&st!=='lock'&&past?`<button class="btn btn-p btn-s" data-cllock>${L('Lock for billing','बिलिंग के लिए लॉक करें')}</button>`:''}
+   ${H&&st!=='lock'&&past?`<button class="btn ${mon&&mon.cap?'btn-p':'btn-o'} btn-s" data-cllock>${mon&&mon.cap?L('Lock for billing','बिलिंग के लिए लॉक करें'):L('Lock without client approval','क्लाइंट मंज़ूरी के बिना लॉक')}</button>`:''}
    ${H&&st!=='open'?`<button class="btn btn-o btn-s" data-clunlock>${st==='sub'?L('Send back','वापस भेजें'):L('Unlock','अनलॉक')}</button>`:''}</div>
   ${!past?`<small style="color:var(--muted);display:block;margin:-4px 0 8px">${L('Days up to today. The month is submitted and locked after it ends.','आज तक के दिन। महीना ख़त्म होने के बाद सबमिट और लॉक होगा।')}</small>`:''}
   ${many?`<small style="color:var(--muted);display:block;margin:-4px 0 8px">${L('The month is submitted and locked for the whole client, all sites together.','महीना पूरे क्लाइंट का, सभी साइट एक साथ, सबमिट और लॉक होता है।')}</small>`:''}
@@ -267,15 +274,19 @@ function annexDoc(b,c){const s0=b.snap||{rows:[],relief:[],extraRows:[]}, x=b.ca
   ${s.relief.map(r=>`<tr><td></td><td>${e_(r.name)} (relief)${cs(r)}</td><td>${e_(r.code||'')}</td><td class="r">${r.n}</td><td></td></tr>`).join('')}
   ${s.extraRows.map(r=>`<tr><td></td><td>${e_(r.name)} (extra duty)${cs(r)}</td><td>${e_(r.code||'')}</td><td class="r">${r.n}</td><td></td></tr>`).join('')}
   <tr><td colspan="3" class="r">Duties needed</td><td class="r">${s.req}</td><td></td></tr><tr><td colspan="3" class="r">Duties counted (a day counts at most the strength)</td><td class="r"><b>${s.done}</b></td><td></td></tr>
-  <tr><td colspan="3" class="r">Short duties</td><td class="r">${s.short}</td><td></td></tr><tr><td colspan="3" class="r">Extra duties</td><td class="r">${s.extra}</td><td></td></tr></tbody></table></body></html>`}
+  <tr><td colspan="3" class="r">Short duties</td><td class="r">${s.short}</td><td></td></tr><tr><td colspan="3" class="r">Extra duties</td><td class="r">${s.extra}</td><td></td></tr></tbody></table>
+  ${s0.cap?`<p style="margin-top:14px;padding:10px;border:1px solid #9bc9b4;border-radius:8px;font-size:12.5px"><b>Attendance approved by the client</b> on the client portal: ${e_(s0.cap.by||'')} · ${e_(String(s0.cap.at||'').replace('T',' '))}. The client confirmed that the attendance is correct and the services were received.</p>`:s0.capOff?`<p style="margin-top:14px;font-size:12.5px" class="mut">Attendance approved by the client: ${e_(s0.capOff.note||'')}</p>`:''}</body></html>`}
 
 /* the client's own screen (cportal.js) opens the same invoice and duty sheet, with the company details it was given */
 window.clInvoiceDoc=(b,c,o)=>invoiceDoc(b,c,o);window.clAnnexDoc=(b,c)=>annexDoc(b,c);window.clOpenDoc=openDoc;
 /* ---------- reminders ---------- */
-window.clBillSweep=function(){const t=T0();if(clBillSweep.day===t&&clBillSweep.n===CLBILL.length+CLMON.length)return;clBillSweep.day=t;clBillSweep.n=CLBILL.length+CLMON.length;let n=0;
+window.clBillSweep=function(){const t=T0();if(clBillSweep.day===t&&clBillSweep.n===CLBILL.length+CLMON.length+'|'+CLMON.filter(m=>m.cap).length)return;clBillSweep.day=t;clBillSweep.n=CLBILL.length+CLMON.length+'|'+CLMON.filter(m=>m.cap).length;let n=0;
   const hr=(()=>{try{return hrId()}catch(e){return 0}})(), pm=prevMk(curMk());
   CLCLI.forEach(c=>{if(c.active===false)return;const al=allocs(c.id);
     billsOf(c.id).forEach(b=>{if(b.st!=='sent'||!b.due||b.due>=t)return;const o=outOf(b,al);if(o<=0)return;notify([...new Set([+c.fo,hr].filter(Boolean))],`${L('Payment overdue','पेमेंट बकाया')}: ${c.name} · ${b.no} · ${rs(o)} (${L('due','देय')} ${fd(b.due)})`,{page:'clientlive'},'CLDUE|'+b.id);n++});
+    /* the client approved a month on the client portal: HR locks it and makes the bill; the field officer sees it too */
+    CLMON.filter(m=>+m.cl===+c.id&&m.st==='sub'&&m.cap).forEach(m=>{const fo_=[...new Set([+c.fo,...sitesOf(c).map(x=>+x.fo)].filter(Boolean))];
+      notify([...new Set([hr,...fo_].filter(Boolean))],`${L('Client approved the attendance','क्लाइंट ने अटेंडेंस मंज़ूर की')}: ${c.name} · ${mkName(m.mk)} (${m.cap.by||''}). ${L('HR: lock it and make the bill.','HR: लॉक करके बिल बनाएँ।')}`,{page:'clientlive'},'CLCAP|'+c.id+'|'+m.mk+'|'+(m.cap.at||''));n++});
     const fos=[...new Set([+c.fo,...sitesOf(c).filter(x=>x.active!==false).map(x=>+x.fo)].filter(Boolean))];if(fos.length&&+t.slice(8)>=2&&stOf(c.id,pm)==='open'&&(c.start||c.from||'')<=pm+'-31'&&billsOf(c.id).length+CLMAP.filter(m=>+m.cl===+c.id).length){notify(fos,`${L('Submit the attendance of','अटेंडेंस सबमिट करें')} ${mkName(pm)}: ${c.name}`,{page:'clientlive'},'CLSUB|'+c.id+'|'+pm);n++}});return n};
 try{SCHEDJOBS.push(['Client bills overdue and site attendance to submit','बकाया क्लाइंट बिल और सबमिट करने वाली साइट अटेंडेंस',()=>{clBillSweep.day=null;return clBillSweep()}])}catch(e){}
 
@@ -311,8 +322,8 @@ const CL=()=>window.clState||{};
 const curCli=()=>cliOf(CL().cid);
 const takeGps=cb=>{try{navigator.geolocation.getCurrentPosition(p=>cb({lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6),acc:Math.round(p.coords.accuracy)}),()=>cb(null),{timeout:8000,maximumAge:60000})}catch(e){cb(null)}};
 const mapOf=(c,eid,d)=>mapsOn(c.id,d).find(m=>+m.emp===+eid);
-function setMan(c,eid,d,k){let m=manOf(c.id,eid,d);if(!m){const mp=mapOf(c,eid,d);m={id:++seq,cl:c.id,site:mp?siteOf(c,mp.site).id:'',emp:+eid,d,k:k||'P',off:!k,by:meId(),at:T0()};CLDUTY.push(m)}else{if(k){m.k=k;m.off=false}else m.off=true;m.by=meId();m.at=T0()}return m}
-function lock(c,mk){const K=calc(c,mk);let m=monOf(c.id,mk);if(!m){m={id:++seq,cl:c.id,mk};CLMON.push(m)}m.st='lock';m.lockBy=meId();m.lockAt=T0();m.snap=snapOf(K);audit('Running Sites','Attendance locked',c.name,mk+' · '+K.done+' duty')}
+function setMan(c,eid,d,k){let m=manOf(c.id,eid,d);if(!m){const mp=mapOf(c,eid,d);m={id:++seq,cl:c.id,site:mp?siteOf(c,mp.site).id:'',emp:+eid,d,k:k||'P',off:!k,by:meId(),at:T0()};CLDUTY.push(m)}else{const was=m.off?'':m.k;if(was!==(k||'')&&m.at&&m.at<T0())m.h=(m.h||[]).concat({k:was,by:m.by,at:m.at}).slice(-5);if(k){m.k=k;m.off=false}else m.off=true;m.by=meId();m.at=T0()}return m}
+function lock(c,mk){const K=calc(c,mk);let m=monOf(c.id,mk);if(!m){m={id:++seq,cl:c.id,mk};CLMON.push(m)}m.st='lock';m.lockBy=meId();m.lockAt=T0();m.snap=snapOf(K);if(m.cap)m.snap.cap={by:m.cap.by||'',at:m.cap.at||''};audit('Running Sites','Attendance locked',c.name,mk+' · '+K.done+' duty')}
 document.addEventListener('change',ev=>{if(state.page!=='clientlive')return;const t=ev.target;
   if(t.matches('[data-clamk]')){S.amk=t.value;render();return}
   if(t.matches('[data-clbmk]')){S.bmk=t.value;render();return}
@@ -337,14 +348,15 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
     const rp=(document.getElementById('clRp')||{}).value, pt=postsOf(st).find(p=>rp!=null&&rp!==''&&+p.id===+rp)||postOf(st,null,e);
     go.forEach(x=>CLDUTY.push({id:++seq,cl:c.id,site:st.id,post:pt?pt.id:'',emp:+e.id,d:x,k,off:false,by:meId(),at:T0()}));audit('Running Sites',k==='R'?'Relief duty':'Extra duty',e.name+' · '+c.name+(multiOf(c)?' · '+st.name:''),dt+(dt2!==dt?' – '+dt2:''));S.rsite=st.id;S.rq='';S.rd=dt;S.rt=dt2;S.rk=k;toast(go.length+' '+L('day(s) added','दिन जोड़े')+(skipM.length+skipD.length?' · '+(skipM.length+skipD.length)+' '+L('skipped (mapped or already added)','छोड़े (मैप्ड या पहले से)'):''));render();return}
   if(d.cldel){const x=CLDUTY.find(y=>+y.id===+d.cldel);if(!E||!x||!canSite(c,siteOf(c,x.site)))return;if(x){x.off=true;x.by=meId();x.at=T0()}render();return}
-  if('clsub' in d){if(!canMap(c)||stA!=='open')return;let m=monOf(c.id,mkA);if(!m){m={id:++seq,cl:c.id,mk:mkA};CLMON.push(m)}m.st='sub';m.subBy=meId();m.subAt=T0();
-    audit('Running Sites','Attendance submitted',c.name,mkA);try{notify([hrId()],`${L('Site attendance submitted','साइट अटेंडेंस सबमिट')}: ${c.name} · ${mkName(mkA)}. ${L('Lock it for billing.','बिलिंग के लिए लॉक करें।')}`,{page:'clientlive'},'CLSUBD|'+c.id+'|'+mkA)}catch(e){}toast(L('Submitted to HR','HR को सबमिट हुआ'));render();return}
-  if('cllock' in d){if(!H||mkA>=curMk())return;const K=calc(c,mkA), noData=(K.has||[]).length&&K.has.every(h=>!h[1]);
+  if('clsub' in d){if(!canMap(c)||stA!=='open')return;let m=monOf(c.id,mkA);if(!m){m={id:++seq,cl:c.id,mk:mkA};CLMON.push(m)}m.st='sub';m.subBy=meId();m.subAt=T0();m.cap=null;m.capOff=null;
+    audit('Running Sites','Attendance submitted',c.name,mkA);try{notify([hrId()],`${L('Site attendance submitted','साइट अटेंडेंस सबमिट')}: ${c.name} · ${mkName(mkA)}. ${L('The client approves it on the client portal, then lock it for billing.','क्लाइंट पोर्टल पर मंज़ूर करेगा, फिर बिलिंग के लिए लॉक करें।')}`,{page:'clientlive'},'CLSUBD|'+c.id+'|'+mkA)}catch(e){}toast(L('Submitted. The client approves it on the client portal, then HR locks it.','सबमिट हुआ। क्लाइंट पोर्टल पर मंज़ूर करेगा, फिर HR लॉक करेगा।'));render();return}
+  if('cllock' in d){if(!H||mkA>=curMk())return;const K=calc(c,mkA), noData=(K.has||[]).length&&K.has.every(h=>!h[1]), m0=monOf(c.id,mkA);
+    let off=null;if(!(m0&&m0.cap)){const nt=prompt(L('The client has not approved this month on the client portal. How did the client approve it? (e.g. "by mail on 2 Dec")','क्लाइंट ने यह महीना पोर्टल पर मंज़ूर नहीं किया। क्लाइंट ने कैसे मंज़ूर किया? (जैसे "2 दिसंबर को मेल पर")'),'');if(nt==null)return;if(nt.trim().length<3)return toast(L('Write how the client approved it','लिखें कि क्लाइंट ने कैसे मंज़ूर किया'));off={note:nt.trim().slice(0,200),by:meId(),at:T0()}}
     if(noData&&!confirm(L(`Time Office has no attendance for ${mkName(mkA)}. Only the days marked here will count (${K.done} duty of ${K.req}). Lock anyway?`,`${mkName(mkA)} की टाइम ऑफ़िस अटेंडेंस नहीं है। सिर्फ़ यहाँ लगाए दिन गिनेंगे (${K.req} में से ${K.done} ड्यूटी)। फिर भी लॉक करें?`)))return;
-    lock(c,mkA);toast(L('Locked. The bill can be made now.','लॉक हुआ। अब बिल बन सकता है।'));render();return}
+    lock(c,mkA);if(off){const m1=monOf(c.id,mkA);m1.capOff=off;m1.snap.capOff={note:off.note,at:off.at}}toast(L('Locked. The bill can be made now.','लॉक हुआ। अब बिल बन सकता है।'));render();return}
   if('clunlock' in d){if(!H)return;const m=monOf(c.id,mkA);if(!m)return;const bs=monBills(c.id,mkA), done_=bs.filter(x=>x.st!=='draft'), nos=done_.map(x=>x.no).join(', ');
     if(done_.length&&!confirm(L(`Bill ${nos} is already approved or sent. Unlocking keeps it as "replaced"; after the new lock a new version is made with the same number. Continue?`,`बिल ${nos} पहले से मंज़ूर या भेजा हुआ है। अनलॉक पर यह "बदला गया" रहेगा; नए लॉक के बाद उसी नंबर का नया वर्ज़न बनेगा। आगे बढ़ें?`)))return;
-    bs.forEach(bl=>{if(bl.st==='draft')CLBILL.splice(CLBILL.indexOf(bl),1);else bl.st='old'});m.st='open';m.snap=null;audit('Running Sites','Attendance unlocked',c.name,mkA);toast(L('Opened again','फिर खुला'));render();return}
+    bs.forEach(bl=>{if(bl.st==='draft')CLBILL.splice(CLBILL.indexOf(bl),1);else bl.st='old'});m.st='open';m.snap=null;m.cap=null;m.capOff=null;audit('Running Sites','Attendance unlocked',c.name,mkA);toast(L('Opened again','फिर खुला'));render();return}
   const mkB=(()=>{const ms=mkList().filter(m=>m<curMk());return ms.includes(S.bmk)?S.bmk:ms[0]})();
   if(d.clbgo){S.bmk=d.clbgo;render();return}
   if(d.clgoatt){S.amk=d.clgoatt;CL().tab='att';render();return}

@@ -33,7 +33,9 @@ function build(I){
   const mOn=(m,d)=>!!m.from&&m.from<=d&&(!mEnd(m)||d<=mEnd(m))&&!paused(m,d);
   const mine=maps.filter(m=>+m.cl===+c.id);
   const mapsOn=d=>mine.filter(m=>mOn(m,d));
-  const man=(e,d)=>duty.find(x=>!x.off&&+x.cl===+c.id&&+x.emp===+e&&x.d===d&&(x.k==='P'||x.k==='A'));
+  const man=(e,d)=>duty.find(x=>!x.off&&+x.cl===+c.id&&+x.emp===+e&&x.d===d&&(x.k==='P'||x.k==='A'||x.k==='WO'));
+  /* a day the field officer changed after marking it: what it was, who changed it and when */
+  const fixOf=(e,d)=>{const x=duty.find(y=>+y.cl===+c.id&&+y.emp===+e&&y.d===d&&Array.isArray(y.h)&&y.h.length&&y.k!=='R'&&y.k!=='X');if(!x)return '';const h=x.h[x.h.length-1], who=emps[x.by]||emps[h.by];return s_((h.k||'·')+' → '+(x.off?'·':x.k)+(who?' · '+who.name:'')+' · '+String(x.at||'').slice(0,10),120)};
   /* a day of a guard: the field officer's mark, else Time Office (in time = present) */
   const code=(e,d)=>{const m=man(e,d);if(m)return m.k;const a=att[e+'|'+d];if(!a)return '';if(a.st==='HD')return 'HD';if(a.in)return 'P';return s_(a.st,4)};
   const val=k=>k==='P'?1:k==='HD'?.5:0;
@@ -60,14 +62,18 @@ function build(I){
     const slotOf=(m,e)=>{const p=postOf(s,m,e);return slots.find(x=>x.p===p)||slots[0]};
     const rows={};
     dates.forEach((d,j)=>mapsOn(d).forEach(m=>{if(sid(siteOf(c,m.site))!==sid(s))return;const e=emps[m.emp]||{name:'?',code:''}, sl=slotOf(m,e), k=code(m.emp,d), v=val(k);
-      let r=rows[m.emp];if(!r)r=rows[m.emp]={name:s_(e.name,80),code:s_(e.code,20),post:pName(sl.p),cells:dates.map(()=>null),duty:0};
-      r.cells[j]=k;r.duty+=v;sl.day[d].v+=v}));
+      let r=rows[m.emp];if(!r)r=rows[m.emp]={emp:+m.emp,name:s_(e.name,80),code:s_(e.code,20),post:pName(sl.p),cells:dates.map(()=>null),fix:dates.map(()=>''),duty:0,ab:0};
+      r.cells[j]=k;r.fix[j]=fixOf(m.emp,d);r.duty+=v;if(k==='A')r.ab++;sl.day[d].v+=v}));
     const ext=k=>duty.filter(x=>!x.off&&x.k===k&&+x.cl===+c.id&&x.d>=from&&x.d<=to&&sid(siteOf(c,x.site))===sid(s));
     const rel=ext('R'), xtra=ext('X');
     rel.forEach(x=>{const e=emps[x.emp], sl=slotOf({site:x.site,post:x.post},e);if(sl&&sl.day[x.d])sl.day[x.d].r++});
     let req=0, done=0;const day={};
     dates.forEach(d=>{let n=0,g=0;slots.forEach(x=>{if(d<a||d>b)return;n+=x.str;g+=Math.min(x.str,x.day[d].v+x.day[d].r)});req+=n;done+=g;day[d]=[r2(g),n]});
-    let o={id:sid(s),name:s_(s.name||'Main site',80),str:slots.reduce((q,x)=>q+x.str,0),rows:Object.values(rows).map(r=>({...r,duty:r2(r.duty)})).sort((x,y)=>x.name<y.name?-1:1),
+    /* the guard-wise totals the client approves: duties on the own post, relief/extra duties, absent days */
+    const sum={};Object.values(rows).forEach(r=>{sum[r.emp]={name:r.name,code:r.code,duty:r2(r.duty),rx:0,ab:r.ab}});
+    rel.concat(xtra).forEach(x=>{const e=emps[x.emp]||{name:'?',code:''};const q=sum[x.emp]=sum[x.emp]||{name:s_(e.name,80),code:s_(e.code,20),duty:0,rx:0,ab:0};q.rx++});
+    let o={id:sid(s),name:s_(s.name||'Main site',80),str:slots.reduce((q,x)=>q+x.str,0),rows:Object.values(rows).map(({emp,...r})=>({...r,duty:r2(r.duty)})).sort((x,y)=>x.name<y.name?-1:1),
+      sum:Object.values(sum).map(q=>({...q,tot:r2(q.duty+q.rx)})).sort((x,y)=>x.name<y.name?-1:1),
       day,relief:rel.length,extra:xtra.length,req:r2(req),done:r2(done),short:r2(Math.max(0,req-done)),locked:false};
     if(snap&&Array.isArray(snap.slots)&&snap.slots.length){const xs=snap.slots.filter(x=>+x.site===sid(s));if(xs.length){const sm=k=>r2(xs.reduce((q,x)=>q+(+x[k]||0),0));Object.assign(o,{req:sm('req'),done:sm('done'),short:sm('short'),extra:sm('extra'),locked:true})}}
     else if(snap&&vis.length===all.length&&all.length===1)Object.assign(o,{req:+snap.req||0,done:+snap.done||0,short:+snap.short||0,extra:+snap.extra||0,locked:true});
@@ -87,7 +93,7 @@ function build(I){
       const f=r=>b.site==null||r.site==null||+r.site===+b.site, sn=b.snap||{};
       return{id:b.id,no:s_(b.no,40),mk:b.mk,date:b.date||'',due:b.due||'',ver:b.ver||1,site:b.site==null?null:+b.site,siteName:b.site!=null?s_(b.calc.siteName||(siteOf(c,b.site)||{}).name,80):'',
         total:tot,tds:+b.calc.tds||0,net:+b.calc.net||tot,got,out,status,calc:b.calc,
-        snap:{req:sn.req,done:sn.done,short:sn.short,extra:sn.extra,str:sn.str,bdays:sn.bdays,full:sn.full,days:sn.days,
+        snap:{cap:sn.cap?{by:s_(sn.cap.by,80),at:s_(sn.cap.at,16)}:null,capOff:sn.capOff?{note:s_(sn.capOff.note,200),at:s_(sn.capOff.at,16)}:null,req:sn.req,done:sn.done,short:sn.short,extra:sn.extra,str:sn.str,bdays:sn.bdays,full:sn.full,days:sn.days,
           slots:(sn.slots||[]).filter(f).map(x=>({site:x.site,req:x.req,done:x.done,short:x.short,extra:x.extra})),
           rows:(sn.rows||[]).filter(f).map(r=>({name:r.name,code:r.code,site:r.site,siteName:r.siteName,post:r.post,duty:r.duty,ab:r.ab})),
           relief:(sn.relief||[]).filter(f).map(r=>({name:r.name,code:r.code,site:r.site,siteName:r.siteName,n:r.n})),
@@ -105,7 +111,10 @@ function build(I){
     client:{name:s_(c.name,120),address:s_(c.address,300),gstin:s_(c.gstin,20),person:s_(c.person,80),mobile:s_(c.mobile,15),sl:vis.map(s=>({id:sid(s),name:s_(s.name,80),address:s_(s.address,200)}))},
     org:{org:s_(org.org,120),address:s_(org.address,300),gstin:s_(org.gstin,20),bank:s_(org.bank,200)},
     today:T,sites,
-    month:{mk,st,dates,sites:asite},months,
+    month:{mk,st,dates,sites:asite,all:vis.length===all.length,
+      sub:mon&&mon.subBy&&st!=='open'?{by:s_((emps[mon.subBy]||{}).name,80),at:s_(mon.subAt,16)}:null,
+      cap:mon&&mon.cap?{by:s_(mon.cap.by,80),at:s_(mon.cap.at,16)}:null,
+      capOff:mon&&mon.capOff?{note:s_(mon.capOff.note,200),at:s_(mon.capOff.at,16)}:null},months,
     bills,pays,money,reqs,
     users:admin?(I.users||[]).filter(x=>x.role==='site').map(x=>({id:x.user_id,name:s_(x.name,80),sites:(x.sites||[]).map(i=>s_((all.find(s=>+s.id===+i)||{}).name,80)).filter(Boolean),bills:!!x.bills,last:x.last_login||'',active:x.active!==false})):[]
   }}

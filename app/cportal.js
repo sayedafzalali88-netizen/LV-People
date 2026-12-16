@@ -40,11 +40,12 @@ const css=document.createElement('style');css.textContent=`
 .cpo-stars button{font-size:20px;background:none;border:0;cursor:pointer;color:#c9a227;padding:0 2px}
 .cpo-pv{position:fixed;inset:0;z-index:9000;background:var(--bg,#eef3f2);overflow:auto}
 .cpo-pvbar{position:sticky;top:0;z-index:2;background:#c9a227;color:#1c1600;padding:8px max(16px,3vw);display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-size:13px}
+body:has(.cpo-pv) .modal-bg{z-index:9500}
 @media(max-width:640px){.cpo-tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cpo-tile b{font-size:19px}}`;
 document.head.appendChild(css);
 
 /* ---------- the client's screen (the same HTML for the client and for HR's preview) ---------- */
-const dayCell=k=>k==null?'<td></td>':k==='P'?'<td class="cpo-p">P</td>':k==='HD'?'<td class="cpo-h">½</td>':k==='A'?'<td class="cpo-a">A</td>':k?`<td class="cpo-x">${e_(k)}</td>`:'<td class="cpo-x">·</td>';
+const dayCell=(k,fx)=>fx?dayCell(k).replace('<td','<td style="outline:2px solid #e0a000;outline-offset:-2px" title="'+e_(L('Changed by the field officer','फ़ील्ड ऑफ़िसर ने बदला')+': '+fx)+'"'):k==null?'<td></td>':k==='WO'?'<td class="cpo-x">WO</td>':k==='P'?'<td class="cpo-p">P</td>':k==='HD'?'<td class="cpo-h">½</td>':k==='A'?'<td class="cpo-a">A</td>':k?`<td class="cpo-x">${e_(k)}</td>`:'<td class="cpo-x">·</td>';
 const todayPill=g=>g.today==='P'?`<span class="pill p-ok">${g.in?L('In','आए')+' '+e_(g.in):L('Present','हाज़िर')}</span>`:g.today==='HD'?`<span class="pill p-warn">${L('Half day','आधा दिन')}</span>`:g.today==='A'?`<span class="pill p-bad">${L('Absent','ग़ैरहाज़िर')}</span>`:g.today==='WO'?`<span class="pill p-gray">${L('Week off','साप्ताहिक छुट्टी')}</span>`:`<span class="pill p-gray">${L('Not marked yet','अभी दर्ज नहीं')}</span>`;
 const reqPill=r=>{const s=r.status||'New';return s==='Resolved'?`<span class="pill p-ok">${L('Done','हो गया')}</span>`:s==='Closed'?`<span class="pill p-ok">${L('Closed','बंद')}</span>`:s==='Cancelled'?`<span class="pill p-bad">${L('Cancelled','रद्द')}</span>`:s==='New'?`<span class="pill p-warn">${L('Received','मिल गया')}</span>`:`<span class="pill p-teal">${L('In progress','काम चल रहा है')}</span>`};
 const stars=n=>'★'.repeat(n||0)+'☆'.repeat(5-(n||0));
@@ -81,14 +82,16 @@ function screenHTML(v,S,pv){
      <small style="color:var(--muted)">${s.posts.map(p=>e_(p.name)+' '+p.str).join(' · ')}${s.relief?' · '+s.relief+' '+L('relief today','आज रिलीवर'):''}</small>
      ${s.guards.map(g=>`<div class="cpo-g"><div class="cpo-who"><span class="cpo-av">${e_(ini(g.name))}</span><div><b>${e_(g.name)}</b><small>${e_(g.post)} · ${L('since','से')} ${mkName(g.since)}${g.till?' · '+L('till','तक')+' '+fd(g.till):''}</small></div></div>${todayPill(g)}</div>`).join('')||`<p style="color:var(--muted);font-size:13px">${L('No guard is placed here today','आज यहाँ कोई गार्ड नहीं लगा है')}</p>`}</div>`).join('')}</div><div>${contacts(v,act)}</div></div>`}
   else if(S.tab==='att'){const M=v.month, ms=M.sites.filter(s=>S.site===''||String(s.id)===String(S.site));
-    const stL=M.st==='lock'?`<span class="pill p-ok">${L('Locked: these numbers are billed','लॉक: इन्हीं संख्याओं का बिल बनता है')}</span>`:M.st==='sub'?`<span class="pill p-teal">${L('Sent by the field officer for checking','फ़ील्ड ऑफ़िसर ने जाँच के लिए भेजा')}</span>`:`<span class="pill p-gray">${L('Running month: not final','चालू महीना: अंतिम नहीं')}</span>`;
+    const canApp=v.me.role==='admin'&&M.st==='sub'&&!M.cap&&M.all;
+    const stL=(M.cap?`<span class="pill p-ok">${L('Approved by','मंज़ूर')}: ${e_(M.cap.by)} · ${fdt(M.cap.at)}</span> `:'')+(M.st==='lock'?`<span class="pill p-ok">${L('Locked: these numbers are billed','लॉक: इन्हीं संख्याओं का बिल बनता है')}</span>`:M.st==='sub'?(M.cap?`<span class="pill p-teal">${L('With HR for billing','बिलिंग के लिए HR के पास')}</span>`:`<span class="pill p-warn">${L('Final submit by the field officer: waiting for your approval','फ़ील्ड ऑफ़िसर ने फ़ाइनल सबमिट किया: आपकी मंज़ूरी बाकी')}</span>`):`<span class="pill p-gray">${L('The field officer is still marking: not final','फ़ील्ड ऑफ़िसर अभी लगा रहे हैं: अंतिम नहीं')}</span>`)
+      +(M.st!=='lock'&&!M.cap&&v.me.role==='admin'?` <button type="button" class="btn btn-p btn-s" data-cpoapp ${canApp?'':'disabled title="'+e_(L('Comes on after the field officer\'s final submit','फ़ील्ड ऑफ़िसर के फ़ाइनल सबमिट के बाद चालू होगा'))+'"'}>${L('Approve','मंज़ूर करें')}</button>`:'');
     body=`<div class="tools"><div style="display:flex;gap:8px;flex-wrap:wrap"><select class="inp" data-cpomk style="max-width:160px">${v.months.map(m=>`<option value="${m}" ${m===M.mk?'selected':''}>${mkName(m)}</option>`).join('')}</select>${siteSel(v,S)}</div>${stL}</div>
     ${ms.map(s=>{const k=(l,x,c)=>`<div class="cpo-tile" ${c?`style="border-color:${c}"`:''}><span>${l}</span><b>${x}</b></div>`;
       return `<div class="card"><h3 style="margin:0 0 8px">${e_(s.name)}</h3><div class="cpo-tiles">${k(L('Strength','संख्या'),s.str)}${k(L('Duties needed','ज़रूरी ड्यूटी'),s.req)}${k(L('Duties done','की गई ड्यूटी'),s.done)}${k(L('Short duties','कम ड्यूटी'),s.short,s.short?'var(--bad)':'')}${k(L('Extra duties','अतिरिक्त ड्यूटी'),s.extra)}</div>
       ${M.dates.length?`<div style="overflow-x:auto"><table class="cpo-grid"><thead><tr><th class="n">${L('Guard','गार्ड')}</th>${M.dates.map(d=>`<th>${+d.slice(8)}</th>`).join('')}<th>${L('Duty','ड्यूटी')}</th></tr></thead><tbody>
-      ${s.rows.map(r=>`<tr><td class="n"><b>${e_(r.name)}</b> <small style="color:var(--muted)">${e_(r.post)}</small></td>${r.cells.map(dayCell).join('')}<td><b>${r.duty}</b></td></tr>`).join('')||`<tr><td class="n" colspan="${M.dates.length+2}" style="color:var(--muted)">${L('No guard this month','इस महीने कोई गार्ड नहीं')}</td></tr>`}
+      ${s.rows.map(r=>`<tr><td class="n"><b>${e_(r.name)}</b> <small style="color:var(--muted)">${e_(r.post)}</small></td>${r.cells.map((k,j)=>dayCell(k,r.fix&&r.fix[j])).join('')}<td><b>${r.duty}</b></td></tr>`).join('')||`<tr><td class="n" colspan="${M.dates.length+2}" style="color:var(--muted)">${L('No guard this month','इस महीने कोई गार्ड नहीं')}</td></tr>`}
       <tr><td class="n"><b>${L('Covered / needed','कवर / ज़रूरी')}</b></td>${M.dates.map(d=>{const x=s.day[d]||[0,0];return `<td class="${x[0]<x[1]?'cpo-a':'cpo-p'}" title="${x[0]} / ${x[1]}">${x[0]}</td>`}).join('')}<td></td></tr></tbody></table></div>
-      <small style="color:var(--muted)">P ${L('present','हाज़िर')} · ½ ${L('half day','आधा दिन')} · A ${L('absent','ग़ैरहाज़िर')} · · ${L('not marked','दर्ज नहीं')}${s.relief?' · '+s.relief+' '+L('relief duties','रिलीवर ड्यूटी'):''}</small>`:`<p style="color:var(--muted)">${L('No days yet','अभी कोई दिन नहीं')}</p>`}</div>`}).join('')}`}
+      <small style="color:var(--muted)">P ${L('present','हाज़िर')} · WO ${L('week off','साप्ताहिक छुट्टी')} · <span style="outline:2px solid #e0a000;padding:0 3px">P</span> ${L('changed by the field officer (point to see)','फ़ील्ड ऑफ़िसर ने बदला (देखने के लिए पॉइंटर रखें)')} · ½ ${L('half day','आधा दिन')} · A ${L('absent','ग़ैरहाज़िर')} · · ${L('not marked','दर्ज नहीं')}${s.relief?' · '+s.relief+' '+L('relief duties','रिलीवर ड्यूटी'):''}</small>`:`<p style="color:var(--muted)">${L('No days yet','अभी कोई दिन नहीं')}</p>`}</div>`}).join('')}`}
   else if(S.tab==='bills'&&v.bills){const k=(l,x,w)=>`<div class="cpo-tile ${w?'w':''}"><span>${l}</span><b>${x}</b></div>`;
     body=`<div class="cpo-tiles">${k(L('Outstanding','बकाया'),rs(v.money.out),v.money.out>0&&v.money.due)}${k(L('Overdue bills','देय तिथि निकले बिल'),v.money.due,v.money.due)}${v.me.role==='admin'?k(L('Advance with us','हमारे पास एडवांस'),rs(v.money.adv)):''}</div>${billTable(v,v.bills)}
     ${v.pays?`<h3>${L('Payments','पेमेंट')}</h3><div class="card tw"><table class="tbl"><thead><tr><th>${L('Date','तारीख')}</th><th style="text-align:right">${L('Amount','रकम')}</th><th style="text-align:right">TDS</th><th>${L('Mode','माध्यम')}</th><th>${L('Reference','रेफ़रेंस')}</th></tr></thead><tbody>${v.pays.map(p=>`<tr><td>${fd(p.d)}</td><td style="text-align:right">${rs(p.amt)}</td><td style="text-align:right">${p.tds?rs(p.tds):'—'}</td><td>${e_(p.mode)}</td><td>${e_(p.ref)}</td></tr>`).join('')||`<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">${L('No payments yet','अभी कोई पेमेंट नहीं')}</td></tr>`}</tbody></table></div>`:''}`}
@@ -101,13 +104,32 @@ function topHTML(v,me){return `<div class="cpo-top"><div><small>${e_(v.org.org||
 
 /* ---------- the actions on the screen ---------- */
 function openBill(v,id,annex){const b=(v.bills||[]).find(x=>+x.id===+id);if(!b)return;try{const h=annex?clAnnexDoc(b,v.client):clInvoiceDoc(b,v.client,v.org);clOpenDoc(h)}catch(e){toast(e.message)}}
+/* the Client Admin approves the month: the guard-wise totals and a declaration, then it goes to HR for the lock and the bill */
+const fdt=x=>{x=String(x||'');return x?fd(x.slice(0,10))+(x.length>10?' '+x.slice(11,16):''):''};
+function approveModal(v,ctx){const M=v.month;if(!(v.me.role==='admin'&&M.st==='sub'&&!M.cap))return;
+  const many=M.sites.length>1, rows=[];M.sites.forEach(s=>(s.sum||[]).forEach(q=>rows.push({...q,site:s.name})));
+  const tt=k=>Math.round(rows.reduce((a,q)=>a+(+q[k]||0),0)*100)/100;
+  const decl=L(`I confirm that the attendance above for ${mkName(M.mk)} is correct and the services were received. The bill may be made on this basis.`,`मैं पुष्टि करता/करती हूँ कि ${mkName(M.mk)} की ऊपर दी अटेंडेंस सही है और सेवाएँ मिली हैं। इसी आधार पर बिल बनाया जा सकता है।`);
+  openModal(`<h3>${L('Approve attendance','अटेंडेंस मंज़ूर करें')} · ${mkName(M.mk)}</h3><p style="font-size:13px;color:var(--muted);margin:0 0 6px">${e_(v.client.name)}${many?' · '+L('all sites','सभी साइट'):''}</p>
+    <div style="max-height:45vh;overflow:auto"><table class="tbl"><thead><tr><th>${L('Guard','गार्ड')}</th>${many?`<th>${L('Site','साइट')}</th>`:''}<th style="text-align:right">${L('Duties','ड्यूटी')}</th><th style="text-align:right">${L('Relief/Extra','रिलीवर/अतिरिक्त')}</th><th style="text-align:right">${L('Absent','ग़ैरहाज़िर')}</th><th style="text-align:right">${L('Total duty','कुल ड्यूटी')}</th></tr></thead><tbody>
+    ${rows.map(q=>`<tr><td><b>${e_(q.name)}</b><small>${e_(q.code)}</small></td>${many?`<td>${e_(q.site)}</td>`:''}<td style="text-align:right">${q.duty}</td><td style="text-align:right">${q.rx}</td><td style="text-align:right">${q.ab}</td><td style="text-align:right"><b>${q.tot}</b></td></tr>`).join('')}
+    <tr><td><b>${L('Total','कुल')}</b></td>${many?'<td></td>':''}<td style="text-align:right"><b>${tt('duty')}</b></td><td style="text-align:right"><b>${tt('rx')}</b></td><td style="text-align:right"><b>${tt('ab')}</b></td><td style="text-align:right"><b>${tt('tot')}</b></td></tr></tbody></table></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;background:color-mix(in srgb,var(--teal,#0f766e) 7%,transparent);border-radius:8px;padding:10px;margin-top:10px"><input type="checkbox" name="ok" style="margin-top:3px"> <span>${e_(decl)}</span></label>
+    <small style="color:var(--muted);display:block;margin-top:6px">${L('Name','नाम')}: ${e_(v.me.name)} · ${L('the date and time are recorded','तारीख़ और समय दर्ज होगा')}</small><div id="cpoApE" style="color:var(--bad);font-size:12px;min-height:16px"></div>
+    <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Submit approval','मंज़ूरी भेजें')}</button></div>`,
+    async(f,close,bg)=>{const E=bg.querySelector('#cpoApE');if(!f.ok.checked){E.textContent=L('Tick the declaration first','पहले घोषणा पर टिक करें');return}
+      if(ctx.pv){close();return toast(L('Preview only','सिर्फ़ झलक'))}
+      const btn=f.querySelector('.btn-p');btn.disabled=true;
+      const r=await sbc().rpc('portal_att_approve',{p_mk:M.mk,p_sum:{decl,rows:rows.map(q=>({name:q.name,code:q.code,site:q.site,duty:q.duty,rx:q.rx,ab:q.ab,tot:q.tot})),tot:{duty:tt('duty'),rx:tt('rx'),ab:tt('ab'),tot:tt('tot')}}});
+      btn.disabled=false;if(r.error){E.textContent=r.error.message;return}close();toast(L('Approved. It goes to HR for the bill.','मंज़ूर हुआ। बिल के लिए HR के पास गया।'));ctx.load()})}
 function bind(root,ctx){
-  root.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cpotab],[data-cpoinv],[data-cpoann],[data-cpostar],[data-cpoout],[data-cpolang],[data-cpopw],[data-cpopvx]');if(!b)return;const d=b.dataset, v=ctx.v();
+  root.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cpotab],[data-cpoapp],[data-cpoinv],[data-cpoann],[data-cpostar],[data-cpoout],[data-cpolang],[data-cpopw],[data-cpopvx]');if(!b)return;const d=b.dataset, v=ctx.v();
     if(d.cpotab){ctx.S.tab=d.cpotab;ctx.draw();scrollTo(0,0);return}
     if(d.cpoinv)return openBill(v,d.cpoinv,false);
     if(d.cpoann)return openBill(v,d.cpoann,true);
     if('cpolang' in d){lang=lang==='hi'?'en':'hi';try{localStorage.setItem('lang',lang)}catch(e){}ctx.draw();return}
     if('cpopvx' in d){root.remove();CPO.prev=null;return}
+    if('cpoapp' in d)return approveModal(v,ctx);
     if(ctx.pv&&(d.cpostar||'cpoout' in d||'cpopw' in d))return toast(L('Preview only','सिर्फ़ झलक'));
     if('cpoout' in d){try{await sbc().auth.signOut({scope:'local'})}catch(e){}location.reload();return}
     if('cpopw' in d)return pwModal();
