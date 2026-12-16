@@ -221,3 +221,8 @@ window.procModal=procModal;window.procSome=procSome;
 const _ad2=apDo;
 apDo=function(k,mk){if(k==='proc'&&(PAYRUN[mk]||'draft')==='draft'){if(!can('timeoffice','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));return procModal(mk)}return _ad2.apply(this,arguments)};
 })();
+
+/* Payroll: the month is chosen from a drop-down, as in Time Office */
+monthSeg=function(){const ks=Object.keys(PMON).sort().reverse();
+  return `<select class="inp" data-pmsel style="max-width:220px">${ks.map(k=>`<option value="${k}" ${state.paym===k?'selected':''}>${esc(t(PMON[k].k))}</option>`).join('')}</select>`};
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-pmsel]');if(!s)return;state.paym=s.value;state.payview=null;render()});
