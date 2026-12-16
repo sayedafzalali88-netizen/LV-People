@@ -38,12 +38,12 @@ apState=function(mk){const S=_as.apply(this,arguments);try{
     Object.assign(st,{title:L('Comp-off (weekly off / holiday work)','कंप-ऑफ़ (अवकाश / छुट्टी पर काम)'),counts:coCounts,done:true,btn:null,
       note:L('Runs on its own: the day after the work it goes to the reporting manager, then HR, then into the leave balance.','अपने आप चलता है: काम के अगले दिन रिपोर्टिंग मैनेजर, फिर HR, फिर छुट्टी के बैलेंस में।')+(st.note?' '+st.note:'')});
     return S}
-  const c=S.P&&!S.locked?apSafe(()=>{window.OT_KF=k=>k!=='OT'&&offMode(k)==='pay';try{return withMonth(mk,()=>otScan(mk,'off',true))}finally{window.OT_KF=null}}):0;
+  const c=!S.locked?apSafe(()=>{window.OT_KF=k=>k!=='OT'&&offMode(k)==='pay';try{return withMonth(mk,()=>otScan(mk,'off',true))}finally{window.OT_KF=null}}):0;
   const o=py.filter(x=>x.status==='Open').length, ip=py.filter(x=>x.status==='In approval').length;
   Object.assign(st,{title:L('Weekly off / holiday work — Extra pay','अवकाश / छुट्टी पर काम — एक्स्ट्रा पे'),
     counts:[[L('Ready to find','निकालने को तैयार'),c,''],[L('To send for approval','मंज़ूरी के लिए भेजना'),o,''],[L('In approval','मंज़ूरी में'),ip,''],[L('Approved','मंज़ूर'),py.filter(x=>x.status==='Approved').length,'ok']],
-    done:!!S.P&&!c&&!o&&!ip,
-    btn:!S.P?{label:L('Calculate','निकालें'),act:'off',dis:true,why:L('Do Step 2 first','पहले स्टेप 2 करें')}:c?{label:L('Calculate','निकालें')+' ('+c+')',act:'off'}:o?{label:L('Send for approval','मंज़ूरी के लिए भेजें')+' ('+o+')',act:'offsend'}:null,
+    done:!c&&!o&&!ip,
+    btn:c?{label:L('Calculate','निकालें')+' ('+c+')',act:'off'}:o?{label:L('Send for approval','मंज़ूरी के लिए भेजें')+' ('+o+')',act:'offsend'}:null,
     note:anyMode('comp')?L('Comp-off days run on their own (manager, then HR).','कंप-ऑफ़ के दिन अपने आप चलते हैं (मैनेजर, फिर HR)।'):(st.note||'')});
  }catch(e){console.warn('step 3',e)}return S};
 
@@ -75,7 +75,6 @@ const _ad=apDo;
 apDo=function(k,mk){
   if((k==='off'||k==='offsend')&&anyMode('pay')){
     if(!can('timeoffice','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));
-    if(!ATTP[mk])return toast(L('Do Step 2 first','पहले स्टेप 2 करें'));
     const before=new Set(OTL.map(x=>x.id));
     if(k==='off'){window.OT_KF=k2=>k2!=='OT'&&offMode(k2)==='pay';try{withMonth(mk,()=>otScan(mk,'off'))}finally{window.OT_KF=null}}
     return payPick(mk,new Set(OTL.filter(x=>!before.has(x.id)).map(x=>x.id)))}
