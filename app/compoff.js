@@ -47,6 +47,43 @@ apState=function(mk){const S=_as.apply(this,arguments);try{
     note:anyMode('comp')?L('Comp-off days run on their own (manager, then HR).','कंप-ऑफ़ के दिन अपने आप चलते हैं (मैनेजर, फिर HR)।'):(st.note||'')});
  }catch(e){console.warn('step 3',e)}return S};
 
+/* Step 6: unprocess all, a branch or one employee. Not while the month's payroll is run, nor while the next month is processed */
+const _as2=apState;
+apState=function(mk){const S=_as2.apply(this,arguments);try{const st=S.steps.find(s=>s.k==='att');if(st&&S.P&&S.E&&Object.keys(S.P.rows||{}).length)Object.assign(st,{cfg:L('Unprocess','अनप्रोसेस'),cfgk:'unp'})}catch(e){}return S};
+const nextMk=mk=>{const d=new Date(+mk.slice(0,4),+mk.slice(5,7),1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+function unpModal(mk){const P=ATTP[mk];if(!P)return toast(L('Not processed','प्रोसेस नहीं'));
+  const nx=nextMk(mk), NP=ATTP[nx], run=(PAYRUN[mk]||'draft')!=='draft', all=Object.keys(P.rows||{}).map(Number);
+  const nxAll=!!NP&&Object.keys(NP.rows||{}).length>0;
+  if(run){openModal(`<h3>${mkP(mk)} · ${L('Attendance unprocess','हाज़िरी अनप्रोसेस')}</h3>
+    <div style="background:var(--warn-bg,#fff4e5);border-left:3px solid var(--warn);padding:8px 10px;border-radius:6px;font-size:13px"><b>${L('Cannot unprocess','अनप्रोसेस नहीं हो सकता')}</b>
+    ${run?`<div>• ${L(`The payroll of ${mkP(mk)} is already run → first unlock it in Payroll › ${mkP(mk)}`,`${mkP(mk)} का पेरोल चल चुका है → पहले Payroll › ${mkP(mk)} में अनलॉक करें`)}</div>`:''}
+    ${nxAll?`<div>• ${L(`The attendance of ${mkP(nx)} is processed → first unprocess ${mkP(nx)}`,`${mkP(nx)} की हाज़िरी प्रोसेस है → पहले ${mkP(nx)} अनप्रोसेस करें`)}</div>`:''}</div>
+    <div class="acts"><button type="button" class="btn btn-o" data-close>${L('Close','बंद करें')}</button></div>`,(f,c)=>c());return}
+  const br=[...new Set(all.map(id=>(empById(id)||{}).branch).filter(x=>x!=null))];
+  const opt=(a,f)=>a.map(x=>`<option value="${x}">${esc(f(x))}</option>`).join('');
+  openModal(`<h3>${mkP(mk)} · ${L('Attendance unprocess','हाज़िरी अनप्रोसेस')}</h3>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;margin:6px 0"><label style="font-weight:400"><input type="radio" name="sc" value="all" checked> ${L('All employees','सभी कर्मचारी')} (${all.length})</label><label style="font-weight:400"><input type="radio" name="sc" value="br"> ${L('Branch','शाखा')}</label><label style="font-weight:400"><input type="radio" name="sc" value="emp"> ${L('Employee','कर्मचारी')}</label></div>
+   ${nxAll?`<div style="font-size:12.5px;color:var(--warn);margin:4px 0">${L(`${mkP(nx)} is processed: anyone processed there is kept. Unprocess ${mkP(nx)} first for them.`,`${mkP(nx)} प्रोसेस है: वहाँ प्रोसेस हुए लोग नहीं हटेंगे। उनके लिए पहले ${mkP(nx)} अनप्रोसेस करें।`)}</div>`:''}
+   <div class="fgrid"><div><label>${L('Branch','शाखा')}</label><select class="inp" name="br">${opt(br,x=>nm('branches',x))}</select></div><div><label>${t('employees')}</label><select class="inp" name="emp">${opt(all,x=>nm_(x)+' ('+((empById(x)||{}).code||'')+')')}</select></div></div>
+   <div style="margin-top:8px"><label>${L('Reason (required)','कारण (ज़रूरी)')}</label><input class="inp" name="why" required></div>
+   <p style="font-size:12px;color:var(--muted)">${L('They become "Not processed". Process them again in this step. The audit keeps who did it and why.','उनका स्टेटस "प्रोसेस नहीं" हो जाएगा। इसी स्टेप में दोबारा प्रोसेस करें। ऑडिट में कौन और क्यों दर्ज रहेगा।')}</p>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" style="background:var(--bad);border-color:var(--bad)" data-unpgo>${L('Unprocess','अनप्रोसेस')}</button></div>`,
+  (f,close)=>{const v=Object.fromEntries(new FormData(f));const why=String(v.why||'').trim();if(!why)return toast(L('Write the reason','कारण लिखें'));
+    let ids=v.sc==='br'?all.filter(id=>String((empById(id)||{}).branch)===String(v.br)):v.sc==='emp'?[+v.emp]:all.slice();
+    const stop=NP?ids.filter(id=>NP.rows&&NP.rows[id]):[];ids=ids.filter(id=>!stop.includes(id));
+    if(!ids.length)return toast(L(`Already processed in ${mkP(nx)}: unprocess that month first`,`${mkP(nx)} में प्रोसेस है: पहले वह महीना अनप्रोसेस करें`));
+    const P2=ATTP[mk];ids.forEach(id=>delete P2.rows[id]);
+    const left=Object.keys(P2.rows).length;if(!left)delete ATTP[mk];
+    const sc=v.sc==='br'?L('Branch ','शाखा ')+nm('branches',v.br)+` (${ids.length})`:v.sc==='emp'?nm_(ids[0]):L('All','सभी')+` (${ids.length})`;
+    audit('Attendance','Unprocessed',mkP(mk),`${sc} · ${why}`+(stop.length?` · ${stop.length} ${L('kept (processed in','रुके (प्रोसेस')} ${mkP(nx)})`:''));
+    close();toast(ids.length+L(' employee(s) unprocessed',' कर्मचारी अनप्रोसेस हुए')+(stop.length?' · '+stop.length+L(' kept: processed in ',' रुके: प्रोसेस ')+mkP(nx):''));render()});
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;
+  const sync=()=>{const sc=bg.querySelector('[name=sc]:checked').value;bg.querySelector('[name=br]').disabled=sc!=='br';bg.querySelector('[name=emp]').disabled=sc!=='emp';
+    const n=sc==='all'?all.length:sc==='emp'?1:all.filter(id=>String((empById(id)||{}).branch)===bg.querySelector('[name=br]').value).length;bg.querySelector('[data-unpgo]').textContent=L('Unprocess','अनप्रोसेस')+` (${n})`};
+  bg.querySelectorAll('[name=sc],[name=br]').forEach(i=>i.onchange=sync);sync()}
+window.unpModal=unpModal;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-apcfg="unp"]');if(!b)return;e.stopPropagation();e.preventDefault();unpModal(state.apM||realMk())},true);
+
 /* extra pay: the list opens first */
 function payPick(mk,fresh){
   const rows=OTL.filter(x=>x.mk===mk&&x.kind!=='OT'&&x.status==='Open'&&!(x.comp>0&&!(x.days>0))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:apN(a.emp)<apN(b.emp)?-1:1);
