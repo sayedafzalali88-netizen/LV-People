@@ -49,7 +49,7 @@ apState=function(mk){const S=_as.apply(this,arguments);try{
 
 /* Step 6: unprocess all, a branch or one employee. Not while the month's payroll is run, nor while the next month is processed */
 const _as2=apState;
-apState=function(mk){const S=_as2.apply(this,arguments);try{const st=S.steps.find(s=>s.k==='att');if(st&&S.P&&S.E&&Object.keys(S.P.rows||{}).length)Object.assign(st,{cfg:L('Unprocess','अनप्रोसेस'),cfgk:'unp'})}catch(e){}return S};
+apState=function(mk){const S=_as2.apply(this,arguments);try{const st=S.steps.find(s=>s.k==='att');if(st&&S.P&&S.E&&Object.keys(S.P.rows||{}).length)Object.assign(st,{cfg2:L('Unprocess','अनप्रोसेस'),cfg2k:'unp'})}catch(e){}return S};
 const nextMk=mk=>{const d=new Date(+mk.slice(0,4),+mk.slice(5,7),1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 function unpModal(mk){const P=ATTP[mk];if(!P)return toast(L('Not processed','प्रोसेस नहीं'));
   const nx=nextMk(mk), NP=ATTP[nx], run=(PAYRUN[mk]||'draft')!=='draft', all=Object.keys(P.rows||{}).map(Number);
@@ -82,7 +82,59 @@ function unpModal(mk){const P=ATTP[mk];if(!P)return toast(L('Not processed','प
     const n=sc==='all'?all.length:sc==='emp'?1:all.filter(id=>String((empById(id)||{}).branch)===bg.querySelector('[name=br]').value).length;bg.querySelector('[data-unpgo]').textContent=L('Unprocess','अनप्रोसेस')+` (${n})`};
   bg.querySelectorAll('[name=sc],[name=br]').forEach(i=>i.onchange=sync);sync()}
 window.unpModal=unpModal;
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-apcfg="unp"]');if(!b)return;e.stopPropagation();e.preventDefault();unpModal(state.apM||realMk())},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-apcfg^="unp"]');if(!b)return;e.stopPropagation();e.preventDefault();const k=b.dataset.apcfg, mk=state.apM||realMk();
+  if(k==='unp')unpModal(mk);else if(k==='unp-arr')arrUnp(mk);else lineUnp(k.slice(4),mk)},true);
+
+/* steps 2, 4, 5: comp-off / extra pay, overtime, overtime arrear */
+const LF={off:mk=>x=>x.mk===mk&&x.kind!=='OT'&&!x.arr,ot:mk=>x=>x.mk===mk&&x.kind==='OT'&&!x.arr,otarr:mk=>x=>x.arr&&x.pmk===mk};
+const LT={off:()=>L('Comp-off / weekly off and holiday work','कंप-ऑफ़ / अवकाश और छुट्टी पर काम'),ot:()=>L('Overtime','ओवरटाइम'),otarr:()=>L('Overtime arrear','ओवरटाइम एरियर')};
+const live=x=>['Open','In approval','Approved'].includes(x.status);
+const paidOut=x=>x.status==='Approved'&&(x.kind==='OT'||x.days>0)&&(PAYRUN[x.postMk||x.pmk||x.mk]||'draft')!=='draft';
+const stTxt=x=>x.status==='Open'?L('Not sent','भेजा नहीं'):x.status==='Approved'?(x.credited?L('Added to leave','छुट्टी में जुड़ा'):L('Approved','मंज़ूर')):atRm(x)?L('With the manager','मैनेजर के पास'):L('With HR','HR के पास');
+function lineUnp(k,mk){if(!LF[k])return;if(!can('timeoffice','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));
+  const ls=OTL.filter(LF[k](mk)).filter(live);if(!ls.length)return toast(L('Nothing to unprocess','अनप्रोसेस करने को कुछ नहीं'));
+  const by={};ls.forEach(x=>{(by[x.emp]=by[x.emp]||[]).push(x)});const emps=Object.keys(by).map(Number).sort((a,b)=>nm_(a)<nm_(b)?-1:1);
+  const row=id=>{const a=by[id], bad=a.some(paidOut), sts=[...new Set(a.map(stTxt))].join(', ');
+    return `<tr${bad?' style="opacity:.55"':''}><td><input type="checkbox" name="e" value="${id}" ${bad?'disabled':'checked'}></td><td>${apN(id)}</td><td>${a.map(x=>fmtS(x.date)).join(', ')}</td><td>${bad?`<span class="pill p-bad">${L('In salary: unlock Payroll first','सैलरी में: पहले Payroll अनलॉक करें')}</span>`:esc(sts)}</td></tr>`};
+  openModal(`<h3>${mkP(mk)} · ${LT[k]()} · ${L('Unprocess','अनप्रोसेस')}</h3>
+   <div style="max-height:44vh;overflow:auto"><table class="tbl"><thead><tr><th><input type="checkbox" data-uall checked></th><th>${t('employees')}</th><th>${L('Days','दिन')}</th><th>${t('status')}</th></tr></thead><tbody>${emps.map(row).join('')}</tbody></table></div>
+   <div style="margin:10px 0 4px"><label>${L('After this','उसके बाद')}</label>
+    <label style="font-weight:400;display:block"><input type="radio" name="m" value="no" checked> <b>${L('Not to be given','नहीं देना')}</b> — ${L('these days do not come again','ये दिन दोबारा नहीं आएँगे')}</label>
+    <label style="font-weight:400;display:block"><input type="radio" name="m" value="again"> <b>${L('Find again later','दोबारा निकालना है')}</b> — ${L('they come again at the next Calculate (or the next comp-off check)','अगली बार Calculate (या कंप-ऑफ़ की अगली जाँच) में फिर आएँगे')}</label></div>
+   <div><label>${L('Reason (required)','कारण (ज़रूरी)')}</label><input class="inp" name="why"></div>
+   <p style="font-size:12px;color:var(--muted)">${L('Approvals still open are cancelled and leave the Inbox. A comp-off already added to leave is taken back from the leave balance.','जो मंज़ूरी चल रही है वह रद्द होकर इनबॉक्स से हट जाएगी। छुट्टी में जुड़ा कंप-ऑफ़ बैलेंस से वापस कटेगा।')}</p>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" style="background:var(--bad);border-color:var(--bad)" data-ugo>${L('Unprocess','अनप्रोसेस')}</button></div>`,
+  (f,close)=>{const fd=new FormData(f), why=String(fd.get('why')||'').trim(), m=fd.get('m'), sel=fd.getAll('e').map(Number).filter(id=>!by[id].some(paidOut));
+    if(!why)return toast(L('Write the reason','कारण लिखें'));if(!sel.length)return toast(L('Choose at least one','कम से कम एक चुनें'));
+    let nd=0, back=0;const lines=sel.flatMap(id=>by[id]), ids=new Set(lines.map(x=>x.id));
+    [...new Set(lines.map(x=>x.batch).filter(Boolean))].forEach(b=>{const w=WFI.find(i=>i&&i.payload&&i.payload.b===b);if(w&&w.status==='Running')wfCancel(w)});
+    lines.forEach(x=>{for(let i=LADJ.length-1;i>=0;i--)if(LADJ[i]&&LADJ[i].otl===x.id){back+=+LADJ[i].days||0;LADJ.splice(i,1)}nd++;
+      if(m==='no'){x.status='Cancelled';x.note=why;x.credited=false}});
+    if(m==='again')for(let i=OTL.length-1;i>=0;i--)if(ids.has(OTL[i].id))OTL.splice(i,1);
+    audit(LT[k](),'Unprocessed',mkP(mk),`${sel.length} ${L('employee(s)','कर्मचारी')} · ${nd} ${L('day(s)','दिन')} · ${m==='no'?L('not to be given','नहीं देना'):L('find again','दोबारा निकालना')}${back?` · ${back} ${L('comp-off day(s) taken back','कंप-ऑफ़ दिन वापस')}`:''} · ${why}`);
+    close();toast(`${sel.length} ${L('employee(s) unprocessed','कर्मचारी अनप्रोसेस हुए')}`);render()});
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;
+  const upd=()=>{const c=[...bg.querySelectorAll('input[name=e]:checked')].map(i=>+i.value);bg.querySelector('[data-ugo]').textContent=`${L('Unprocess','अनप्रोसेस')} (${c.length} ${L('employee(s)','कर्मचारी')} · ${c.reduce((s,id)=>s+by[id].length,0)} ${L('day(s)','दिन')})`};
+  bg.querySelectorAll('input[name=e]').forEach(i=>i.onchange=upd);bg.querySelector('[data-uall]').onchange=e=>{bg.querySelectorAll('input[name=e]:not(:disabled)').forEach(i=>i.checked=e.target.checked);upd()};upd()}
+window.lineUnp=lineUnp;
+
+/* step 3: attendance correction noted in days, only while not yet sent to salary */
+function arrUnp(mk){if(!can('timeoffice','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));
+  const ls=ATTARR.filter(x=>x.cmk===mk&&x.status!=='Rejected');if(!ls.length)return toast(L('Nothing to unprocess','अनप्रोसेस करने को कुछ नहीं'));
+  const ok=x=>x.status==='Ready';
+  openModal(`<h3>${mkP(mk)} · ${L('Attendance correction · Unprocess','हाज़िरी करेक्शन · अनप्रोसेस')}</h3>
+   <div style="max-height:44vh;overflow:auto"><table class="tbl"><thead><tr><th></th><th>${t('employees')}</th><th>${L('Month corrected','सुधरा महीना')}</th><th>${L('Days','दिन')}</th><th>${t('status')}</th></tr></thead><tbody>${ls.map(x=>`<tr${ok(x)?'':' style="opacity:.55"'}><td><input type="checkbox" name="a" value="${x.id}" ${ok(x)?'checked':'disabled'}></td><td>${apN(x.emp)}</td><td>${mkP(x.forMk)}</td><td>${(x.days>0?'+':'')+x.days}</td><td>${ok(x)?L('Calculated','निकाला गया'):`<span class="pill p-bad">${x.status==='Paid'?L('Paid in salary','सैलरी में गया'):L('Sent to salary approval','सैलरी मंज़ूरी में भेजा')}</span>`}</td></tr>`).join('')}</tbody></table></div>
+   <div style="margin-top:8px"><label>${L('Reason (required)','कारण (ज़रूरी)')}</label><input class="inp" name="why"></div>
+   <p style="font-size:12px;color:var(--muted)">${L('The entry is removed and the earlier month is set back, so it can be calculated again.','एंट्री हटेगी और पिछला महीना पहले जैसा होगा, ताकि दोबारा निकाला जा सके।')}</p>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" style="background:var(--bad);border-color:var(--bad)">${L('Unprocess','अनप्रोसेस')}</button></div>`,
+  (f,close)=>{const fd=new FormData(f), why=String(fd.get('why')||'').trim(), sel=new Set(fd.getAll('a').map(Number));if(!why)return toast(L('Write the reason','कारण लिखें'));if(!sel.size)return toast(L('Choose at least one','कम से कम एक चुनें'));
+    for(let i=ATTARR.length-1;i>=0;i--){const x=ATTARR[i];if(!sel.has(x.id)||!ok(x))continue;const r=ATTP[x.forMk]&&ATTP[x.forMk].rows&&ATTP[x.forMk].rows[x.emp];if(r&&x.acct&&x.acct.from!=null)r.acct=x.acct.from;ATTARR.splice(i,1)}
+    audit('Attendance correction','Unprocessed',mkP(mk),`${sel.size} ${L('entry(ies)','एंट्री')} · ${why}`);close();toast(sel.size+L(' unprocessed',' अनप्रोसेस हुईं'));render()})}
+window.arrUnp=arrUnp;
+const _as3=apState;
+apState=function(mk){const S=_as3.apply(this,arguments);try{if(!S.E)return S;S.steps.forEach(st=>{
+  if(LF[st.k]&&OTL.some(x=>LF[st.k](mk)(x)&&live(x)))Object.assign(st,{cfg2:L('Unprocess','अनप्रोसेस'),cfg2k:'unp-'+st.k});
+  if(st.k==='arr'&&ATTARR.some(x=>x.cmk===mk&&x.status==='Ready'))Object.assign(st,{cfg2:L('Unprocess','अनप्रोसेस'),cfg2k:'unp-arr'})})}catch(e){}return S};
 
 /* extra pay: the list opens first */
 function payPick(mk,fresh){
