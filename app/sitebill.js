@@ -364,3 +364,14 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
   if(d.clpdel&&H){const p=CLPAY.find(x=>+x.id===+d.clpdel);if(!p||!confirm(L('Delete this payment?','यह पेमेंट हटाएँ?')))return;CLPAY.splice(CLPAY.indexOf(p),1);audit('Running Sites','Payment deleted',c.name,rs(p.amt));render();return}
 },true);
 })();
+/* the attendance a field officer marks at a site goes to Time Office and payroll once HR locks that month: P, relief and extra duty count as present, A as absent, WO as a weekly off; an approved leave stays */
+(function(){let key='', idx={};
+  const build=()=>{const k=CLDUTY.map(x=>x.emp+x.d+x.k+(x.off?1:0)).join(',')+'|'+CLMON.map(m=>m.cl+m.mk+m.st).join(',');if(k===key)return idx;key=k;idx={};
+    const lk=new Set(CLMON.filter(m=>m.st==='lock').map(m=>m.cl+'|'+m.mk));
+    CLDUTY.forEach(x=>{if(x.off||!x.d||!lk.has(x.cl+'|'+x.d.slice(0,7)))return;const k2=x.emp+'|'+x.d, k3=x.k==='R'||x.k==='X'?'P':x.k;const old=idx[k2];
+      if(!old||k3==='P'||(old==='WO'&&k3==='A'))idx[k2]=k3});return idx};
+  window.siteMark=(emp,s)=>{try{return build()[emp+'|'+s]||''}catch(e){return ''}};
+  try{const _dr=dayRec;dayRec=function(emp,d){const r=_dr(emp,d);try{const s=ds(d), v=window.siteMark(emp,s);if(!v||!r||r.st==='LV')return r;
+    if(v==='P')return{...r,st:'P',in:r.in||'',out:r.out||'',src:L('Site attendance','साइट अटेंडेंस'),site:true};
+    if(v==='A')return{st:'A',in:'',out:'',src:L('Site attendance','साइट अटेंडेंस'),site:true};
+    if(v==='WO')return{st:'W',src:L('Site attendance','साइट अटेंडेंस'),site:true}}catch(e){}return r}}catch(e){console.warn('site to payroll',e)}})();
