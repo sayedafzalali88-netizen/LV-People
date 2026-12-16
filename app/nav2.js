@@ -7,7 +7,7 @@
 (function(){
 const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* pages that are not module work: Home rows and My Space */
-const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','profile','myreq','myasset','team','openpos'];
+const SKIP=['dashboard','inbox','reports','cockpit','analytics','myspace','mywork','setupck','profile','myasset','team','openpos'];
 /* the Team page is for people who have someone reporting to them (directly or below) */
 window.hasTeam=function(){try{const id=me();return !!id&&teamIds(id).size>0}catch(e){return false}};
 const canV=p=>{try{return can(p,'V')}catch(e){return false}};
@@ -101,7 +101,7 @@ try{
   SB_PG.team='home';
   /* an employee-role person with people reporting to them also gets the Team page */
   try{AP_GIVEN.team=a=>a==='V'&&window.hasTeam()}catch(e){}
-  SB_PG.mywork='home';SB_G.mods={n:['My modules','मेरे मॉड्यूल'],c:'#E9C54A'};
+  SB_PG.mywork='home';SB_PG.myreq='home';SB_G.mods={n:['My modules','मेरे मॉड्यूल'],c:'#E9C54A'};
   if(!SB_ORDER.includes('mods'))SB_ORDER.splice(SB_ORDER.indexOf('me')+1,0,'mods');if(!SB_ORDER_EMP.includes('mods'))SB_ORDER_EMP.splice(SB_ORDER_EMP.indexOf('me')+1,0,'mods');
   Object.assign(T.en,{mywork:'My work'});Object.assign(T.hi,{mywork:'मेरा काम'});
   const st=document.createElement('style');st.textContent=`

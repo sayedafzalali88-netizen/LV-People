@@ -19,7 +19,6 @@ const TABS=[
  ['train','Training','ट्रेनिंग',null,[]],
  ['let','Letters','पत्र',null,[]],
  ['perf','Performance','परफ़ॉर्मेंस',null,[]],
- ['req','My requests','मेरी माँगें',null,[]],
  ['more','Company & help','कंपनी और मदद',null,[]]
 ];
 const SECTAB={time:'att',pay:'sal',work:'more',learn:'train',help:'more',co:'more',me:'prof',other:'more'};
@@ -94,7 +93,7 @@ const PERS0={leave:['ltab',['mine','short','encash','hol'],'lv'],attreq:['artab'
 const emp0=()=>state.role==='employee';
 const PERS1={expense:()=>['xtab',['rep','adv',...(xSeeAll()?[]:['trip']),...(emp0()&&!xMyTasks().length?['appr']:[])],'exp'],training:()=>['tngrp',['tmine'],'train'],library:()=>['libtab',['mine'],'train'],engage:()=>['egtab',emp0()&&!can('eg_let','A')?['letters']:[],'let']};
 const pers=P=>PERS0[P]||(PERS1[P]&&PERS1[P]());
-const WHOLE={attendance:()=>['att','attendance|mine'],myreq:()=>['req','myreq|'],myasset:()=>['ast','myasset|'+(state.matab||'mine')],profile:()=>['prof','profile|']};
+const WHOLE={attendance:()=>['att','attendance|mine'],myasset:()=>['ast','myasset|'+(state.matab||'mine')],profile:()=>['prof','profile|']};
 const _ns=navSections;navSections=function(P){const r=_ns.apply(this,arguments);const ps=!INL&&pers(P);if(!ps||!ps[1].length)return r;const l=ps[1];return r.filter(x=>!l.includes(x.tv))};
 try{const _rg=regModal;regModal=function(pre){if(state.page==='myspace'){arNew('REG',pre?ds(pre):'');return}return _rg.apply(this,arguments)}}catch(e){}
 const to360=(tab,sub)=>{state.page='myspace';state.mst=tab;state['s360_'+tab]=sub;state.msFrom=null};
