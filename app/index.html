@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261216j"></script>
+<script src="kpis.js?v=20261216k"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -12941,10 +12941,10 @@ function apState(mk){offDef();const C=apCheck(mk), P=ATTP[mk], st=PAYRUN[mk]||'d
  add('otarr',L('Overtime arrear (earlier months)','ओवरटाइम एरियर (पिछले महीने)'),false,[[L('Ready to find','निकालने को तैयार'),c6,''],[L('To send for approval','मंज़ूरी के लिए भेजना'),o6,''],[L('In approval','मंज़ूरी में'),i6,''],[L('Approved','मंज़ूर'),ar.filter(x=>x.status==='Approved').length,'ok']],!c6&&!o6&&!i6,c6?{label:L('Calculate','निकालें')+' ('+c6+')',act:'otarr'}:o6?{label:L('Send for approval','मंज़ूरी के लिए भेजें')+' ('+o6+')',act:'otarrsend'}:null);
  S.al=al;S.win=win;{const i=S.steps.findIndex(x=>x.k==='att');if(i>=0)S.steps.push(S.steps.splice(i,1)[0])}return S}
 function apCard(s,i){const ok=s.done&&!s.btn, pend=!s.done&&!s.btn;
- return `<div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><div style="min-width:62px"><span class="pill ${ok?'p-ok':'p-teal'}" style="font-size:13px">${L('Step','स्टेप')} ${i+1}</span></div>
+ return `<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:7px;padding:9px 14px;font-size:13px"><div style="min-width:56px"><span class="pill ${ok?'p-ok':'p-teal'}" style="font-size:12px">${L('Step','स्टेप')} ${i+1}</span></div>
   <div style="flex:1;min-width:230px"><b>${s.title}</b> <i style="color:var(--muted);font-size:12px">(${s.mand?L('Mandatory','ज़रूरी'):L('Non-mandatory','ज़रूरी नहीं')})</i>
-  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:12.5px;color:var(--muted)">${s.counts.map(([l,n,c])=>`<span>● ${l} <b style="color:${c==='bad'?'var(--bad)':c==='ok'?'var(--ok)':'inherit'}">${n}</b></span>`).join('')}</div>
-  ${s.btn&&s.btn.dis?`<div style="font-size:12px;color:var(--warn);margin-top:4px">${esc(s.btn.why||'')}</div>`:''}${s.note?`<div style="font-size:12px;color:var(--muted);margin-top:4px">${s.note}</div>`:''}</div>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:2px;font-size:12px;color:var(--muted)">${s.counts.map(([l,n,c])=>`<span>● ${l} <b style="color:${c==='bad'?'var(--bad)':c==='ok'?'var(--ok)':'inherit'}">${n}</b></span>`).join('')}</div>
+  ${s.btn&&s.btn.dis?`<div style="font-size:12px;color:var(--warn);margin-top:4px">${esc(s.btn.why||'')}</div>`:''}${s.note?`<div style="font-size:11.5px;color:var(--muted);margin-top:2px">${s.note}</div>`:''}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${s.cfg?`<button class="btn btn-o btn-s" data-apcfg="${s.cfgk||s.k}">${s.cfg}</button>`:''}${s.btn&&!s.btn.view?`<button class="btn btn-p" data-apact="${s.btn.act}" ${s.btn.dis?'disabled':''}>${s.btn.label}</button>`:s.btn&&s.btn.view?`<button class="btn btn-p" data-apview="chk">${s.btn.label}</button>`:ok?`<span style="color:var(--ok);font-weight:700;font-size:20px" title="${L('Done','हो गया')}">✓</span>`:`<span class="pill p-warn">${L('Waiting','बाकी')}</span>`}${s.btn&&s.btn.view?'':`<button class="btn btn-o" data-apview="${s.k}">${L('View','देखें')}</button>`}</div></div>`}
 function apPage(mk0){const real=realMk(), mks=[...new Set([...Object.keys(PAYRUN).filter(m=>m<=real),real])].sort().reverse(), mk=mks.includes(mk0)?mk0:real;state.apM=mk;
  const S=apState(mk), C=S.C, late=mpLate(mk).att.length, Eu=S.E;
@@ -16502,10 +16502,10 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261216j"></script><script src="guide/g1.js?v=20261216j"></script><script src="guide/g2.js?v=20261216j"></script><script src="guide/g3.js?v=20261216j"></script><script src="guide/g4.js?v=20261216j"></script><script src="guide/g5.js?v=20261216j"></script><script src="guide/g6.js?v=20261216j"></script><script src="guide/g7.js?v=20261216j"></script><script src="guide/g8.js?v=20261216j"></script><script src="guide/g9.js?v=20261216j"></script>
-<script src="live.js?v=20261216j"></script>
-<script src="kpiguide.js?v=20261216j"></script><script src="policy.js?v=20261216j"></script><script src="orgimport.js?v=20261216j"></script><script src="paygroup.js?v=20261216j"></script><script src="salary.js?v=20261216j"></script><script src="setupmove.js?v=20261216j"></script><script src="smartsearch.js?v=20261216j"></script><script src="counsel.js?v=20261216j"></script><script src="advsetup.js?v=20261216j"></script><script src="shift2.js?v=20261216j"></script><script src="empfmt.js?v=20261216j"></script><script src="clientlive.js?v=20261216j"></script><script src="sitebill.js?v=20261216j"></script><script src="cpcore.js?v=20261216j"></script><script src="cportal.js?v=20261216j"></script><script src="sales.js?v=20261216j"></script><script src="openpos.js?v=20261216j"></script><script src="simplify.js?v=20261216j"></script><script src="platbill.js?v=20261216j"></script><script src="compoff.js?v=20261216j"></script>
-<script src="myspace.js?v=20261216j"></script><script src="nav2.js?v=20261216j"></script><script src="myself.js?v=20261216j"></script>
+<script src="guide/g0.js?v=20261216k"></script><script src="guide/g1.js?v=20261216k"></script><script src="guide/g2.js?v=20261216k"></script><script src="guide/g3.js?v=20261216k"></script><script src="guide/g4.js?v=20261216k"></script><script src="guide/g5.js?v=20261216k"></script><script src="guide/g6.js?v=20261216k"></script><script src="guide/g7.js?v=20261216k"></script><script src="guide/g8.js?v=20261216k"></script><script src="guide/g9.js?v=20261216k"></script>
+<script src="live.js?v=20261216k"></script>
+<script src="kpiguide.js?v=20261216k"></script><script src="policy.js?v=20261216k"></script><script src="orgimport.js?v=20261216k"></script><script src="paygroup.js?v=20261216k"></script><script src="salary.js?v=20261216k"></script><script src="setupmove.js?v=20261216k"></script><script src="smartsearch.js?v=20261216k"></script><script src="counsel.js?v=20261216k"></script><script src="advsetup.js?v=20261216k"></script><script src="shift2.js?v=20261216k"></script><script src="empfmt.js?v=20261216k"></script><script src="clientlive.js?v=20261216k"></script><script src="sitebill.js?v=20261216k"></script><script src="cpcore.js?v=20261216k"></script><script src="cportal.js?v=20261216k"></script><script src="sales.js?v=20261216k"></script><script src="openpos.js?v=20261216k"></script><script src="simplify.js?v=20261216k"></script><script src="platbill.js?v=20261216k"></script><script src="compoff.js?v=20261216k"></script>
+<script src="myspace.js?v=20261216k"></script><script src="nav2.js?v=20261216k"></script><script src="myself.js?v=20261216k"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>

@@ -36,7 +36,7 @@ apState=function(mk){const S=_as.apply(this,arguments);try{
   const coCounts=[[L('Found','मिले'),co.length,''],[L('With the manager','मैनेजर के पास'),ia.filter(atRm).length,''],[L('With HR','HR के पास'),ia.filter(x=>!atRm(x)).length,''],[L('Added to leave','छुट्टी में जुड़े'),co.filter(x=>x.status==='Approved').length,'ok'],[L('Rejected','अस्वीकृत'),co.filter(x=>x.status==='Rejected').length,'']];
   if(!anyMode('pay')){
     Object.assign(st,{title:L('Comp-off (weekly off / holiday work)','कंप-ऑफ़ (अवकाश / छुट्टी पर काम)'),counts:coCounts,done:true,btn:null,
-      note:L('Runs on its own: the day after the work it goes to the reporting manager, then HR, then into the leave balance.','अपने आप चलता है: काम के अगले दिन रिपोर्टिंग मैनेजर, फिर HR, फिर छुट्टी के बैलेंस में।')+(st.note?' '+st.note:'')});
+      note:L('Runs on its own: manager → HR → leave balance.','अपने आप: मैनेजर → HR → छुट्टी बैलेंस।')+(st.note?' '+st.note:'')});
     return S}
   const c=!S.locked?apSafe(()=>{window.OT_KF=k=>k!=='OT'&&offMode(k)==='pay';try{return withMonth(mk,()=>otScan(mk,'off',true))}finally{window.OT_KF=null}}):0;
   const o=py.filter(x=>x.status==='Open').length, ip=py.filter(x=>x.status==='In approval').length;
