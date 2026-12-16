@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+</head><body>
+.rad{display:inline-block;width:12px;height:12px;border:1.5px solid #0f766e;border-radius:50%;vertical-align:-2px;margin-right:4px}.ron{background:#0f766e;box-shadow:inset 0 0 0 2px #fff}
+.st{display:inline-block;background:#e6f4f1;color:#0f766e;font-weight:700;border-radius:6px;padding:4px 9px;font-size:12px;margin-right:8px}
+.warn{background:#fff4e5;border-left:3px solid #d97706;padding:8px 10px;border-radius:6px;font-size:12.5px;margin:8px 0}
+</style></head><body>
+<h1>Attendance unprocess</h1><p class="s">Step 6 (Process this month's attendance) me "Unprocess" button. Employee, branch ya sab ke liye.</p>
+<div class="row"><div style="flex:1">
+<div class="cap">1 · Step 6 (processed hone ke baad)</div>
+<div class="card" style="display:flex;align-items:center"><span class="st">Step 6</span><div style="flex:1"><b>Process this month's attendance</b> <i style="color:#889">(Mandatory)</i><br>• Total 18 &nbsp; • Processed 18 &nbsp; • Held 0 &nbsp; • Not processed 0</div><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+
+<div class="cap">2 · Unprocess window</div>
+<div class="modal" style="width:auto"><b>Nov-2026 · Attendance unprocess</b>
+<div class="f"><label>Kiska</label><div style="border:0;padding:2px 0"><span class="rad ron"></span>Sab employees (18) &nbsp;&nbsp; <span class="rad"></span>Branch &nbsp;&nbsp; <span class="rad"></span>Employee</div></div>
+<div class="f"><label>Branch / Employee (jab chuna ho)</label><div>Indore HO ▾ &nbsp;/&nbsp; Neha Gupta (E006) ▾</div></div>
+<div class="f"><label>Kaaran (zaroori)</label><div>Punch correction ke baad dobara process karna hai</div></div>
+<small>Unprocess ke baad un employees ka status "Not processed" ho jaayega. Step 6 me dobara Process karna hoga. Pehle ka version history me rahega (v1 → unprocessed → v2).</small>
+<div style="margin-top:10px"><span class="btn bp" style="background:#b42318">Unprocess (18)</span><span class="btn bo">Cancel</span></div></div>
+</div>
+<div style="flex:1">
+<div class="cap">3 · Rules: kab unprocess NAHI hoga</div>
+<div class="card">
+<table><tr><th>Sthiti</th><th>Kya dikhega</th></tr>
+<tr><td>Is mahine ka <b>payroll run / lock</b> ho chuka</td><td><span class="pill rd">Blocked</span> "Pehle Payroll me Nov-2026 unprocess / unlock karein"</td></tr>
+<tr><td>Agle mahine (Dec-2026) ki attendance <b>processed</b> hai</td><td><span class="pill rd">Blocked</span> "Pehle Dec-2026 unprocess karein"</td></tr>
+<tr><td>Employee/branch mode: us employee ka agle mahine processed hai</td><td><span class="pill rd">Blocked</span> sirf un logon ke liye, baaki unprocess honge</td></tr>
+<tr><td>Koi rok nahi</td><td><span class="pill g">Allowed</span></td></tr></table></div>
+
+<div class="cap">4 · Blocked ho to window aisi dikhegi</div>
+<div class="modal" style="width:auto"><b>Oct-2026 · Attendance unprocess</b>
+<div class="warn"><b>Unprocess nahi ho sakta</b><br>• Oct-2026 ka payroll run ho chuka hai → Payroll › Oct-2026 › Unlock karein<br>• Nov-2026 ki attendance processed hai → pehle Nov-2026 unprocess karein</div>
+<div style="margin-top:6px"><span class="btn bo">Close</span></div></div>
+
+<div class="cap">5 · Audit</div>
+<div class="card" style="font-size:12.5px">16 Dec 05:20 pm · Rahul Sharma · Attendance · <b>Unprocessed</b> · Nov-2026 · Branch Indore HO (6 employees) · "Punch correction ke baad…"</div>
+</div></div></body></html>
