@@ -1,0 +1,48 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+</head><body>
+.chk{display:inline-block;width:13px;height:13px;border:1.5px solid #0f766e;border-radius:3px;vertical-align:-2px}.on{background:#0f766e}
+.rad{display:inline-block;width:12px;height:12px;border:1.5px solid #0f766e;border-radius:50%;vertical-align:-2px;margin-right:4px}.ron{background:#0f766e;box-shadow:inset 0 0 0 2px #fff}
+.st{display:inline-block;background:#e6f4f1;color:#0f766e;font-weight:700;border-radius:6px;padding:4px 9px;font-size:12px;margin-right:8px}
+.sc{display:flex;align-items:center;padding:8px 12px}.tk{color:#11683f;font-size:17px;margin:0 6px}
+</style></head><body>
+<h1>Step 2 se 6: Unprocess har step me</h1><p class="s">Kuch process hua ho to "Unprocess" button, kuch na hua ho to sirf ✓ aur View.</p>
+<div class="row"><div style="flex:1">
+<div class="cap">1 · Steps</div>
+<div class="card sc"><span class="st">Step 2</span><div style="flex:1"><b>Comp-off</b><br><small>Found 38 · With manager 30 · With HR 4 · Added to leave 4</small></div><span class="btn bo">Rule</span><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 3</span><div style="flex:1"><b>Attendance correction</b><br><small>Ready 0 · Calculated 0 · Paid 0</small></div><span class="tk">✓</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 4</span><div style="flex:1"><b>Overtime</b><br><small>In approval 5 · Approved 2</small></div><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 5</span><div style="flex:1"><b>Overtime arrear</b><br><small>Ready 0 · In approval 0 · Approved 0</small></div><span class="tk">✓</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 6</span><div style="flex:1"><b>Process this month's attendance</b><br><small>Processed 18</small></div><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+
+<div class="cap">3 · Kab nahi hoga</div>
+<div class="card"><table>
+<tr><td>Overtime / extra pay <b>salary me ja chuka</b> (us mahine ka payroll run)</td><td><span class="pill rd">Nahi</span> pehle Payroll unlock</td></tr>
+<tr><td>Attendance correction <b>salary approval me bheja ya paid</b></td><td><span class="pill rd">Nahi</span></td></tr>
+<tr><td>Comp-off <b>leave me jud chuka</b></td><td><span class="pill y">Ho jaayega</span> leave balance se 1 din wapas katega</td></tr>
+<tr><td>Approval me (manager / HR ke paas)</td><td><span class="pill g">Ho jaayega</span> workflow cancel, Inbox se hat jaayega</td></tr></table></div>
+</div>
+<div style="flex:1.1">
+<div class="cap">2 · Unprocess window (Comp-off / Overtime)</div>
+<div class="modal" style="width:auto"><b>Nov-2026 · Comp-off unprocess</b>
+<table style="margin-top:6px"><tr><th><span class="chk on"></span></th><th>Employee</th><th>Din</th><th>Status</th></tr>
+<tr><td><span class="chk on"></span></td><td>Rahul Sharma</td><td>03 Nov, 24 Nov</td><td><span class="pill y">Manager ke paas</span></td></tr>
+<tr><td><span class="chk on"></span></td><td>Priya Verma</td><td>03 Nov, 24 Nov</td><td><span class="pill t">HR ke paas</span></td></tr>
+<tr><td><span class="chk"></span></td><td>Sana Ali</td><td>01 Nov, 03 Nov</td><td><span class="pill g">Leave me juda (2)</span></td></tr>
+<tr><td colspan="4"><small>… 15 aur</small></td></tr></table>
+<div class="f"><label>Uske baad</label><div style="border:0;padding:2px 0"><span class="rad ron"></span><b>Nahi dena</b> — ye din dobara nahi aayenge<br><span class="rad"></span><b>Dobara nikalna hai</b> — agli baar (Calculate / apne aap) phir aayenge</div></div>
+<div class="f"><label>Kaaran (zaroori)</label><div>Policy badli</div></div>
+<div style="margin-top:8px"><span class="btn bp" style="background:#b42318">Unprocess (2 employees · 4 din)</span><span class="btn bo">Cancel</span></div>
+<small>Har unprocess audit me: kaun, kab, kiska, kyun.</small></div>
+<div class="cap">Attendance correction (Step 3)</div>
+<div class="card" style="font-size:12.5px">Sirf "Calculated" (salary me nahi bheje) entries hatengi; us mahine ki processed attendance pehle jaisi ho jaayegi taaki dobara calculate ho sake.</div>
+</div></div></body></html>
