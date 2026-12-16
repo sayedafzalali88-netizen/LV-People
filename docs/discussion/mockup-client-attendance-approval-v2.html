@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:24px;color:#1f2d3a;width:1240px}
+h1{font-size:20px;margin:0 0 4px}p.s{color:#667;margin:0 0 16px;font-size:13px}
+.row{display:flex;gap:16px;align-items:flex-start}.cap{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px #0001;margin-bottom:14px;font-size:13px}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}
+.btn{display:inline-block;padding:7px 14px;border-radius:6px;font-size:12.5px;font-weight:600;margin-right:6px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}.dis{background:#ccc;color:#fff}
+table{border-collapse:collapse;font-size:11.5px;margin:8px 0}td,th{border:1px solid #e3e7ea;padding:3px 4px;text-align:center}td.n{text-align:left;white-space:nowrap}
+.P{background:#e3f6ea}.A{background:#fde2e2;color:#a12}.W{background:#eceff3;color:#667}.R{background:#e0ecff}.c{outline:2px solid #e0a000}
+.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:470px}
+.decl{background:#f6f8fa;border-radius:8px;padding:10px;font-size:12.5px;margin:10px 0}small{color:#778}
+</style></head><body>
+<h1>Client portal: day-wise attendance → Approve with declaration</h1><p class="s">Green Valley Society (Demo) · Nov-26 · same grid as the FO sees</p>
+<div class="row"><div style="flex:1.3">
+<div class="cap">1. Client portal · Attendance (live, read only)</div>
+<div class="card"><b>Nov-26 · Main gate</b> <span class="pill y">FO is still marking</span> <span class="btn dis" style="float:right">Approve</span>
+<table><tr><th class="n">Guard</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>…</th><th>30</th><th>Duty</th><th>Abs</th></tr>
+<tr><td class="n">Ramesh Kumar</td><td class="P">P</td><td class="W">WO</td><td class="P">P</td><td class="P">P</td><td class="P">P</td><td class="P c">P</td><td class="P">P</td><td class="A">A</td><td>…</td><td class="P">P</td><td>25</td><td>1</td></tr>
+<tr><td class="n">Suresh Yadav</td><td class="P">P</td><td class="P">P</td><td class="W">WO</td><td class="A">A</td><td class="P">P</td><td class="P">P</td><td class="R">R</td><td class="P">P</td><td>…</td><td class="P">P</td><td>26</td><td>1</td></tr>
+<tr><td class="n">Mohan Singh</td><td class="A">A</td><td class="P">P</td><td class="P">P</td><td class="W">WO</td><td class="P">P</td><td class="P">P</td><td class="P">P</td><td class="P">P</td><td>…</td><td class="W">WO</td><td>24</td><td>2</td></tr></table>
+<small><span style="outline:2px solid #e0a000;padding:0 4px">P</span> = corrected by the FO (hover: "A → P by Kabir, 03 Dec"). Every change by Kabir shows here at once.</small><br>
+<small>Approve stays off until Kabir does the final submit.</small></div>
+<div class="card"><b>After Kabir's final submit</b> <span class="pill t">Submitted by Kabir · 01 Dec</span> <span class="btn bp" style="float:right">Approve</span><br><small>Grid is the same; Kabir can no longer change it unless HR sends it back.</small></div>
+<div class="cap">3. After approval</div>
+<div class="card"><b>Kabir (FO) and Rahul (HR) see:</b> <span class="pill g">Client approved</span><br><small>Approved by Mr. Mehta · 02 Dec 16:40 · 3 guards · 75 duties · 4 absent</small><br><small>Rahul gets an inbox item: "Lock Nov-26 for billing". Bill then shows to the client and Kabir.</small></div>
+</div>
+<div><div class="cap">2. Click Approve → declaration box</div>
+<div class="modal"><b style="font-size:15px">Approve attendance · Nov-26</b><br><small>Green Valley Society (Demo) · all sites</small>
+<table style="width:100%"><tr><th class="n">Guard</th><th>Site</th><th>Duties</th><th>Relief/Extra</th><th>Absent</th><th>Total duty</th></tr>
+<tr><td class="n">Ramesh Kumar</td><td>Main gate</td><td>25</td><td>0</td><td>1</td><td>25</td></tr>
+<tr><td class="n">Suresh Yadav</td><td>Main gate</td><td>25</td><td>1</td><td>1</td><td>26</td></tr>
+<tr><td class="n">Mohan Singh</td><td>Main gate</td><td>24</td><td>0</td><td>2</td><td>24</td></tr>
+<tr><td class="n"><b>Total</b></td><td></td><td><b>74</b></td><td><b>1</b></td><td><b>4</b></td><td><b>75</b></td></tr></table>
+<div class="decl">☑ I confirm that the attendance above for Nov-26 is correct and the services were received. The bill may be made on this basis.</div>
+<small>Name: Mr. Mehta (Client Admin) · Date/time is recorded</small>
+<div style="margin-top:12px;text-align:right"><span class="btn bo">Cancel</span><span class="btn bp">Submit approval</span></div>
+<small style="display:block;margin-top:6px">Submit works only when the box is ticked.</small></div></div></div>
+</body></html>
