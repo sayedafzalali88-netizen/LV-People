@@ -209,7 +209,7 @@ function procModal(mk){const {C,bad,es}=ready(mk);if(C.prevMiss)return toast(L('
     const r=procSome(mk,ids);if(r)return toast(r);close();toast(ids.length+L(' employee(s) processed',' कर्मचारी प्रोसेस हुए'));render()});
   const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;
   function pick(v){return v.sc==='left'?notYet.map(e=>e.id):v.sc==='all'?ok.map(e=>e.id):v.sc==='br'?ok.filter(e=>String(e.branch)===String(v.br)).map(e=>e.id):[+v.emp]}
-  const sync=()=>{const v=Object.fromEntries(new FormData(bg.querySelector('form')));bg.querySelector('[name=br]').disabled=v.sc!=='br';bg.querySelector('[name=emp]').disabled=v.sc!=='emp';bg.querySelector('[data-pgo]').textContent=L('Process','प्रोसेस')+` (${pick(v).length})`};
+  const sync=()=>{const sc0=bg.querySelector('[name=sc]:checked').value;bg.querySelector('[name=br]').disabled=sc0!=='br';bg.querySelector('[name=emp]').disabled=sc0!=='emp';const v=Object.fromEntries(new FormData(bg.querySelector('form')));bg.querySelector('[data-pgo]').textContent=L('Process','प्रोसेस')+` (${pick(v).length})`};
   bg.querySelectorAll('[name=sc],[name=br],[name=emp]').forEach(i=>i.onchange=sync);sync()}
 function procSome(mk,ids){if((PAYRUN[mk]||'draft')!=='draft')return L('Payroll of this month is already run.','इस महीने का पेरोल चल चुका।');
   return withMonth(mk,()=>{const old=ATTP[mk], all=attEmps(mk), set=new Set(ids);
@@ -226,3 +226,78 @@ apDo=function(k,mk){if(k==='proc'&&(PAYRUN[mk]||'draft')==='draft'){if(!can('tim
 monthSeg=function(){const ks=Object.keys(PMON).sort().reverse();
   return `<select class="inp" data-pmsel style="max-width:220px">${ks.map(k=>`<option value="${k}" ${state.paym===k?'selected':''}>${esc(t(PMON[k].k))}</option>`).join('')}</select>`};
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-pmsel]');if(!s)return;state.paym=s.value;state.payview=null;render()});
+
+/* Payroll: unprocess in every step, in the reverse order of processing */
+(function(){
+const nextM=mk=>{const d=new Date(+mk.slice(0,4),+mk.slice(5,7),1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
+const PS=mk=>(PAY||[]).filter(p=>p.cat==='payroll'&&p.mk===mk);
+const moved=p=>['Payment Pending','Partially Paid','Paid'].includes(p.status);
+const cnt=o=>o?Object.keys(o).length:0;
+const LINE={arr:['ATTC-'],inc:['INC-'],alw:['ALW-']};
+const OTK={otprev:x=>x.kind==='OT'&&(x.arr||x.mk<x.postMk),otnow:x=>x.kind==='OT'&&!x.arr,off:x=>x.kind!=='OT'};
+const posted=(k,mk)=>OTL.filter(x=>x.postMk===mk&&x.posted&&(k==='otprev'?(x.kind==='OT'&&(x.arr||x.mk<mk)):k==='otnow'?(x.kind==='OT'&&!x.arr&&x.mk===mk):x.kind!=='OT'));
+const lines=(k,mk)=>ADJ.filter(x=>x.mk===mk&&x.ref&&LINE[k].some(pf=>x.ref.startsWith(pf)));
+const TITLE={arr:()=>L('Attendance correction (amount)','हाज़िरी करेक्शन (रकम)'),inc:()=>L('Salary revision arrear','वेतन संशोधन एरियर'),alw:()=>L('Attendance allowance','हाज़िरी भत्ता'),otprev:()=>L('Overtime of earlier months (amount)','पिछले महीनों का ओवरटाइम'),otnow:()=>L('Overtime of this month (amount)','इस महीने का ओवरटाइम'),off:()=>L('Weekly off / holiday extra pay (amount)','अवकाश / छुट्टी का एक्स्ट्रा पे'),run:()=>L('Process salary','सैलरी प्रोसेस'),verify:()=>L('Verify salary','सैलरी वेरिफ़ाई'),publish:()=>L('Publish salary (payslips)','सैलरी पब्लिश')};
+
+const _ps=pslState;
+pslState=function(mk){const S=_ps.apply(this,arguments);try{if(!S.E)return S;
+  S.steps.forEach(st=>{const k=st.k;let has=false,lbl=L('Unprocess','अनप्रोसेस');
+    if(LINE[k])has=lines(k,mk).length>0;
+    else if(OTK[k])has=posted(k,mk).length>0;
+    else if(k==='run')has=S.locked&&S.ran.length>0;
+    else if(k==='verify'){has=S.ran.some(e=>salVer(mk,e.id));lbl=L('Unverify','अनवेरिफ़ाई')}
+    else if(k==='publish')has=S.ran.some(e=>isPub(e.id,mk));
+    if(has)Object.assign(st,{cfg2:lbl,cfg2k:'unp-'+k})})}catch(e){console.warn('payroll unprocess',e)}return S};
+
+function blockWhy(k,mk){const w=[];const nx=nextM(mk);
+  if(['arr','inc','alw','otprev','otnow','off','run'].includes(k)&&PAYRUN[nx]&&PAYRUN[nx]!=='draft')w.push(L(`${mkP(nx)} salary is processed → first unprocess ${mkP(nx)}`,`${mkP(nx)} की सैलरी प्रोसेस है → पहले ${mkP(nx)} अनप्रोसेस करें`));
+  if(['arr','inc','alw','otprev','otnow','off'].includes(k)&&(PAYRUN[mk]||'draft')!=='draft')w.push(L('The salary of this month is processed → first unprocess "Process salary"','इस महीने की सैलरी प्रोसेस है → पहले "सैलरी प्रोसेस" अनप्रोसेस करें'));
+  if(k==='run'){if(cnt(PUB[mk]))w.push(L('Payslips are published → first unpublish (Publish salary step)','पे-स्लिप प्रकाशित हैं → पहले पब्लिश वाले स्टेप में वापस लें'));
+    if(cnt(PVER[mk]))w.push(L('Salary is verified → first unverify (Verify salary step)','सैलरी वेरिफ़ाई है → पहले वेरिफ़ाई वाले स्टेप में अनवेरिफ़ाई करें'));
+    const m=PS(mk).filter(moved).length;if(m)w.push(m+L(' employee(s) have salary released (bank file / UTR): cannot unprocess',' कर्मचारियों की सैलरी रिलीज़ (बैंक फ़ाइल / UTR): अनप्रोसेस नहीं हो सकता'))}
+  return w}
+const warnModal=(title,w)=>openModal(`<h3>${title}</h3><div style="background:var(--warn-bg,#fff4e5);border-left:3px solid var(--warn);padding:8px 10px;border-radius:6px;font-size:13px"><b>${L('Cannot unprocess now','अभी अनप्रोसेस नहीं हो सकता')}</b>${w.map(x=>`<div>• ${x}</div>`).join('')}</div><div class="acts"><button type="button" class="btn btn-o" data-close>${L('Close','बंद करें')}</button></div>`,(f,c)=>c());
+
+function monthModal(k,mk,doIt,extra){const t0=mkP(mk)+' · '+TITLE[k]();
+  openModal(`<h3>${t0} · ${L('Unprocess','अनप्रोसेस')}</h3>${extra||''}<div><label>${L('Reason (required)','कारण (ज़रूरी)')}</label><input class="inp" name="why"></div>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" style="background:var(--bad);border-color:var(--bad)">${L('Unprocess','अनप्रोसेस')}</button></div>`,
+  (f,close)=>{const why=String(new FormData(f).get('why')||'').trim();if(!why)return toast(L('Write the reason','कारण लिखें'));doIt(why);close();render()})}
+
+function scopeModal(k,mk,emps,doIt,note){const br=[...new Set(emps.map(e=>e.branch).filter(x=>x!=null))];
+  const opt=(a,f)=>a.map(x=>`<option value="${x}">${esc(f(x))}</option>`).join('');
+  openModal(`<h3>${mkP(mk)} · ${TITLE[k]()} · ${k==='verify'?L('Unverify','अनवेरिफ़ाई'):L('Unprocess','अनप्रोसेस')}</h3>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;margin:6px 0"><label style="font-weight:400"><input type="radio" name="sc" value="all" checked> ${L('All','सभी')} (${emps.length})</label><label style="font-weight:400"><input type="radio" name="sc" value="br"> ${L('Branch','शाखा')}</label><label style="font-weight:400"><input type="radio" name="sc" value="emp"> ${L('Employee','कर्मचारी')}</label></div>
+   <div class="fgrid"><div><label>${L('Branch','शाखा')}</label><select class="inp" name="br">${opt(br,x=>nm('branches',x))}</select></div><div><label>${t('employees')}</label><select class="inp" name="emp">${opt(emps.map(e=>e.id),x=>nm_(x))}</select></div></div>
+   <div style="margin-top:8px"><label>${L('Reason (required)','कारण (ज़रूरी)')}</label><input class="inp" name="why"></div><p style="font-size:12px;color:var(--muted)">${note||''}</p>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" style="background:var(--bad);border-color:var(--bad)" data-sgo></button></div>`,
+  (f,close)=>{const v=Object.fromEntries(new FormData(f)), why=String(v.why||'').trim();if(!why)return toast(L('Write the reason','कारण लिखें'));
+    const ids=pick(v);if(!ids.length)return toast(L('Nobody chosen','कोई नहीं चुना'));doIt(ids,why);close();render()});
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;
+  function pick(v){return(v.sc==='all'?emps:v.sc==='br'?emps.filter(e=>String(e.branch)===String(v.br)):emps.filter(e=>e.id===+v.emp)).map(e=>e.id)}
+  const sync=()=>{const sc0=bg.querySelector('[name=sc]:checked').value;bg.querySelector('[name=br]').disabled=sc0!=='br';bg.querySelector('[name=emp]').disabled=sc0!=='emp';const v=Object.fromEntries(new FormData(bg.querySelector('form')));bg.querySelector('[data-sgo]').textContent=(k==='verify'?L('Unverify','अनवेरिफ़ाई'):L('Unprocess','अनप्रोसेस'))+` (${pick(v).length})`};
+  bg.querySelectorAll('[name=sc],[name=br],[name=emp]').forEach(i=>i.onchange=sync);sync()}
+
+function pslUnp(k,mk){if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));
+  const S=pslState(mk), t0=mkP(mk)+' · '+TITLE[k]()+' · '+L('Unprocess','अनप्रोसेस');
+  if(k==='publish'){const em=S.ran.filter(e=>isPub(e.id,mk));if(!em.length)return toast(L('Nothing to unprocess','अनप्रोसेस करने को कुछ नहीं'));
+    return scopeModal(k,mk,em,(ids,why)=>{ids.forEach(id=>{delete PUB[mk][id];PUBH.push({mk,emp:id,act:'Unpublished',at:TODAY_S,by:USERS[state.role].name,why});notify([id],`${L('Your payslip for','आपकी पे-स्लिप')} ${mkP(mk)} ${L('was withdrawn','वापस ली गई')}: ${why}`,{page:'payroll',tab:'mine'},'unpub'+mk+'-'+(++seq))});
+      audit('Payslip','Unpublished',mkP(mk),`${ids.length} ${L('employee(s)','कर्मचारी')} · ${why}`);toast(ids.length+L(' payslip(s) withdrawn',' पे-स्लिप वापस'))},L('The employees are told that the payslip was withdrawn.','कर्मचारियों को बताया जाएगा कि पे-स्लिप वापस ली गई।'))}
+  if(k==='verify'){const all=S.ran.filter(e=>salVer(mk,e.id));if(!all.length)return toast(L('Nothing to unprocess','अनप्रोसेस करने को कुछ नहीं'));
+    const hold=e=>isPub(e.id,mk)||PS(mk).some(p=>p.emp===e.id&&moved(p)), em=all.filter(e=>!hold(e)), kept=all.length-em.length;
+    if(!em.length)return warnModal(t0,[L('Payslips are published or salary is released for everyone → unpublish / release first','सबकी पे-स्लिप प्रकाशित है या सैलरी रिलीज़ है → पहले वापस लें')]);
+    return scopeModal(k,mk,em,(ids,why)=>{ids.forEach(id=>{if(PVER[mk])delete PVER[mk][id]});audit('Salary','Unverified',mkP(mk),`${ids.length} ${L('employee(s)','कर्मचारी')} · ${why}`);toast(ids.length+L(' unverified',' अनवेरिफ़ाई'))},kept?kept+L(' employee(s) with a published payslip or released salary are not listed.',' कर्मचारी (पे-स्लिप प्रकाशित / सैलरी रिलीज़) सूची में नहीं।'):'')}
+  const w=blockWhy(k,mk);if(w.length)return warnModal(t0,w);
+  if(k==='run'){const n=S.ran.length;
+    return monthModal(k,mk,why=>{PAYRUN[mk]='draft';delete SNAP[mk];delete POSTED[mk];
+      for(let i=PAY.length-1;i>=0;i--){const p=PAY[i];if(p.cat==='payroll'&&p.mk===mk)PAY.splice(i,1)}
+      ADV.forEach(a=>{if(a.ledger&&a.ledger[mk]){delete a.ledger[mk];if(a.status==='Closed'&&a.hist&&a.hist.length&&a.hist[a.hist.length-1].act==='Fully recovered'){a.status='Disbursed';delete a.closedOn;a.hist.pop()}}});
+      audit('Payroll','Unprocessed',mkP(mk),`${n} ${L('employee(s)','कर्मचारी')} · ${why}`);toast(L('Salary unprocessed','सैलरी अनप्रोसेस हुई'))},
+     `<p style="font-size:13px;color:var(--muted)">${n} ${L('employee(s): the salary sheet and the payment records of this month are removed and the month goes back to Draft. The payroll run is for the whole month, so it cannot be done for one branch or one person.','कर्मचारी: इस महीने की सैलरी शीट और पेमेंट रिकॉर्ड हटेंगे और महीना Draft में लौटेगा। पेरोल पूरे महीने का चलता है, इसलिए एक शाखा या एक व्यक्ति का अलग अनप्रोसेस नहीं।')}</p>`)}
+  if(LINE[k]){const ls=lines(k,mk);return monthModal(k,mk,why=>{ls.forEach(x=>{if(k==='arr'&&x.atr){const a=ATTARR.find(y=>y.id===x.atr);if(a&&a.status==='Sent')a.status='Ready'}const i=ADJ.indexOf(x);if(i>=0)ADJ.splice(i,1)});
+      audit('Payroll',TITLE[k]()+' unprocessed',mkP(mk),`${ls.length} ${L('line(s)','एंट्री')} · ${why}`);toast(ls.length+L(' line(s) removed',' एंट्री हटीं'))},
+     `<p style="font-size:13px;color:var(--muted)">${ls.length} ${L('line(s) are removed (also from the approval); you can Calculate again.','एंट्री हटेंगी (मंज़ूरी से भी); दोबारा Calculate कर सकते हैं।')}</p>`)}
+  if(OTK[k]){const ls=posted(k,mk);return monthModal(k,mk,why=>{ls.forEach(x=>{x.posted=false;delete x.amt;delete x.postMk});audit('Overtime',TITLE[k]()+' unprocessed',mkP(mk),`${ls.length} ${L('line(s)','लाइन')} · ${why}`);toast(ls.length+L(' line(s) unprocessed',' लाइनें अनप्रोसेस'))},
+     `<p style="font-size:13px;color:var(--muted)">${ls.length} ${L('approved line(s) go back to "Approved, ready"; process them again here.','मंज़ूर लाइनें "मंज़ूर, तैयार" में लौटेंगी; यहीं दोबारा प्रोसेस करें।')}</p>`)}}
+window.pslUnp=pslUnp;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pslcfg^="unp-"]');if(!b)return;e.stopPropagation();e.preventDefault();pslUnp(b.dataset.pslcfg.slice(4),state.paym)},true);
+})();
