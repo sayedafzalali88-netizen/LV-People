@@ -129,7 +129,7 @@ async function loadStores(){
   let rows=[], page=0;while(true){const r=await sb.from('app_store').select('store,key,data').range(page*1000,page*1000+999);if(r.error)throw r.error;rows=rows.concat(r.data||[]);if(!r.data||r.data.length<1000)break;page++}
   const demo=LIVE.client&&LIVE.client.code==='demo';
   for(const n of [...CONFIG,...DATASTORES]){const v=ref(n);if(v==null||!itemsOf(n))continue;const mine=rows.filter(r=>r.store===n);
-    if(!mine.length){ if(!demo&&DATASTORES.includes(n)){if(Array.isArray(v))v.length=0;else Object.keys(v).forEach(k=>{if(Array.isArray(v[k]))v[k]=[];else delete v[k]})}
+    if(!mine.length){ /* demo: sample data stays only on the first load; once the server held rows, an empty store means they were deleted there */const had=!!(LIVE.stSnap[n]&&Object.keys(LIVE.stSnap[n]).length);if((!demo||had)&&DATASTORES.includes(n)){if(Array.isArray(v))v.length=0;else Object.keys(v).forEach(k=>{if(Array.isArray(v[k]))v[k]=[];else delete v[k]})}
       if(!demo&&n==='PAYRUN')Object.keys(v).forEach(k=>v[k]='draft');
       /* the sample eSSL source and the two sample machines belong to the demo company only: a new client starts with none, and sets up its own in Integration */
       if(!demo&&(n==='BIOSRC'||n==='BIODEV')&&Array.isArray(v))v.length=0;
