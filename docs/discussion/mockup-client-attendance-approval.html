@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:24px;color:#1f2d3a;width:1180px}
+h1{font-size:20px;margin:0 0 4px}p.s{color:#667;margin:0 0 18px;font-size:13px}
+.flow{display:flex;gap:6px;margin-bottom:22px}.st{flex:1;background:#fff;border-radius:8px;padding:10px;font-size:12.5px;border-top:4px solid #0f766e;text-align:center}.st b{display:block;font-size:13.5px;margin-bottom:3px}.ar{align-self:center;color:#999;font-size:18px}
+.row{display:flex;gap:16px}.col{flex:1}.cap{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px #0001;margin-bottom:14px;font-size:13px}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.r{background:#fde2e2;color:#a12}.t{background:#d8f0ee;color:#0f766e}
+.btn{display:inline-block;padding:6px 12px;border-radius:6px;font-size:12.5px;font-weight:600;margin-right:6px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}.bd{border:1px solid #d55;color:#c22}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}td,th{border-bottom:1px solid #eee;padding:4px;text-align:left}
+.tl{border-left:2px solid #cde;padding-left:10px;margin-top:8px;font-size:12px}.tl div{margin-bottom:5px}small{color:#778}
+</style></head><body>
+<h1>Site attendance: client approval → HR lock → bill</h1><p class="s">Green Valley Society (Demo) · Nov-26</p>
+<div class="flow"><div class="st"><b>1. FO submits</b>Kabir</div><div class="ar">→</div><div class="st" style="border-color:#d99a00"><b>2. Client approves</b>Client portal</div><div class="ar">→</div><div class="st"><b>3. HR locks</b>Rahul</div><div class="ar">→</div><div class="st"><b>4. HR makes bill</b>Rahul</div><div class="ar">→</div><div class="st" style="border-color:#11683f"><b>5. Bill visible</b>Client + Kabir</div></div>
+<div class="row">
+<div class="col"><div class="cap">Client portal (Client Admin / Site Head)</div>
+<div class="card"><b>Attendance for approval · Nov-26</b> <span class="pill y">Waiting for you</span>
+<table><tr><th>Site</th><th>Duties</th><th>Relief/Extra</th><th>Absent</th></tr><tr><td>Main gate</td><td>96</td><td>4</td><td>6</td></tr><tr><td>Tower B</td><td>58</td><td>2</td><td>3</td></tr><tr><td><b>Total</b></td><td><b>154</b></td><td><b>6</b></td><td><b>9</b></td></tr></table>
+<small>Day-wise sheet per guard can be opened.</small><div style="margin-top:10px"><span class="btn bp">Approve</span><span class="btn bd">Raise query</span></div>
+<small style="display:block;margin-top:6px">A query needs a remark; it goes back to the FO.</small></div>
+<div class="card"><b>Bills</b><br>INV-0012 · Nov-26 · ₹1,84,500 <span class="pill t">Sent</span> <span class="btn bo" style="float:right">PDF</span></div></div>
+<div class="col"><div class="cap">Kabir (FO) · Attendance tab</div>
+<div class="card"><b>Nov-26</b> <span class="pill g">Client approved</span>
+<div class="tl"><div>✔ Submitted by Kabir · 01 Dec 10:12</div><div>✔ Approved by Mr. Mehta (client) · 02 Dec 16:40</div><div>⏳ Waiting for HR lock</div></div></div>
+<div class="card"><b>If the client raises a query</b> <span class="pill r">Query from client</span><br><small>"6 Nov Ramesh was present, please correct"</small><br><span class="btn bo" style="margin-top:8px">Correct and submit again</span></div>
+<div class="card"><b>Billing tab</b><br>INV-0012 · Nov-26 · ₹1,84,500 <span class="pill t">Sent</span><br><small>Visible to Kabir after Rahul makes it (read only)</small></div></div>
+<div class="col"><div class="cap">Rahul (HR)</div>
+<div class="card"><b>Nov-26</b> <span class="pill g">Client approved</span><br><small>Approved by Mr. Mehta · 02 Dec</small><div style="margin-top:10px"><span class="btn bp">Lock for billing</span><span class="btn bo">Send back</span></div></div>
+<div class="card"><b>Rules</b><small><br>• Lock only after client approval.<br>• If the client has no portal login: HR can lock with a note "Approved offline" (on mail/phone).<br>• The approval stays in the record (who, when), and is printed on the bill annexure.<br>• Send back / unlock → client approval needed again.</small></div></div>
+</div></body></html>
