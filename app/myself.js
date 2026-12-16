@@ -26,7 +26,7 @@ const SECTAB={time:'att',pay:'sal',work:'more',learn:'train',help:'more',co:'mor
 const used=new Set();TABS.forEach(t=>t[4].forEach(([k,p,tv])=>used.add(p+'|'+tv)));
 
 /* a tab that opens the module's own "my" screen right here, not in the module */
-const SUB={att:[['attendance','atab','mine','My attendance','मेरी हाज़िरी'],['attreq','artab','mine','Attendance requests','हाज़िरी अनुरोध'],['locreq','','','Location requests','लोकेशन अनुरोध']],
+const SUB={att:[['attendance','atab','mine','My attendance','मेरी हाज़िरी']],
  sal:[['payroll','paytab','mine','My payslip','मेरी पे-स्लिप'],['payroll','paytab','tax','My tax','मेरा टैक्स'],['payroll','paytab','earned','Salary earned','अर्जित सैलरी']],
  adv:[['payroll','paytab','adv','Salary advance','सैलरी एडवांस']],
  exp:[['expense','xtab','rep','Expense claims','एक्सपेंस क्लेम'],['expense','xtab','adv','Expense advances','एक्सपेंस एडवांस'],['expense','xtab','trip','Travel','यात्रा']],

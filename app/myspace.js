@@ -9,7 +9,7 @@
 /* the items: [page, tab value ('' = the page itself), English, Hindi, open the page when it has no tabs for this person] */
 const MS_SECS=[
  {k:'time',n:['Attendance & leave','हाज़िरी और छुट्टी'],items:[
-  ['attendance','mine','My attendance','मेरी हाज़िरी',1],['attreq','mine','Attendance requests','हाज़िरी अनुरोध',1],['locreq','','Location requests','लोकेशन अनुरोध'],
+  ['attendance','mine','My attendance','मेरी हाज़िरी',1],
   ['leave','mine','My leaves','मेरी छुट्टियाँ'],['leave','short','Short leave','शॉर्ट लीव'],['leave','encash','Encash leave','छुट्टी नकदीकरण'],['leave','hol','Holidays','छुट्टियों की सूची']]},
  {k:'pay',n:['Pay','वेतन'],items:[
   ['payroll','mine','My payslip','मेरी पे-स्लिप'],['payroll','tax','My tax','मेरा टैक्स'],['payroll','earned','Salary earned','अर्जित सैलरी'],['payroll','adv','Salary advance','सैलरी एडवांस'],
