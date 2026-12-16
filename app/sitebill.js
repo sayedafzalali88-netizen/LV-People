@@ -54,7 +54,7 @@ const multiOf=c=>sitesOf(c).length>1;
 /* ---------- the duty count of a client in a month ----------
    Counted slot by slot: a slot is a post on a site. A day of a slot counts at most its strength (guards present + relief),
    inside the days the site runs (from its start to its last day). Short = needed - done, summed over the slots. */
-const manOf=(cid,eid,d)=>CLDUTY.find(x=>+x.cl===+cid&&+x.emp===+eid&&x.d===d&&(x.k==='P'||x.k==='A'));
+const manOf=(cid,eid,d)=>CLDUTY.find(x=>+x.cl===+cid&&+x.emp===+eid&&x.d===d&&(x.k==='P'||x.k==='A'||x.k==='WO'));
 function calc(c,mk){
   const first=mk+'-01', last=mk+'-'+p2(dmo(mk)), st0=c.start||c.from||first, from=st0>first?st0:first, to=last<T0()?last:T0();
   const dates=[];for(let d=from;d<=to;d=ad(d,1))dates.push(d);
@@ -326,7 +326,7 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
   const c=curCli();if(!c)return;const H=isHR();
   const mkA=mkList().includes(S.amk)?S.amk:curMk(), stA=stOf(c.id,mkA), E=canMap(c)&&(stA==='open'||(stA==='sub'&&H));
   const okOn=(eid,dt)=>{const mp=mapOf(c,eid,dt);return E&&!!mp&&canSite(c,siteOf(c,mp.site))};
-  if(d.clcell){const [eid,dt]=d.clcell.split('|');if(!okOn(eid,dt))return;const m=manOf(c.id,eid,dt), cur=m&&!m.off?m.k:'';setMan(c,eid,dt,cur===''?'P':cur==='P'?'A':'');render();return}
+  if(d.clcell){const [eid,dt]=d.clcell.split('|');if(!okOn(eid,dt))return;const m=manOf(c.id,eid,dt), cur=m&&!m.off?m.k:'';setMan(c,eid,dt,cur===''?'P':cur==='P'?'A':cur==='A'?'WO':'');render();return}
   if(d.clmk){const [eid,k]=d.clmk.split('|');if(!okOn(eid,T0()))return;const m0=manOf(c.id,eid,T0()), cur=m0&&!m0.off?m0.k:'', m=setMan(c,eid,T0(),cur===k?'':k);render();if(cur!==k)takeGps(g=>{if(g){m.gps=g}});return}
   if('cladd' in d){if(!E)return;const q=(document.getElementById('clRq')||{}).value||'', dt=(document.getElementById('clRd')||{}).value||'', k=(document.getElementById('clRk')||{}).value||'R';
     const mm=/\(([^()]+)\)\s*$/.exec(q), key=mm?mm[1].trim():'', e=DATA.emps.find(x=>String(x.code||x.id)===key)||DATA.emps.find(x=>x.name.toLowerCase()===q.trim().toLowerCase());
