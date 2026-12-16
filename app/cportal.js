@@ -63,7 +63,7 @@ function reqTable(v,rs_,pv,full){return `<div class="card tw"><table class="tbl"
    ${rate?`<div class="cpo-stars" data-cporate="${r.id}" style="margin-top:4px"><small>${L('How was it handled?','काम कैसा रहा?')}</small>${[1,2,3,4,5].map(n=>`<button type="button" data-cpostar="${n}" title="${n}" ${pv?'disabled':''}>☆</button>`).join('')}</div>`:''}</td>
    <td>${e_(r.siteName)}</td><td>${e_(r.with||'—')}</td><td>${reqPill(r)}${r.rating?`<small style="color:#c9a227">${stars(r.rating)}</small>`:''}</td></tr>`}).join('')||`<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:16px">${L('No requests yet','अभी कोई अनुरोध नहीं')}</td></tr>`}</tbody></table></div>`}
 function billTable(v,bs){return `<div class="card tw"><table class="tbl"><thead><tr><th>${L('Invoice','इनवॉइस')}</th><th>${L('Month','महीना')}</th><th style="text-align:right">${L('Amount','रकम')}</th><th style="text-align:right">${L('Received','मिला')}</th><th>${L('Status','स्थिति')}</th><th></th></tr></thead><tbody>${bs.map(b=>`<tr><td><b>${e_(b.no)}</b><small>${b.site!=null?e_(b.siteName):(b.calc.lines&&new Set(b.calc.lines.map(l=>l.site)).size>1?new Set(b.calc.lines.map(l=>l.site)).size+' '+L('sites inside','साइट शामिल'):'')}</small></td><td>${mkName(b.mk)}</td><td style="text-align:right">${rs(b.total)}</td><td style="text-align:right">${rs(b.got)}${b.tds?`<small>TDS ${rs(b.tds)}</small>`:''}</td><td>${billPill(b)}</td>
-  <td style="text-align:right;white-space:nowrap"><button type="button" class="btn btn-o btn-s" data-cpoinv="${b.id}">${L('Invoice','इनवॉइस')}</button> <button type="button" class="btn btn-o btn-s" data-cpoann="${b.id}">${L('Duty sheet','ड्यूटी शीट')}</button></td></tr>`).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">${L('No bills yet','अभी कोई बिल नहीं')}</td></tr>`}</tbody></table></div>`}
+  <td style="text-align:right;white-space:nowrap"><button type="button" class="btn btn-o btn-s" data-cpoinv="${b.id}">${L('Invoice','इनवॉइस')}</button> <button type="button" class="btn btn-o btn-s" data-cpoann="${b.id}">${L('Duty sheet','ड्यूटी शीट')}</button> <button type="button" class="btn btn-o btn-s" data-cpoatt="${b.mk}">${L('Attendance PDF','अटेंडेंस PDF')}</button></td></tr>`).join('')||`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">${L('No bills yet','अभी कोई बिल नहीं')}</td></tr>`}</tbody></table></div>`}
 function screenHTML(v,S,pv){
   const tabs=[['home',L('Dashboard','डैशबोर्ड')],['guards',L('Guards on site','साइट पर गार्ड')],['att',L('Attendance','अटेंडेंस')]];
   if(v.bills)tabs.push(['bills',L('Bills & payments','बिल और पेमेंट')]);
@@ -104,6 +104,28 @@ function topHTML(v,me){return `<div class="cpo-top"><div><small>${e_(v.org.org||
 
 /* ---------- the actions on the screen ---------- */
 function openBill(v,id,annex){const b=(v.bills||[]).find(x=>+x.id===+id);if(!b)return;try{const h=annex?clAnnexDoc(b,v.client):clInvoiceDoc(b,v.client,v.org);clOpenDoc(h)}catch(e){toast(e.message)}}
+/* the attendance sheet of a month (print / save as PDF): the day-wise grid of every site, guard-wise totals, the client's approval, signatures.
+   The same sheet for HR, the field officer (from the ERP) and the client (from the portal), built from cpcore's month. */
+window.cpAttDoc=function(M,cli,org){const E=x=>String(x==null?'':x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));org=org||{};
+  const fdt_=x=>{x=String(x||'');return x?x.slice(8,10)+'-'+x.slice(5,7)+'-'+x.slice(0,4)+(x.length>10?' '+x.slice(11,16):''):''};
+  const cell=k=>k==null?'<td></td>':k==='HD'?'<td>½</td>':`<td class="${k==='A'?'a':k==='P'?'p':'o'}">${E(k||'·')}</td>`;
+  const sites=(M.sites||[]).map(s=>`<h3>${E(s.name)} <small>· ${L('Strength','संख्या')} ${s.str} · ${L('Duties needed','ज़रूरी ड्यूटी')} ${s.req} · ${L('Duties done','की गई ड्यूटी')} ${s.done} · ${L('Short','कम')} ${s.short} · ${L('Extra','अतिरिक्त')} ${s.extra}</small></h3>
+    <table class="g"><thead><tr><th class="n">${L('Guard','गार्ड')}</th>${M.dates.map(d=>`<th>${+d.slice(8)}</th>`).join('')}<th>${L('Duty','ड्यूटी')}</th></tr></thead><tbody>
+    ${(s.rows||[]).map(r=>`<tr><td class="n">${E(r.name)} <small>${E(r.code)}</small></td>${r.cells.map(cell).join('')}<td><b>${r.duty}</b></td></tr>`).join('')}</tbody></table>
+    <table class="t"><thead><tr><th>${L('Guard','गार्ड')}</th><th>${L('Code','कोड')}</th><th class="r">${L('Duties','ड्यूटी')}</th><th class="r">${L('Relief/Extra','रिलीवर/अतिरिक्त')}</th><th class="r">${L('Absent','ग़ैरहाज़िर')}</th><th class="r">${L('Total duty','कुल ड्यूटी')}</th></tr></thead><tbody>
+    ${(s.sum||[]).map(q=>`<tr><td>${E(q.name)}</td><td>${E(q.code)}</td><td class="r">${q.duty}</td><td class="r">${q.rx}</td><td class="r">${q.ab}</td><td class="r"><b>${q.tot}</b></td></tr>`).join('')}</tbody></table>`).join('');
+  const ap=M.cap?`<p class="ok"><b>${L('Approved by the client on the client portal','क्लाइंट पोर्टल पर क्लाइंट ने मंज़ूर किया')}:</b> ${E(M.cap.by)} · ${fdt_(M.cap.at)}</p>`:M.capOff?`<p>${L('Approved by the client','क्लाइंट की मंज़ूरी')}: ${E(M.capOff.note)}</p>`:'';
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Attendance ${E(cli.name)} ${E(M.mk)}</title><style>
+  body{font:12px/1.4 system-ui,Arial,sans-serif;color:#111;margin:18px}h1{font-size:18px;margin:0}h3{font-size:13.5px;margin:16px 0 4px}h3 small{font-weight:400;color:#555}
+  table{border-collapse:collapse;width:100%;margin-bottom:8px}td,th{border:1px solid #bbb;padding:3px 4px;text-align:center}th{background:#f2f4f3}
+  .g td,.g th{font-size:10.5px;padding:2px}.n{text-align:left!important;white-space:nowrap}.p{color:#1e7d4f;font-weight:700}.a{color:#c22;font-weight:700}.o{color:#777}
+  .t{width:auto;min-width:60%}.t td,.t th{text-align:left}.r{text-align:right!important}.ok{border:1px solid #9bc9b4;border-radius:6px;padding:8px}
+  .sg{display:flex;justify-content:space-between;margin-top:46px}.sg div{border-top:1px solid #333;padding-top:4px;width:30%;text-align:center}
+  @page{size:A4 landscape;margin:10mm}@media print{button{display:none}}</style></head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
+  <h1>${L('Attendance sheet','अटेंडेंस शीट')} · ${E(mkName(M.mk))}</h1><div>${E(org.org||'')} → <b>${E(cli.name)}</b>${cli.address?' · '+E(cli.address):''}</div>
+  <div style="color:#555">P ${L('present','हाज़िर')} · A ${L('absent','ग़ैरहाज़िर')} · WO ${L('week off','साप्ताहिक छुट्टी')} · ½ ${L('half day','आधा दिन')} · · ${L('not marked','दर्ज नहीं')}</div>
+  ${sites}${ap}<div class="sg"><div>${L('Field officer','फ़ील्ड ऑफ़िसर')}</div><div>${L('Client (sign and stamp)','क्लाइंट (हस्ताक्षर व मुहर)')}</div><div>${L('For','की ओर से')} ${E(org.org||'')}</div></div></body></html>`};
+window.cpoMonthOf=(c,mk)=>{try{return buildLocal(c,{role:'admin',sites:[],bills:true,name:''},mk).month}catch(e){return null}};
 /* the Client Admin approves the month: the guard-wise totals and a declaration, then it goes to HR for the lock and the bill */
 const fdt=x=>{x=String(x||'');return x?fd(x.slice(0,10))+(x.length>10?' '+x.slice(11,16):''):''};
 function approveModal(v,ctx){const M=v.month;if(!(v.me.role==='admin'&&M.st==='sub'&&!M.cap))return;
@@ -123,13 +145,16 @@ function approveModal(v,ctx){const M=v.month;if(!(v.me.role==='admin'&&M.st==='s
       const r=await sbc().rpc('portal_att_approve',{p_mk:M.mk,p_sum:{decl,rows:rows.map(q=>({name:q.name,code:q.code,site:q.site,duty:q.duty,rx:q.rx,ab:q.ab,tot:q.tot})),tot:{duty:tt('duty'),rx:tt('rx'),ab:tt('ab'),tot:tt('tot')}}});
       btn.disabled=false;if(r.error){E.textContent=r.error.message;return}close();toast(L('Approved. It goes to HR for the bill.','मंज़ूर हुआ। बिल के लिए HR के पास गया।'));ctx.load()})}
 function bind(root,ctx){
-  root.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cpotab],[data-cpoapp],[data-cpoinv],[data-cpoann],[data-cpostar],[data-cpoout],[data-cpolang],[data-cpopw],[data-cpopvx]');if(!b)return;const d=b.dataset, v=ctx.v();
+  root.addEventListener('click',async ev=>{const b=ev.target.closest('[data-cpotab],[data-cpoapp],[data-cpoatt],[data-cpoinv],[data-cpoann],[data-cpostar],[data-cpoout],[data-cpolang],[data-cpopw],[data-cpopvx]');if(!b)return;const d=b.dataset, v=ctx.v();
     if(d.cpotab){ctx.S.tab=d.cpotab;ctx.draw();scrollTo(0,0);return}
     if(d.cpoinv)return openBill(v,d.cpoinv,false);
     if(d.cpoann)return openBill(v,d.cpoann,true);
     if('cpolang' in d){lang=lang==='hi'?'en':'hi';try{localStorage.setItem('lang',lang)}catch(e){}ctx.draw();return}
     if('cpopvx' in d){root.remove();CPO.prev=null;return}
     if('cpoapp' in d)return approveModal(v,ctx);
+    if(d.cpoatt){let M=v.month;if(M.mk!==d.cpoatt){if(ctx.pv){try{M=buildLocal(CPO.prev.c,CPO.prev.as,d.cpoatt).month}catch(e){return toast(e.message)}}
+        else{b.disabled=true;const r=await sbc().functions.invoke('client-portal',{body:{mk:d.cpoatt}});b.disabled=false;if(r.error||!r.data||r.data.error)return toast(L('Could not load the attendance','अटेंडेंस नहीं मिली'));M=r.data.month}}
+      return clOpenDoc(cpAttDoc(M,v.client,v.org))}
     if(ctx.pv&&(d.cpostar||'cpoout' in d||'cpopw' in d))return toast(L('Preview only','सिर्फ़ झलक'));
     if('cpoout' in d){try{await sbc().auth.signOut({scope:'local'})}catch(e){}location.reload();return}
     if('cpopw' in d)return pwModal();
