@@ -1,0 +1,52 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+</head><body>
+.st{display:inline-block;background:#e6f4f1;color:#0f766e;font-weight:700;border-radius:6px;padding:4px 9px;font-size:12px;margin-right:8px}
+.sc{display:flex;align-items:center;padding:8px 12px}.tk{color:#11683f;font-size:17px;margin:0 6px}
+.rad{display:inline-block;width:12px;height:12px;border:1.5px solid #0f766e;border-radius:50%;vertical-align:-2px;margin-right:4px}.ron{background:#0f766e;box-shadow:inset 0 0 0 2px #fff}
+</style></head><body>
+<h1>Payroll: har step me Unprocess (ulte kram me)</h1><p class="s">Kuch hua ho to Unprocess, na hua ho to sirf ✓ aur View. Peeche ka step tabhi khulega jab aage wala khula ho.</p>
+<div class="row"><div style="flex:1">
+<div class="cap">1 · Steps (November 2026)</div>
+<div class="card sc"><span class="st">Step 2</span><div style="flex:1"><b>Attendance correction (amount)</b><br><small>Approved 3</small></div><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 5</span><div style="flex:1"><b>Overtime of this month (amount)</b><br><small>Processed 4</small></div><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 8</span><div style="flex:1"><b>Process salary</b><br><small>Processed 18 · Left out 0</small></div><span class="btn bo">Unprocess</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 9</span><div style="flex:1"><b>Verify salary</b><br><small>Verified 18</small></div><span class="btn bo">Unverify</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 10</span><div style="flex:1"><b>Release salary (bank file, UTR)</b><br><small>Released 0</small></div><span class="tk">✓</span><span class="btn bo">View</span></div>
+<div class="card sc"><span class="st">Step 11</span><div style="flex:1"><b>Publish payslips</b><br><small>Published 0</small></div><span class="tk">✓</span><span class="btn bo">View</span></div>
+
+<div class="cap">2 · Kram ka rule</div>
+<div class="card"><table>
+<tr><th>Unprocess karna hai</th><th>Pehle ye khulna chahiye</th></tr>
+<tr><td>Payslip publish</td><td>—</td></tr>
+<tr><td>Release (UTR)</td><td>Payslip unpublish</td></tr>
+<tr><td>Verify</td><td>Release hataana (UTR wale employee nahi khulenge)</td></tr>
+<tr><td>Process salary</td><td>Verify hataana</td></tr>
+<tr><td>Overtime / arrear / allowance amount (Step 2–7)</td><td>Process salary unprocess</td></tr>
+<tr><td><b>Attendance (Time Office)</b></td><td>Is mahine ka Process salary unprocess</td></tr>
+<tr><td>Kisi purane mahine ka koi step</td><td>Agla mahina pehle unprocess</td></tr></table></div>
+</div>
+<div style="flex:1">
+<div class="cap">3 · Unprocess window (Process salary)</div>
+<div class="modal" style="width:auto"><b>November 2026 · Process salary · Unprocess</b>
+<div class="f"><label>Kiska</label><div style="border:0;padding:2px 0"><span class="rad ron"></span>Sab (18) &nbsp; <span class="rad"></span>Branch &nbsp; <span class="rad"></span>Employee</div></div>
+<div class="f"><label>Kaaran (zaroori)</label><div>Overtime galat tha</div></div>
+<small>Unka salary sheet hat jaayega, status "Draft". Dobara Process salary karna hoga. Payments / UTR wale employee nahi khulenge.</small>
+<div style="margin-top:8px"><span class="btn bp" style="background:#b42318">Unprocess (18)</span><span class="btn bo">Cancel</span></div></div>
+
+<div class="cap">4 · Ruk gaya to</div>
+<div class="modal" style="width:auto"><b>October 2026 · Process salary · Unprocess</b>
+<div style="background:#fff4e5;border-left:3px solid #d97706;padding:8px 10px;border-radius:6px;font-size:12.5px;margin-top:6px"><b>Abhi nahi ho sakta</b><br>• Payslips published hain → Step 11 me Unpublish<br>• 16 employees ka salary released (UTR) hai<br>• November 2026 ka salary processed hai → pehle November unprocess</div>
+<div style="margin-top:6px"><span class="btn bo">Close</span></div></div>
+<div class="cap">5 · Month</div>
+<div class="card" style="font-size:12.5px">Month tabs ki jagah ab dropdown (live ho chuka).</div>
+</div></div></body></html>
