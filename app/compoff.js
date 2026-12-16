@@ -180,3 +180,44 @@ apCfgModal=function(){offDef();const o=OFFPAY, rd=(n,v,on,lb)=>`<label style="di
   (f,close)=>{const v=Object.fromEntries(new FormData(f));OFFPAY.wo={comp:v.wo==='comp',pay:v.wo==='pay'};OFFPAY.hol={comp:v.hol==='comp',pay:v.hol==='pay'};OFFPAY.expiry=Math.max(0,+v.ex||0);OFFPAY.arrMonths=Math.min(6,Math.max(1,+v.am||1));
     audit('Attendance rule','Weekly off / holiday work','',`weekly off ${v.wo} · holiday ${v.hol} · expiry ${OFFPAY.expiry}`);close();toast(t('saved'));last=0;render()})};
 })();
+
+/* Step 6 process: all, a branch or one employee. Whoever is ready is processed; one person with a problem does not hold up everyone */
+(function(){
+const ready=(mk)=>{const C=apCheck(mk);const bad=new Set(C.noShift.map(e=>e.id));return {C,bad,es:C.es||attEmps(mk)}};
+const _as4=apState;
+apState=function(mk){const S=_as4.apply(this,arguments);try{const st=S.steps.find(s=>s.k==='att');if(!st||!S.E||S.locked)return S;
+  const {C,bad}=ready(mk), left=S.es.filter(e=>!bad.has(e.id)&&(!S.P||!S.P.rows[e.id]||S.P.rows[e.id].held||S.P.stale));
+  if(C.prevMiss||!left.length&&S.P)return S;
+  if(left.length)st.btn={label:(S.P?L('Process','प्रोसेस'):L('Process','प्रोसेस'))+' ('+left.length+')',act:'proc'};
+  if(bad.size)st.note=(st.note?st.note+' ':'')+bad.size+L(' employee(s) without a shift are left out until fixed.',' कर्मचारी बिना शिफ़्ट के: ठीक होने तक छूटेंगे।')}catch(e){console.warn('step 6',e)}return S};
+function procModal(mk){const {C,bad,es}=ready(mk);if(C.prevMiss)return toast(L('Fix Step 1 first','पहले स्टेप 1 ठीक करें'));
+  const P=ATTP[mk], ok=es.filter(e=>!bad.has(e.id)), br=[...new Set(ok.map(e=>e.branch).filter(x=>x!=null))];
+  const st=e=>P&&P.rows[e.id]?(P.rows[e.id].held?L('Held','रुका'):L('Processed','प्रोसेस')):L('Not processed','प्रोसेस नहीं');
+  const opt=(a,f)=>a.map(x=>`<option value="${x}">${esc(f(x))}</option>`).join('');
+  const notYet=ok.filter(e=>!P||!P.rows[e.id]||P.rows[e.id].held);
+  openModal(`<h3>${mkP(mk)} · ${L('Process attendance','हाज़िरी प्रोसेस')}</h3>
+   <div style="display:flex;gap:16px;flex-wrap:wrap;margin:6px 0">
+    <label style="font-weight:400"><input type="radio" name="sc" value="left" checked> ${L('Not yet processed','जो प्रोसेस नहीं हुए')} (${notYet.length})</label>
+    <label style="font-weight:400"><input type="radio" name="sc" value="all"> ${L('All employees','सभी कर्मचारी')} (${ok.length})</label>
+    <label style="font-weight:400"><input type="radio" name="sc" value="br"> ${L('Branch','शाखा')}</label>
+    <label style="font-weight:400"><input type="radio" name="sc" value="emp"> ${L('Employee','कर्मचारी')}</label></div>
+   <div class="fgrid"><div><label>${L('Branch','शाखा')}</label><select class="inp" name="br">${opt(br,x=>nm('branches',x))}</select></div><div><label>${t('employees')}</label><select class="inp" name="emp">${opt(ok.map(e=>e.id),x=>nm_(x)+' · '+st(empById(x)))}</select></div></div>
+   ${bad.size?`<p style="font-size:12.5px;color:var(--warn)">${bad.size} ${L('employee(s) have no shift and are left out:','कर्मचारियों की शिफ़्ट नहीं, ये छूटेंगे:')} ${[...bad].map(id=>esc(nm_(id))).join(', ')}</p>`:''}
+   <p style="font-size:12px;color:var(--muted)">${L('An employee with a pending request is processed as "Held". The payroll takes only processed employees, so the rest are not held up.','जिसकी माँग लंबित है वह "रुका" प्रोसेस होगा। पेरोल सिर्फ़ प्रोसेस हुए कर्मचारियों को लेता है, बाकी नहीं अटकते।')}</p>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" data-pgo>${L('Process','प्रोसेस')}</button></div>`,
+  (f,close)=>{const v=Object.fromEntries(new FormData(f));const ids=pick(v);if(!ids.length)return toast(L('Nobody to process','प्रोसेस करने को कोई नहीं'));
+    const r=procSome(mk,ids);if(r)return toast(r);close();toast(ids.length+L(' employee(s) processed',' कर्मचारी प्रोसेस हुए'));render()});
+  const bg=[...document.querySelectorAll('.modal-bg')].pop();if(!bg)return;
+  function pick(v){return v.sc==='left'?notYet.map(e=>e.id):v.sc==='all'?ok.map(e=>e.id):v.sc==='br'?ok.filter(e=>String(e.branch)===String(v.br)).map(e=>e.id):[+v.emp]}
+  const sync=()=>{const v=Object.fromEntries(new FormData(bg.querySelector('form')));bg.querySelector('[name=br]').disabled=v.sc!=='br';bg.querySelector('[name=emp]').disabled=v.sc!=='emp';bg.querySelector('[data-pgo]').textContent=L('Process','प्रोसेस')+` (${pick(v).length})`};
+  bg.querySelectorAll('[name=sc],[name=br],[name=emp]').forEach(i=>i.onchange=sync);sync()}
+function procSome(mk,ids){if((PAYRUN[mk]||'draft')!=='draft')return L('Payroll of this month is already run.','इस महीने का पेरोल चल चुका।');
+  return withMonth(mk,()=>{const old=ATTP[mk], all=attEmps(mk), set=new Set(ids);
+    const P={...(old||{}),at:TODAY_S,by:USERS[state.role].name,v:old?old.v+1:1,rows:{...((old&&old.rows)||{})}};delete P.stale;delete P.seed;
+    all.filter(e=>set.has(e.id)).forEach(e=>{P.rows[e.id]=attRow(e,mk)});ATTP[mk]=P;
+    const done=ids.map(id=>P.rows[id]).filter(Boolean), held=done.filter(r=>r.held).length;
+    audit('Attendance','Processed',mkP(mk),`${done.length-held} processed, ${held} held, v${P.v} · ${ids.length===all.length?L('all','सभी'):ids.length+L(' chosen',' चुने')}`);return ''})}
+window.procModal=procModal;window.procSome=procSome;
+const _ad2=apDo;
+apDo=function(k,mk){if(k==='proc'&&(PAYRUN[mk]||'draft')==='draft'){if(!can('timeoffice','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));return procModal(mk)}return _ad2.apply(this,arguments)};
+})();
