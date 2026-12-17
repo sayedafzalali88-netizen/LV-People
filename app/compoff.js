@@ -513,3 +513,15 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 const _pt=payTab;
 payTab=function(){let h=_pt.apply(this,arguments);try{if(shCanHold())h=h.replace('<button class="btn btn-o" data-utrpop>','<button class="btn btn-o" data-shnewp>'+L('+ Hold a salary','+ सैलरी रोकें')+'</button> <button class="btn btn-o" data-utrpop>')}catch(x){}return h};
 }catch(e){console.error('hold in payments',e)}})();
+/* Payments: search box (name or code) so one person is found among thousands */
+(function(){try{
+const _pt2=payTab;
+payTab=function(){let h=_pt2.apply(this,arguments);try{h=h.replace('<div class="card tw">','<div style="margin:0 0 8px"><input class="inp" id="paysq" placeholder="'+L('Search employee name or code','कर्मचारी का नाम या कोड खोजें')+'" value="'+esc(state.paysq||'')+'" style="max-width:340px"></div><div class="card tw">')}catch(x){}return h};
+const apply=()=>{const i=document.getElementById('paysq');if(!i)return;const q=i.value.trim().toLowerCase();state.paysq=i.value;
+ const names=new Set(q?DATA.emps.filter(e=>((e.name||'')+' '+(e.code||'')).toLowerCase().includes(q)).map(e=>(e.name||'').trim().toLowerCase()):[]);
+ const rows=[...document.querySelectorAll('#main .card.tw tbody tr')];let n=0;
+ rows.forEach(tr=>{const c=tr.querySelector('td');if(!c||tr.children.length<3)return;const nm=c.innerText.trim().toLowerCase();const show=!q||names.has(nm)||nm.includes(q);tr.style.display=show?'':'none';if(show)n++});
+ let m=document.getElementById('paysqn');if(!m){m=document.createElement('small');m.id='paysqn';m.style.cssText='margin-left:10px;color:var(--muted)';i.parentNode.appendChild(m)}m.textContent=q?n+' '+L('found','मिले'):''};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='paysq')apply()},true);
+const _be=bindExtra;bindExtra=function(){_be();try{apply()}catch(x){}};
+}catch(e){console.error('pay search',e)}})();
