@@ -301,3 +301,18 @@ function pslUnp(k,mk){if(!can('payroll','E'))return toast(L('You do not have thi
 window.pslUnp=pslUnp;
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pslcfg^="unp-"]');if(!b)return;e.stopPropagation();e.preventDefault();pslUnp(b.dataset.pslcfg.slice(4),state.paym)},true);
 })();
+
+/* Payroll Step 1 list: fix a missing statutory assignment or bank detail from the list itself */
+(function(){try{
+let reopen=0;
+document.addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('[data-close]')&&!e.target.closest('[data-pslfix]')){reopen=0;return}
+  const b=e.target.closest&&e.target.closest('[data-pslfix]');if(!b)return;e.preventDefault();e.stopPropagation();
+  const [k,id,mk]=b.dataset.pslfix.split(':'), emp=+id, bg=b.closest('.modal-bg');
+  if(k==='bkv'){const x=BANK[emp];if(!x||!x.pend)return;if(x.pend.by===USERS[state.role].name)return toast(L('Another person must verify this','इसे कोई और सत्यापित करे'));
+    const ee=empById(emp);Object.assign(x,{holder:x.pend.holder,bank:x.pend.bank,acc:x.pend.acc,ifsc:x.pend.ifsc,ver:x.ver+1,st:'Verified',by:x.pend.by,verBy:USERS[state.role].name});Object.assign(ee,{bank:x.bank,acc:x.acc,ifsc:x.ifsc});x.pend=null;
+    x.hist.push({at:TODAY_S,by:USERS[state.role].name,act:'Verified'});audit('Bank details','Verified',ee.name,'v'+x.ver);toast(t('saved'));if(bg)bg.remove();render();setTimeout(()=>pslView('chk',mk),0);return}
+  if(bg)bg.remove();reopen=mk;
+  if(k==='stat')stasgModal(emp);else if(k==='bank')bankModal(emp)},true);
+const _r=render;render=function(){const r=_r.apply(this,arguments);if(reopen){const m=reopen;reopen=0;setTimeout(()=>{try{pslView('chk',m)}catch(e){}},0)}return r};
+}catch(e){console.error('pslfix',e)}})();
