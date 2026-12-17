@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261217a"></script>
+<script src="kpis.js?v=20261217c"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -5997,7 +5997,7 @@ WF_ACTIONS.letter={approved:inst=>{const p=inst.payload;issueLetter(p.type,p.emp
 const INBOX_SRC=[];
 const ibAdd=(out,o)=>out.push({virtual:true,status:'Pending',...o});
 INBOX_SRC.push((id,out)=>{
-  if(can('leave','P'))pendingFor().forEach(x=>ibAdd(out,{kind:'leave',title:L('Approve a leave or attendance request','छुट्टी या हाज़िरी की माँग मंज़ूर करें'),subject:x.emp,page:'leave'}));
+  if(can('leave','P'))pendingFor().forEach(x=>ibAdd(out,x.kind==='L'?{kind:'leave',title:`${L('Approve leave','छुट्टी मंज़ूर करें')} · ${nm_(x.emp)} · ${t(LT[x.type].k)} · ${x.days}d · ${fmtS(x.from)}${x.to!==x.from?' – '+fmtS(x.to):''}`,subject:x.emp,page:'leave',tab:'lv-'+x.id}:{kind:'leave',title:`${L('Approve regularization','रेगुलराइज़ेशन मंज़ूर करें')} · ${nm_(x.emp)} · ${fmtS(x.date)}`,subject:x.emp,page:'leave',tab:'rg-'+x.id}));
   ADV.filter(a=>!a.inst&&a.status==='Pending Approval'&&(a.ap[a.step]||[]).includes(id)).forEach(a=>ibAdd(out,{kind:'adv',title:`${L('Approve salary advance','सैलरी एडवांस मंज़ूर करें')} ${a.no} ${inr(a.amount)}`,subject:a.emp,page:'payroll',tab:'adv',due:a.valid}));
   if(canManage()){ADV.filter(a=>a.status==='Approved - Awaiting Disbursement').forEach(a=>ibAdd(out,{kind:'adv-disb',title:`${L('Disburse advance','एडवांस दें')} ${a.no} ${inr(a.amount)}`,subject:a.emp,page:'payroll',tab:'pays',due:addD(a.approvedOn,SLA.advDays)}));
     CMP.filter(c=>c.status!=='Closed').forEach(c=>ibAdd(out,{kind:'cmp',title:L('Decide a complaint','शिकायत पर फ़ैसला करें'),subject:c.mgr,page:'crm',tab:'cmp'}));
@@ -6038,9 +6038,9 @@ const TABKEY={pms:'pmtab',payroll:'paytab',marketing:'mxtab',training:'tntab',re
 function goTo(page,tab){if(!can(page,'V'))return toast(L('You do not have access to that page','उस पेज का आपको अधिकार नहीं'));state.page=page;resetViews();if(tab&&TABKEY[page])state[TABKEY[page]]=tab;render()}
 const KINDL={leave:['Leave','छुट्टी'],adv:['Advance','एडवांस'],'adv-disb':['Advance','एडवांस'],cmp:['Complaint','शिकायत'],req:['Recruitment','भर्ती'],kyc:['KYC','KYC'],bank:['Bank','बैंक'],fs:['Settlement','सेटलमेंट'],dec:['Decision','निर्णय'],'dec-act':['Decision','निर्णय'],'dec-send':['Decision','निर्णय'],'dec-ack':['Decision','निर्णय'],content:['Marketing','मार्केटिंग'],inc:['Incentive','इंसेंटिव'],cns:['Counselling','काउंसलिंग'],eval:['Rating','रेटिंग'],audit:['Audit','ऑडिट'],survey:['Survey','सर्वे'],poll:['Poll','पोल'],letter:['Letter','पत्र'],pip:['PIP','PIP'],doc:['Library','लाइब्रेरी'],'trn-done':['Training','ट्रेनिंग'],'trn-review':['Training','ट्रेनिंग'],'trn-check':['Training','ट्रेनिंग'],test:['Test','टेस्ट'],fb:['Feedback','फ़ीडबैक'],ojt:['OJT','OJT'],stock:['Stock','स्टॉक'],iv:['Interview','इंटरव्यू'],wf:['Approval','मंज़ूरी'],notice:['Notice','सूचना']};
 function inboxPage(){
-  const hr=canManage(), tabs=['inbox','sent',...(hr?['wf','sched']:[])], tab=tabs.includes(state.ibtab)?state.ibtab:'inbox';
-  const body={inbox:ibList,sent:ibSent,wf:ibAll,sched:ibSched}[tab]();
-  return `<div class="page-h"><div><h1>${t('inbox')}</h1><p>${L('Everything that is waiting for you, from every module. Approvals run through the workflows set in Settings.','हर मॉड्यूल का वह सब जो आपका इंतज़ार कर रहा है। मंज़ूरियाँ Settings के वर्कफ़्लो से चलती हैं।')}</p></div></div><div class="tabs">${tabs.map(k=>`<button data-ibtab="${k}" class="${tab===k?'on':''}">${L(...{inbox:['My tasks','मेरे काम'],sent:['Sent by me','मेरे भेजे'],wf:['All approvals','सभी मंज़ूरियाँ'],sched:['Scheduler','शेड्यूलर']}[k])}${k==='inbox'&&ibPendingCount()?` (${ibPendingCount()})`:''}</button>`).join('')}</div>${body}`;
+  const hr=canManage(), tabs=['inbox','sent',...(hr?['wf','ins','sched']:[])], tab=tabs.includes(state.ibtab)?state.ibtab:'inbox';
+  const body={inbox:ibList,sent:ibSent,wf:ibAll,ins:()=>window.ibInsight?ibInsight():'',sched:ibSched}[tab]();
+  return `<div class="page-h"><div><h1>${t('inbox')}</h1><p>${L('Everything that is waiting for you, from every module. Approvals run through the workflows set in Settings.','हर मॉड्यूल का वह सब जो आपका इंतज़ार कर रहा है। मंज़ूरियाँ Settings के वर्कफ़्लो से चलती हैं।')}</p></div></div><div class="tabs">${tabs.map(k=>`<button data-ibtab="${k}" class="${tab===k?'on':''}">${L(...{inbox:['My tasks','मेरे काम'],sent:['Sent by me','मेरे भेजे'],wf:['All approvals','सभी मंज़ूरियाँ'],ins:['Inbox insight','इनबॉक्स इनसाइट'],sched:['Scheduler','शेड्यूलर']}[k])}${k==='inbox'&&ibPendingCount()?` (${ibPendingCount()})`:''}</button>`).join('')}</div>${body}`;
 }
 /* Inbox: left categories, list in the middle, detail on the right. Every task gets one category; a task with no rule falls into Other so nothing is hidden. */
 Object.assign(state,{ibc:'All',ibsel:''});
@@ -16513,10 +16513,10 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261217a"></script><script src="guide/g1.js?v=20261217a"></script><script src="guide/g2.js?v=20261217a"></script><script src="guide/g3.js?v=20261217a"></script><script src="guide/g4.js?v=20261217a"></script><script src="guide/g5.js?v=20261217a"></script><script src="guide/g6.js?v=20261217a"></script><script src="guide/g7.js?v=20261217a"></script><script src="guide/g8.js?v=20261217a"></script><script src="guide/g9.js?v=20261217a"></script>
-<script src="live.js?v=20261217a"></script>
-<script src="kpiguide.js?v=20261217a"></script><script src="policy.js?v=20261217a"></script><script src="orgimport.js?v=20261217a"></script><script src="paygroup.js?v=20261217a"></script><script src="salary.js?v=20261217a"></script><script src="setupmove.js?v=20261217a"></script><script src="smartsearch.js?v=20261217a"></script><script src="counsel.js?v=20261217a"></script><script src="advsetup.js?v=20261217a"></script><script src="shift2.js?v=20261217a"></script><script src="empfmt.js?v=20261217a"></script><script src="clientlive.js?v=20261217a"></script><script src="sitebill.js?v=20261217a"></script><script src="cpcore.js?v=20261217a"></script><script src="cportal.js?v=20261217a"></script><script src="sales.js?v=20261217a"></script><script src="openpos.js?v=20261217a"></script><script src="simplify.js?v=20261217a"></script><script src="platbill.js?v=20261217a"></script><script src="compoff.js?v=20261217a"></script><script src="inboxreq.js?v=20261217a"></script><script src="arwf.js?v=20261217a"></script>
-<script src="myspace.js?v=20261217a"></script><script src="nav2.js?v=20261217a"></script><script src="myself.js?v=20261217a"></script>
+<script src="guide/g0.js?v=20261217c"></script><script src="guide/g1.js?v=20261217c"></script><script src="guide/g2.js?v=20261217c"></script><script src="guide/g3.js?v=20261217c"></script><script src="guide/g4.js?v=20261217c"></script><script src="guide/g5.js?v=20261217c"></script><script src="guide/g6.js?v=20261217c"></script><script src="guide/g7.js?v=20261217c"></script><script src="guide/g8.js?v=20261217c"></script><script src="guide/g9.js?v=20261217c"></script>
+<script src="live.js?v=20261217c"></script>
+<script src="kpiguide.js?v=20261217c"></script><script src="policy.js?v=20261217c"></script><script src="orgimport.js?v=20261217c"></script><script src="paygroup.js?v=20261217c"></script><script src="salary.js?v=20261217c"></script><script src="setupmove.js?v=20261217c"></script><script src="smartsearch.js?v=20261217c"></script><script src="counsel.js?v=20261217c"></script><script src="advsetup.js?v=20261217c"></script><script src="shift2.js?v=20261217c"></script><script src="empfmt.js?v=20261217c"></script><script src="clientlive.js?v=20261217c"></script><script src="sitebill.js?v=20261217c"></script><script src="cpcore.js?v=20261217c"></script><script src="cportal.js?v=20261217c"></script><script src="sales.js?v=20261217c"></script><script src="openpos.js?v=20261217c"></script><script src="simplify.js?v=20261217c"></script><script src="platbill.js?v=20261217c"></script><script src="compoff.js?v=20261217c"></script><script src="inboxreq.js?v=20261217c"></script><script src="inboxins.js?v=20261217c"></script><script src="arwf.js?v=20261217c"></script>
+<script src="myspace.js?v=20261217c"></script><script src="nav2.js?v=20261217c"></script><script src="myself.js?v=20261217c"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>
