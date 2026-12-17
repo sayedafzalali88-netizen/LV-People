@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261216s"></script>
+<script src="kpis.js?v=20261216t"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -6449,8 +6449,8 @@ function arModal(id){
 /* the Inbox sees these too */
 INBOX_SRC.push((id,out)=>{
   const arT=(a,pre)=>`${pre?pre+' · ':''}${a.kind==='REG'?L('Regularization','रेगुलराइज़ेशन'):L('On duty','ऑन ड्यूटी')} · ${nm_(a.emp)} · ${a.kind==='REG'?fmtS(a.date)+' · '+a.type:fmtS(a.from)+(a.to!==a.from?' – '+fmtS(a.to):'')+' · '+(a.purpose||a.mode||'')}`;
-  AR.filter(a=>a.status==='Pending RM'&&(+empById(a.emp).mgr===id||(id===me()&&arProfOk(a)))).forEach(a=>ibAdd(out,{kind:'att',title:arT(a),subject:a.emp,page:'attreq',tab:'ar-'+a.id}));
-  if(canManage()){AR.filter(a=>a.status==='Pending HR').forEach(a=>ibAdd(out,{kind:'att',title:arT(a),subject:a.emp,page:'attreq',tab:'ar-'+a.id}));
+  AR.filter(a=>!a.inst&&a.status==='Pending RM'&&(+empById(a.emp).mgr===id||(id===me()&&arProfOk(a)))).forEach(a=>ibAdd(out,{kind:'att',title:arT(a),subject:a.emp,page:'attreq',tab:'ar-'+a.id}));
+  if(canManage()){AR.filter(a=>!a.inst&&a.status==='Pending HR').forEach(a=>ibAdd(out,{kind:'att',title:arT(a),subject:a.emp,page:'attreq',tab:'ar-'+a.id}));
     AR.filter(a=>a.status==='Approved - awaiting correction').forEach(a=>ibAdd(out,{kind:'att',title:arT(a,L('Correct attendance','हाज़िरी सुधारें')),subject:a.emp,page:'attreq',tab:'ar-'+a.id}))}});
 KINDL.att=['Attendance','हाज़िरी'];
 /* the old Regularize buttons now lead here */
@@ -6464,7 +6464,7 @@ function regModal(pre){state.page='attreq';state.artab='mine';render();arNew('RE
  if(d4){const a=mk({kind:'REG',emp:4,date:ds(d4),type:'Both',in:fmtT(580),out:fmtT(1120),why:'Machine fault',rem:'Biometric was down',att:''},[['rm-ok',''],['hr-ok',''],['done','Corrected in the biometric software']])}
  state.role=prevRole;
  TASKS.length=0;}
-SCHEDJOBS.push(['Attendance requests waiting more than 2 days','2 दिन से ज़्यादा रुकी हाज़िरी माँग',()=>{let n=0;AR.filter(a=>['Pending RM','Pending HR'].includes(a.status)&&a.created<=addD(TODAY_S,-2)).forEach(a=>{const b=TASKS.length;notify(a.status==='Pending RM'?[+empById(a.emp).mgr,hrId()]:[hrId()],`${L('Attendance request is waiting','हाज़िरी माँग रुकी है')} ${a.no}: ${empById(a.emp).name}`,{page:'attreq',tab:a.status==='Pending RM'?'team':'hr'},'arw'+a.id+TODAY_S);n+=TASKS.length-b});return n}]);
+SCHEDJOBS.push(['Attendance requests waiting more than 2 days','2 दिन से ज़्यादा रुकी हाज़िरी माँग',()=>{let n=0;AR.filter(a=>!a.inst&&['Pending RM','Pending HR'].includes(a.status)&&a.created<=addD(TODAY_S,-2)).forEach(a=>{const b=TASKS.length;notify(a.status==='Pending RM'?[+empById(a.emp).mgr,hrId()]:[hrId()],`${L('Attendance request is waiting','हाज़िरी माँग रुकी है')} ${a.no}: ${empById(a.emp).name}`,{page:'attreq',tab:a.status==='Pending RM'?'team':'hr'},'arw'+a.id+TODAY_S);n+=TASKS.length-b});return n}]);
 const _bindExtra22=bindExtra;
 bindExtra=function(){
   _bindExtra22();
@@ -16503,10 +16503,10 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261216s"></script><script src="guide/g1.js?v=20261216s"></script><script src="guide/g2.js?v=20261216s"></script><script src="guide/g3.js?v=20261216s"></script><script src="guide/g4.js?v=20261216s"></script><script src="guide/g5.js?v=20261216s"></script><script src="guide/g6.js?v=20261216s"></script><script src="guide/g7.js?v=20261216s"></script><script src="guide/g8.js?v=20261216s"></script><script src="guide/g9.js?v=20261216s"></script>
-<script src="live.js?v=20261216s"></script>
-<script src="kpiguide.js?v=20261216s"></script><script src="policy.js?v=20261216s"></script><script src="orgimport.js?v=20261216s"></script><script src="paygroup.js?v=20261216s"></script><script src="salary.js?v=20261216s"></script><script src="setupmove.js?v=20261216s"></script><script src="smartsearch.js?v=20261216s"></script><script src="counsel.js?v=20261216s"></script><script src="advsetup.js?v=20261216s"></script><script src="shift2.js?v=20261216s"></script><script src="empfmt.js?v=20261216s"></script><script src="clientlive.js?v=20261216s"></script><script src="sitebill.js?v=20261216s"></script><script src="cpcore.js?v=20261216s"></script><script src="cportal.js?v=20261216s"></script><script src="sales.js?v=20261216s"></script><script src="openpos.js?v=20261216s"></script><script src="simplify.js?v=20261216s"></script><script src="platbill.js?v=20261216s"></script><script src="compoff.js?v=20261216s"></script><script src="inboxreq.js?v=20261216s"></script>
-<script src="myspace.js?v=20261216s"></script><script src="nav2.js?v=20261216s"></script><script src="myself.js?v=20261216s"></script>
+<script src="guide/g0.js?v=20261216t"></script><script src="guide/g1.js?v=20261216t"></script><script src="guide/g2.js?v=20261216t"></script><script src="guide/g3.js?v=20261216t"></script><script src="guide/g4.js?v=20261216t"></script><script src="guide/g5.js?v=20261216t"></script><script src="guide/g6.js?v=20261216t"></script><script src="guide/g7.js?v=20261216t"></script><script src="guide/g8.js?v=20261216t"></script><script src="guide/g9.js?v=20261216t"></script>
+<script src="live.js?v=20261216t"></script>
+<script src="kpiguide.js?v=20261216t"></script><script src="policy.js?v=20261216t"></script><script src="orgimport.js?v=20261216t"></script><script src="paygroup.js?v=20261216t"></script><script src="salary.js?v=20261216t"></script><script src="setupmove.js?v=20261216t"></script><script src="smartsearch.js?v=20261216t"></script><script src="counsel.js?v=20261216t"></script><script src="advsetup.js?v=20261216t"></script><script src="shift2.js?v=20261216t"></script><script src="empfmt.js?v=20261216t"></script><script src="clientlive.js?v=20261216t"></script><script src="sitebill.js?v=20261216t"></script><script src="cpcore.js?v=20261216t"></script><script src="cportal.js?v=20261216t"></script><script src="sales.js?v=20261216t"></script><script src="openpos.js?v=20261216t"></script><script src="simplify.js?v=20261216t"></script><script src="platbill.js?v=20261216t"></script><script src="compoff.js?v=20261216t"></script><script src="inboxreq.js?v=20261216t"></script><script src="arwf.js?v=20261216t"></script>
+<script src="myspace.js?v=20261216t"></script><script src="nav2.js?v=20261216t"></script><script src="myself.js?v=20261216t"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>
