@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.mod{width:640px}
+</style></head><body>
+<h1>Record UTR as a pop-up (export, add UTR, import) and Payments as a month status page</h1><p class="s">No extra page for UTR. Payments stays one page, month-wise.</p>
+<div class="cap">1. "Record UTR" opens a pop-up (from Step 10 and from the Payments page)</div>
+<div class="mod"><b>Record UTR</b><div class="f" style="display:flex;gap:10px"><div style="flex:1"><label>Month</label><div>Nov-2026 ▾</div></div><div style="flex:1"><label>For</label><div>Salary + Final settlement ▾</div></div></div>
+<div class="card" style="margin:8px 0"><b>1. Download the pending list</b><br><small>6 payments are waiting for a UTR (Excel/CSV: Bank file no., Employee code, Name, Account, Amount, UTR left blank)</small><div style="margin-top:6px"><span class="btn bp">Download pending list</span></div></div>
+<div class="card" style="margin:8px 0"><b>2. Fill the UTR column and upload</b><br><small>Rows with a blank UTR are skipped. A UTR already used for another payment is rejected.</small><div style="margin-top:6px"><span class="btn bo">Choose file</span> <small>utr_nov2026.csv</small></div></div>
+<div class="card" style="margin:8px 0"><b>3. Check before saving</b><table><tr><th>Employee</th><th>Amount</th><th>UTR</th><th>Check</th></tr><tr><td>Rahul Sharma</td><td>₹1,44,232</td><td>UTR2612170001</td><td><span class="pill g">OK</span></td></tr><tr><td>Priya Verma</td><td>₹48,750</td><td>UTR2612170002</td><td><span class="pill g">OK</span></td></tr><tr><td>Amit Khan</td><td>₹43,311</td><td>UTR2612170002</td><td><span class="pill rd">Duplicate UTR</span></td></tr><tr><td>Sana Ali</td><td>₹19,867</td><td>—</td><td><span class="pill y">Skipped (blank)</span></td></tr></table></div>
+<div style="text-align:right"><span class="btn bo">Cancel</span><span class="btn bp">Save 2 UTRs</span></div>
+<small>For one or two people, a small "Type UTR here" row stays available in the same pop-up.</small></div>
+<div class="cap">2. Payments page: one month-wise status page (no per-step pages)</div>
+<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>Payments</b><span style="border:1px solid #ccd;border-radius:6px;padding:4px 10px">November 2026 ▾</span><span class="btn bo">Salary</span><span class="btn bo">Final settlement</span><span class="btn bo">Advance</span><span style="flex:1"></span><span class="btn bo">Record UTR</span><span class="btn bp">Create bank file</span></div>
+<div style="display:flex;gap:10px;margin-bottom:8px"><span class="pill t">To pay ₹6,47,427</span><span class="pill g">Paid ₹37,000</span><span class="pill y">Outstanding ₹6,10,427</span></div>
+<table><tr><th>Employee</th><th>For</th><th>Amount</th><th>Status</th><th>Why not paid yet</th><th>UTR</th></tr>
+<tr><td>Sana Ali</td><td>Salary</td><td>₹19,867</td><td><span class="pill g">Paid</span></td><td>—</td><td>UTR2612170004</td></tr>
+<tr><td>Rahul Sharma</td><td>Salary</td><td>₹1,44,232</td><td><span class="pill y">In bank file BF-001</span></td><td>UTR not recorded yet</td><td>—</td></tr>
+<tr><td>Karan Mehta</td><td>Salary</td><td>₹42,300</td><td><span class="pill rd">Held</span></td><td>Statutory not assigned · Bank not verified</td><td>—</td></tr>
+<tr><td>Isha Nair</td><td>Salary</td><td>₹31,900</td><td><span class="pill rd">Held</span></td><td>Warning letter not acknowledged</td><td>—</td></tr>
+<tr><td>Dev Patel</td><td>Salary</td><td>—</td><td><span class="pill y">Not processed</span></td><td>Attendance not processed</td><td>—</td></tr>
+<tr><td>Imran Sheikh</td><td>Advance</td><td>₹8,000</td><td><span class="pill y">Approved</span></td><td>Not in a bank file yet</td><td>—</td></tr></table>
+<small>Mark failed, History, Bank return and Fix UTR stay as small row actions (a "⋯" menu), each as a pop-up, not a page.</small></div>
+</body></html>
