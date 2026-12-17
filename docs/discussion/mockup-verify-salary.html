@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+</style></head><body>
+<h1>Payroll → Verify salary: look at every employee first, then verify</h1><p class="s">Nov-2026 · the Verify button no longer verifies at once. It opens this window.</p>
+<div class="cap">Verify window (Step 9)</div>
+<div class="mod"><b>Verify salary · Nov-2026</b> <span class="pill y">Waiting 5</span> <span class="pill g">Verified 0</span><br>
+<small>Check each line. Tick the ones you have looked at, or use "I have reviewed all". Then verify.</small>
+<div style="margin:10px 0;display:flex;gap:10px;align-items:center"><span style="border:1px solid #ccd;border-radius:6px;padding:5px 10px;color:#889;width:240px">Search employee…</span><span class="pill t">Total net ₹5,86,400</span><span class="pill t">Total deductions ₹71,200</span></div>
+<table><tr><th style="width:24px"></th><th>Employee</th><th>Paid days</th><th class="r">Gross</th><th class="r">Deductions</th><th class="r">Net take home</th><th>Change vs last month</th><th></th></tr>
+<tr><td><span class="chk on"></span></td><td>Rahul Sharma</td><td>30 / 30</td><td class="r">₹1,52,000</td><td class="r">₹13,800</td><td class="r"><b>₹1,38,200</b></td><td><span class="pill g">same</span></td><td><span class="btn bo">Breakup</span></td></tr>
+<tr><td><span class="chk"></span></td><td>Priya Verma</td><td>28 / 30</td><td class="r">₹61,200</td><td class="r">₹9,400</td><td class="r"><b>₹51,800</b></td><td><span class="pill y">−₹3,900 (2 days LOP)</span></td><td><span class="btn bo">Breakup</span></td></tr>
+<tr><td><span class="chk"></span></td><td>Sana Ali</td><td>30 / 30</td><td class="r">₹34,000</td><td class="r">₹4,100</td><td class="r"><b>₹29,900</b></td><td><span class="pill g">same</span></td><td><span class="btn bo">Breakup</span></td></tr></table>
+<small>Breakup opens earnings and each deduction (PF, ESIC, PT, TDS, advance, etc.) for that employee.</small>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span><span class="chk"></span> I have reviewed all employees</span>
+<span><span class="btn bo">Cancel</span><span class="btn bp">Verify selected (1)</span><span class="btn bp">Verify all (5)</span></span></div>
+<small>"Verify all" needs the review tick. An employee can be left unticked and verified later.</small></div>
+</body></html>
