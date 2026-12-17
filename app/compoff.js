@@ -308,13 +308,13 @@ let reopen=0;
 document.addEventListener('click',e=>{
   if(e.target.closest&&e.target.closest('[data-close]')&&!e.target.closest('[data-pslfix]')){reopen=0;return}
   const b=e.target.closest&&e.target.closest('[data-pslfix]');if(!b)return;e.preventDefault();e.stopPropagation();
-  const [k,id,mk]=b.dataset.pslfix.split(':'), emp=+id, bg=b.closest('.modal-bg');
+  const [k,id,mk,vw]=b.dataset.pslfix.split(':'), emp=+id, bg=b.closest('.modal-bg'), view=vw||'chk';
   if(k==='bkv'){const x=BANK[emp];if(!x||!x.pend)return;if(x.pend.by===USERS[state.role].name)return toast(L('Another person must verify this','इसे कोई और सत्यापित करे'));
     const ee=empById(emp);Object.assign(x,{holder:x.pend.holder,bank:x.pend.bank,acc:x.pend.acc,ifsc:x.pend.ifsc,ver:x.ver+1,st:'Verified',by:x.pend.by,verBy:USERS[state.role].name});Object.assign(ee,{bank:x.bank,acc:x.acc,ifsc:x.ifsc});x.pend=null;
-    x.hist.push({at:TODAY_S,by:USERS[state.role].name,act:'Verified'});audit('Bank details','Verified',ee.name,'v'+x.ver);toast(t('saved'));if(bg)bg.remove();render();setTimeout(()=>pslView('chk',mk),0);return}
-  if(bg)bg.remove();reopen=mk;
+    x.hist.push({at:TODAY_S,by:USERS[state.role].name,act:'Verified'});audit('Bank details','Verified',ee.name,'v'+x.ver);toast(t('saved'));if(bg)bg.remove();render();setTimeout(()=>pslView(view,mk),0);return}
+  if(bg)bg.remove();reopen={mk,view};
   if(k==='stat')stasgModal(emp);else if(k==='bank')bankModal(emp)},true);
-const _r=render;render=function(){const r=_r.apply(this,arguments);if(reopen){const m=reopen;reopen=0;setTimeout(()=>{try{pslView('chk',m)}catch(e){}},0)}return r};
+const _r=render;render=function(){const r=_r.apply(this,arguments);if(reopen){const m=reopen;reopen=0;setTimeout(()=>{try{pslView(m.view,m.mk)}catch(e){}},0)}return r};
 }catch(e){console.error('pslfix',e)}})();
 
 /* opening a View list first pulls what other people changed on the server, so an approval done in another login shows at once */
@@ -331,3 +331,37 @@ const pull=()=>{try{if(window.LIVE&&LIVE.on&&LIVE.quickPull&&!LIVE.platform){LIV
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#nav button,#nav a,.tabs button,[data-p],[data-mst],[data-ibc],[data-ibg],[data-ltab],[data-paytab],[data-ibgo]');if(t)setTimeout(pull,300)},true);
 setInterval(()=>{if(!document.hidden&&!document.querySelector('.modal-bg'))pull()},20000);
 }catch(e){console.error('nav pull',e)}})();
+
+
+/* Payroll: who is held after the salary run, why, and the fix from the same list */
+(function(){try{
+window.pslHeldIds=mk=>{try{return PAYRUN[mk]&&PAYRUN[mk]!=='draft'?(HOLD[mk]||[]).filter(id=>!HOLDREL[mk+'|'+id]):[]}catch(e){return []}};
+window.heldWhy=(e,mk)=>{const w=[];try{
+  const r=ATTP[mk]&&ATTP[mk].rows[e.id];if(r&&r.held)w.push({k:'att',t:L('Attendance held','हाज़िरी रुकी'),d:r.why||L('Attendance is not settled','हाज़िरी तय नहीं')});
+  if(!statAt(e,mk))w.push({k:'stat',t:L('Statutory not assigned','statutory असाइन नहीं'),d:L('No PF / ESIC / PT / TDS rule for this employee, so the salary cannot be worked out correctly.','इस कर्मचारी का PF / ESIC / PT / TDS नियम नहीं है, इसलिए सैलरी सही नहीं बन सकती।')});
+  if(!bankOk(e.id)){const x=BANK[e.id];w.push({k:'bank',t:L('Bank not verified','बैंक सत्यापित नहीं'),d:x&&x.pend?L('Bank details are entered and wait for another person to verify them.','बैंक विवरण भरा है, कोई और सत्यापित करे।'):L('Bank details are not entered.','बैंक विवरण नहीं भरा।')})}
+  if(autoOn('hold'))letterPend(e).forEach(l=>w.push({k:'letter',id:l.id,t:`${l.type} ${l.no}`,d:`${L('Sent','भेजा')} ${fmtS(l.date)}. ${L('The employee has not acknowledged it.','कर्मचारी ने पावती नहीं दी।')}`}));
+  const sh=shRec(e.id,mk);if(sh&&!sh.auto)w.push({k:'manual',t:L('Salary hold','सैलरी होल्ड'),d:`${sh.reason||''}${sh.remark?' · '+sh.remark:''}`})}catch(x){}
+  return w};
+function heldModal(id,mk){const e=empById(id), w=heldWhy(e,mk), E=can('payroll','E');
+  const b=(l,a)=>`<button type="button" class="btn btn-p btn-s" data-pslfix="${a}:${id}:${mk}:run">${l}</button>`;
+  const act=x=>{if(!E)return '';
+    if(x.k==='stat')return statPend(id)?apSt(L('Waiting for approval','मंज़ूरी का इंतज़ार'),'p-warn'):b(L('Assign statutory','statutory असाइन करें'),'stat');
+    if(x.k==='bank'){const y=BANK[id];if(y&&y.pend)return y.pend.by===USERS[state.role].name?apSt(L('Another person must verify','कोई और सत्यापित करे'),'p-warn'):b(L('Verify bank','बैंक सत्यापित करें'),'bkv');return b(y?L('Update bank','बैंक अपडेट करें'):L('Add bank details','बैंक विवरण भरें'),'bank')}
+    if(x.k==='letter')return `<button type="button" class="btn btn-p btn-s" data-heldack="${x.id}:${id}:${mk}">${L('Acknowledge for the employee','कर्मचारी की तरफ़ से पावती')}</button>`;
+    if(x.k==='att')return `<button type="button" class="btn btn-o btn-s" data-heldgo="timeoffice">${L('Open Time Office','Time Office खोलें')}</button>`;
+    return `<small style="color:var(--muted)">${L('Released from Payments › Held salary','Payments › Held salary से रिलीज़')}</small>`};
+  let net='';try{net=inr(calc(e,mk).net)}catch(x){}
+  openModal(`<h3>${esc(e.name)} · ${mkP(mk)} · ${L('salary held','सैलरी रुकी')}</h3>${net?`<p style="font-size:13px;color:var(--muted)">${L('Net pay','हाथ में')} ${net}. ${L('It is released the moment every reason below is cleared.','नीचे के हर कारण के ख़त्म होते ही यह रिलीज़ होती है।')}</p>`:''}
+   ${w.map((x,i)=>`<div class="card" style="margin:8px 0;padding:10px 12px"><b>${i+1}. ${esc(x.t)}</b><div style="font-size:12.5px;color:var(--muted);margin:3px 0 7px">${esc(x.d||'')}</div>${act(x)}</div>`).join('')||`<p>${L('Nothing is holding this salary now. It is released on the next screen refresh.','अब कुछ नहीं रोक रहा। अगली स्क्रीन पर रिलीज़ हो जाएगी।')}</p>`}
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button></div>`,(f,c)=>c())}
+function ackModal(lid,id,mk){const l=LETTERS.find(x=>x.id===lid);if(!l)return;
+  const bg=openModal(`<h3>${L('Acknowledge for the employee','कर्मचारी की तरफ़ से पावती')}</h3><p style="font-size:13px">${esc(l.type)} ${esc(l.no)} · ${esc(empById(l.emp).name)}</p><label>${L('Reason (required, kept in the history)','कारण (ज़रूरी, इतिहास में रहेगा)')}</label><textarea class="inp" id="hack" rows="2"></textarea><div id="me" style="color:var(--bad);font-size:12px;margin-top:6px"></div>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button type="button" class="btn btn-p" id="hackgo">${L('Acknowledge','पावती दें')}</button></div>`,(f,c)=>c());
+  bg.querySelector('#hackgo').onclick=()=>{const r=bg.querySelector('#hack').value.trim();if(!r)return bg.querySelector('#me').textContent=t('cr_remark_req');
+    l.ack=TODAY_S;l.ackFor={by:USERS[state.role].name,byId:me(),reason:r,at:TODAY_S};audit('Letters','Acknowledged on behalf',l.no,`${empById(l.emp).name} · ${r}`);bg.remove();toast(t('saved'));render();setTimeout(()=>pslView('run',mk),0)}}
+document.addEventListener('click',e=>{const t_=e.target.closest&&e.target.closest('[data-pslheld],[data-heldack],[data-heldgo]');if(!t_)return;e.preventDefault();e.stopPropagation();
+  if(t_.dataset.pslheld){const [id,mk]=t_.dataset.pslheld.split(':');const bg=t_.closest('.modal-bg');if(bg)bg.remove();heldModal(+id,mk);return}
+  if(t_.dataset.heldack){const [l,id,mk]=t_.dataset.heldack.split(':');const bg=t_.closest('.modal-bg');if(bg)bg.remove();ackModal(+l,+id,mk);return}
+  if(t_.dataset.heldgo){const bg=t_.closest('.modal-bg');if(bg)bg.remove();state.page=t_.dataset.heldgo;render()}},true);
+}catch(e){console.error('held view',e)}})();
