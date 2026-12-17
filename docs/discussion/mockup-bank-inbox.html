@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.mod{width:620px}.r{text-align:right}
+</style></head><body>
+<h1>Bank details: pending work in the Inbox, changes from Employee 360</h1><p class="s">The separate "Bank details" page is removed from the menu.</p>
+<div class="cap">1. Inbox (HR and Admin, and anyone mapped to the bank access)</div>
+<div class="card"><table><tr><th>Item</th><th>Count</th><th>Oldest</th><th></th></tr>
+<tr><td><b>Bank details waiting to verify</b><br><small>Entered by someone else. You can verify, not the person who entered.</small></td><td><span class="pill y">3</span></td><td>2 days</td><td><span class="btn bp">Open</span></td></tr>
+<tr><td><b>Bank details missing</b><br><small>Employees with no bank account. Their salary is held.</small></td><td><span class="pill rd">5</span></td><td>—</td><td><span class="btn bp">Open</span></td></tr></table></div>
+<div class="cap">2. Open: one list, fix on the spot</div>
+<div class="card"><table><tr><th>Employee</th><th>Problem</th><th>Entered by</th><th></th></tr>
+<tr><td>Karan Mehta</td><td><span class="pill y">Waiting to verify</span> HDFC ••••4421</td><td>Priya Verma · 15 Dec</td><td><span class="btn bp">Verify</span><span class="btn bo">Reject</span></td></tr>
+<tr><td>Isha Nair</td><td><span class="pill rd">Missing</span></td><td>—</td><td><span class="btn bp">Add bank</span></td></tr>
+<tr><td>Dev Patel</td><td><span class="pill y">Waiting to verify</span> SBI ••••9010</td><td>Rahul Sharma (you)</td><td><small>Another person must verify</small></td></tr></table></div>
+<div class="cap">3. Employee 360 › Profile › Bank details (HR / Admin)</div>
+<div class="mod"><b>Bank details</b> <span class="pill g">Verified</span><div class="f"><label>Holder</label><div>Rahul Sharma</div></div><div class="f"><label>Bank · IFSC</label><div>HDFC Bank · HDFC0000123</div></div><div class="f"><label>Account</label><div>•••••••••6701 &nbsp;<span class="btn bo">Show (logged)</span></div></div>
+<div><span class="btn bp">Change</span><span class="btn bo">History</span></div>
+<small>A change needs another person to verify it. Until then the salary of this employee is held and a task appears in their Inbox.</small>
+<div class="card" style="margin-top:8px"><b>History</b><br><small>17 Dec · Changed by Priya Verma, waiting for verification<br>05 Jun 2019 · Added by HR, verified by Rahul Sharma</small></div></div>
+</body></html>
