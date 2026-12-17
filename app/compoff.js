@@ -324,3 +324,10 @@ const fresh=fn=>function(){const a=arguments, self=this, go=()=>fn.apply(self,a)
   return go()};
 pslView=fresh(pslView);apView=fresh(apView);
 }catch(e){console.error('fresh view',e)}})();
+
+/* moving to another page or tab pulls what others changed (about 2 seconds), and the open page refreshes itself every 20 seconds */
+(function(){try{
+const pull=()=>{try{if(window.LIVE&&LIVE.on&&LIVE.quickPull&&!LIVE.platform){LIVE.quickT=0;LIVE.quickPull()}}catch(e){}};
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#nav button,#nav a,.tabs button,[data-p],[data-mst],[data-ibc],[data-ibg],[data-ltab],[data-paytab],[data-ibgo]');if(t)setTimeout(pull,300)},true);
+setInterval(()=>{if(!document.hidden&&!document.querySelector('.modal-bg'))pull()},20000);
+}catch(e){console.error('nav pull',e)}})();
