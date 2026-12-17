@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.mod{width:560px}
+</style></head><body>
+<h1>Salary hold inside Payments (no separate Salary Hold page)</h1><p class="s">Same data and history as before. Only the place changes.</p>
+<div class="cap">1. Payments page: one new button, held rows get an action</div>
+<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><b>Payments</b><span style="border:1px solid #ccd;border-radius:6px;padding:4px 10px">November 2026 ▾</span><span style="flex:1"></span><span class="btn bo">+ Hold a salary</span><span class="btn bo">Record UTR</span><span class="btn bp">Create bank file</span></div>
+<table><tr><th>Employee</th><th>For</th><th>Amount</th><th>Status</th><th>Why not paid yet</th><th></th></tr>
+<tr><td>Karan Mehta</td><td>Salary</td><td>₹42,300</td><td><span class="pill rd">Held</span></td><td>Statutory not assigned · Bank not verified<br><small>Held by system. Ends by itself when fixed.</small></td><td><span class="btn bo">Details</span><span class="btn bo">History</span></td></tr>
+<tr><td>Isha Nair</td><td>Salary</td><td>₹31,900</td><td><span class="pill rd">Held</span></td><td>Held by HR: pending enquiry (SHD-0071)</td><td><span class="btn bp">Request release</span><span class="btn bo">History</span></td></tr>
+<tr><td>Dev Patel</td><td>Salary</td><td>₹28,000</td><td><span class="pill y">Release requested</span></td><td>Asked by Priya Verma on 16 Dec</td><td><span class="btn bp">Mark released</span><span class="btn bo">History</span></td></tr></table>
+<small>Mark released is for the Accounts person only. After release the salary becomes a normal payment, with the UTR you give.</small></div>
+<div class="cap">2. "+ Hold a salary" opens as a pop-up</div>
+<div class="mod"><b>Hold a salary</b><div class="f"><label>Salary month</label><div>November 2026 ▾</div></div><div class="f"><label>Employee</label><div>Isha Nair (E014) ▾</div></div><div class="f"><label>Reason</label><div>Enquiry pending ▾</div></div><div class="f"><label>Remark</label><div>Cash shortage being checked</div></div><div style="text-align:right"><span class="btn bo">Cancel</span><span class="btn bp">Hold salary</span></div></div>
+<div class="cap">3. Salary Hold page removed from the menu</div>
+<div class="card"><small>Payroll › Pay and payslips: Payments, Payslips (Bank Details gone earlier, Salary Hold gone now). Old links open Payments. All past holds and their history stay.</small></div>
+</body></html>
