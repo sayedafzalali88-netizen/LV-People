@@ -536,3 +536,11 @@ const apply=()=>{const i=document.getElementById('paysq2');if(!i)return;const q=
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='paysq2')apply()},true);
 const _be2=bindExtra;bindExtra=function(){_be2();try{apply()}catch(x){}};
 }catch(e){console.error('slip search',e)}})();
+/* Advance request: live hint under the EMI field (how many months the recovery takes) */
+window.advHint=function(f){try{const h=f.querySelector('[data-advhint]');if(!h)return;const a=Math.round(+f.a.value),m=Math.round(+f.m.value),mx=(typeof ADVPOL!=='undefined'&&ADVPOL.maxMonths)||12;
+ if(!(a>=1)){h.textContent=L('EMI is the rupees cut from salary each month.','EMI यानी हर महीने सैलरी से कटने वाले रुपये।');h.style.color='var(--muted)';return}
+ const min=Math.ceil(a/mx);
+ if(!(m>=1)){h.textContent=L('Least EMI for this amount: ','इस राशि की कम से कम EMI: ')+inr(min)+' ('+mx+L(' months)',' माह)');h.style.color='var(--muted)';return}
+ const n=Math.ceil(a/m);
+ if(n>mx){h.textContent=inr(m)+L(' per month: recovery takes ',' प्रति माह: वसूली में ')+n+L(' months. Too long, maximum is ',' माह लगेंगे। बहुत ज़्यादा, अधिकतम ')+mx+L('. Use at least ',' है। कम से कम ')+inr(min)+L(' per month.',' प्रति माह रखें।');h.style.color='var(--bad)'}
+ else{h.textContent=inr(m)+L(' per month: recovery in ',' प्रति माह: वसूली ')+n+L(' month(s)',' माह में');h.style.color='var(--ok,#11683f)'}}catch(e){}};
