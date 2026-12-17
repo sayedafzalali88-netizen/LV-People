@@ -316,3 +316,11 @@ document.addEventListener('click',e=>{
   if(k==='stat')stasgModal(emp);else if(k==='bank')bankModal(emp)},true);
 const _r=render;render=function(){const r=_r.apply(this,arguments);if(reopen){const m=reopen;reopen=0;setTimeout(()=>{try{pslView('chk',m)}catch(e){}},0)}return r};
 }catch(e){console.error('pslfix',e)}})();
+
+/* opening a View list first pulls what other people changed on the server, so an approval done in another login shows at once */
+(function(){try{
+const fresh=fn=>function(){const a=arguments, self=this, go=()=>fn.apply(self,a);
+  try{if(window.LIVE&&LIVE.on&&LIVE.quickPull&&!LIVE.platform){LIVE.quickT=0;let done=0;const once=()=>{if(!done){done=1;go()}};Promise.resolve(LIVE.quickPull()).then(once,once);setTimeout(once,3000);return}}catch(e){}
+  return go()};
+pslView=fresh(pslView);apView=fresh(apView);
+}catch(e){console.error('fresh view',e)}})();
