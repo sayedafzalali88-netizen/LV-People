@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.step{border-left:4px solid #1aa37a;background:#eaf7f1;border-radius:10px;padding:10px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;font-size:12.5px}.step.amb{border-left-color:#e0a100;background:#fff6dc}
+.sn{background:#0f766e;color:#fff;border-radius:20px;padding:3px 10px;font-weight:700;font-size:12px}.rd{background:#fde4e4;color:#b42318}
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:520px}
+</style></head><body>
+<h1>Payroll → Process salary: held people shown in View, with the fix on the spot</h1><p class="s">Nov-2026 · after "Process" was pressed</p>
+<div class="cap">1. The Process salary card: not green while someone is held</div>
+<div class="step amb"><span class="sn">Step 8</span><div style="flex:1"><b>Process salary</b> <i style="color:#667">(Mandatory)</i><br>• Employees 29 &nbsp;• Processed <b style="color:#11683f">19</b> &nbsp;• <b style="color:#b42318">Held 10</b> &nbsp;• Left out 0<br><small>10 employees are held. They are paid as soon as the reason is cleared. Open View to clear it.</small></div><span class="pill y">Partly done</span><span class="btn bo">View</span></div>
+<div class="cap">2. View: processed and held in one list</div>
+<div class="card"><div style="margin-bottom:8px"><span class="pill g">Processed 19</span> <span class="pill rd">Held 10</span> <span class="pill gr">All 29</span> &nbsp; <span style="border:1px solid #ccd;border-radius:6px;padding:4px 10px;background:#fff">Search</span></div>
+<table><tr><th>Employee</th><th>Status</th><th>Reason (short)</th><th>Paid days</th><th class="r">Net pay</th><th></th></tr>
+<tr><td>Rahul Sharma</td><td><span class="pill g">Processed</span></td><td>—</td><td>30/30</td><td class="r">₹1,38,200</td><td></td></tr>
+<tr><td>Karan Mehta</td><td><span class="pill rd">Held</span></td><td>Statutory not assigned · Bank not verified</td><td>30/30</td><td class="r">₹42,300</td><td><span class="btn bp">Details</span></td></tr>
+<tr><td>Isha Nair</td><td><span class="pill rd">Held</span></td><td>Warning letter WL-0007 not acknowledged</td><td>28/30</td><td class="r">₹31,900</td><td><span class="btn bp">Details</span></td></tr>
+<tr><td>Dev Patel</td><td><span class="pill rd">Held</span></td><td>Attendance held: punches missing 4 days</td><td>—</td><td class="r">—</td><td><span class="btn bp">Details</span></td></tr></table></div>
+<div class="cap">3. Click Details: full reason and the fix, by the person who processes the salary</div>
+<div class="mod"><b>Karan Mehta · Nov-2026 · salary held</b> <span class="pill rd">Held</span><div style="margin:8px 0;color:#667">Net pay ₹42,300 is ready. It is released the moment every reason below is cleared.</div>
+<div class="card" style="margin:6px 0"><b>1. Statutory not assigned</b><br><small>No PF / ESIC / PT / TDS rule for this employee, so the salary cannot be calculated correctly.</small><div style="margin-top:6px"><span class="btn bp">Assign statutory</span> <small>(goes to the approver of WF-011)</small></div></div>
+<div class="card" style="margin:6px 0"><b>2. Bank details not verified</b><br><small>Added by HR on 12 Dec. Another person must verify.</small><div style="margin-top:6px"><span class="btn bp">Verify bank</span></div></div>
+<div class="card" style="margin:6px 0"><b>Warning letter WL-0007 not acknowledged</b> <small>(Isha Nair's case)</small><br><small>Sent 09 Dec. The employee has not acknowledged it.</small><div style="margin-top:6px"><span class="btn bp">Acknowledge for the employee</span> <small>needs a reason, kept in the letter history</small></div></div>
+<div class="card" style="margin:6px 0"><b>Attendance held</b> <small>(Dev Patel's case)</small><br><small>Punches missing on 4 days. Settle it in Time Office, then process the attendance again.</small><div style="margin-top:6px"><span class="btn bo">Open Time Office</span></div></div>
+<div style="text-align:right;margin-top:8px"><span class="btn bo">Close</span></div></div>
+</body></html>
