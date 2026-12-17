@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261217j"></script>
+<script src="kpis.js?v=20261217k"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -5437,7 +5437,7 @@ function payslipsTab(){
   return `<div class="tools">${monthSeg()}<div style="flex:1"></div>${ok&&can('payroll','E')?`<button class="btn btn-p" data-pspub>${L('Publish payslips','पे-स्लिप प्रकाशित करें')}</button>`:''}${ok?`<button class="btn btn-o" data-psexp>${L('Export register','रजिस्टर एक्सपोर्ट')}</button>`:''}</div>${ok?`<div class="card tw"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${t('gross')}</th><th>${t('ded')}</th><th>${t('net')}</th><th>${L('Payment','भुगतान')}</th><th>${L('Employee sees it','कर्मचारी को दिखती')}</th><th></th></tr></thead><tbody>${
    rows.map(e=>{const c=calc(e,mk), p=PAY.find(x=>x.key===`payroll:${mk}:${e.id}`);return `<tr><td><b>${esc(e.name)}</b></td><td>${inr(c.gross)}</td><td>${inr(c.ded)}</td><td><b>${inr(c.net)}</b></td><td>${p?`<span class="pill ${p.status==='Paid'?'p-ok':'p-warn'}">${L(...payLabel[p.status])}</span>`:'—'}</td><td>${pubPill(e.id,mk)}</td><td style="text-align:right;white-space:nowrap">${isPub(e.id,mk)&&can('payroll','E')?`<button class="btn btn-o btn-s btn-d" data-psunpub="${e.id}">${L('Unpublish','वापस लें')}</button> `:''}<button class="btn btn-o btn-s" data-psv="${e.id}">${L('View','देखें')}</button></td></tr>`}).join('')}</tbody></table></div><p class="rule" style="font-size:12px;margin-top:8px">${L('Payslips come from the processed run and do not change afterwards. Every view by HR is logged. Preview only, not a legal document.','पे-स्लिप प्रोसेस हुए रन से आती हैं और बाद में नहीं बदलतीं। HR का हर देखना दर्ज होता है। सिर्फ़ नमूना, कानूनी दस्तावेज़ नहीं।')}</p>`:`<div class="card empty">${t('not_ready')}</div>`}`;
 }
-const PAYT2=[['run','pay_run'],['vars','pay_vars'],['adv',null,'Salary advance','सैलरी एडवांस'],['pays',null,'Payments','भुगतान'],['fs',null,'Final settlement','फ़ाइनल सेटलमेंट'],['slips',null,'Payslips','पे-स्लिप'],['bank',null,'Bank details','बैंक विवरण'],['stat',null,'Statutory rules','वैधानिक नियम'],['struct','pay_struct'],['mine','pay_mine']];
+const PAYT2=[['run','pay_run'],['vars','pay_vars'],['adv',null,'Salary advance','सैलरी एडवांस'],['pays',null,'Payments','भुगतान'],['fs',null,'Final settlement','फ़ाइनल सेटलमेंट'],['slips',null,'Payslips','पे-स्लिप'],['stat',null,'Statutory rules','वैधानिक नियम'],['struct','pay_struct'],['mine','pay_mine']];
 function payrollPage(){
   payHook();const mg=canManage(), tabs=mg?PAYT2.filter(x=>x[0]!=='vars'||modOn('pms')):[['mine','pay_mine'],['adv',null,'Salary advance','सैलरी एडवांस']], tab=tabs.some(x=>x[0]===state.paytab)?state.paytab:(mg?'run':'mine');
   if(state.payview&&(tab==='run'||tab==='slips'))return `<button class="back" data-pback>← ${t('back')}</button>${mySlip()}`;
@@ -6004,7 +6004,7 @@ INBOX_SRC.push((id,out)=>{
     CMP.filter(c=>c.status!=='Closed').forEach(c=>ibAdd(out,{kind:'cmp',title:L('Decide a complaint','शिकायत पर फ़ैसला करें'),subject:c.mgr,page:'crm',tab:'cmp'}));
     RC.req.filter(r=>r.st==='Pending').forEach(r=>ibAdd(out,{kind:'req',title:`${L('Approve requisition','माँग मंज़ूर करें')} ${r.no}`,subject:r.by,page:'recruit',tab:'req'}));
     DATA.emps.forEach(e=>{const k=KYC[e.id];if(k&&KYCI.some(([i])=>k[i].st==='Submitted'&&k[i].subBy!==USERS[state.role].name))ibAdd(out,{kind:'kyc',title:L('Verify KYC documents','KYC दस्तावेज़ सत्यापित करें'),subject:e.id,page:'workforce',tab:'onb'})});
-    Object.keys(BANK).forEach(e=>{const b=BANK[e];if(b.pend&&b.pend.by!==USERS[state.role].name)ibAdd(out,{kind:'bank',title:L('Verify a bank detail change','बैंक विवरण का बदलाव सत्यापित करें'),subject:+e,page:'payroll',tab:'bank'})})}
+  }
   if(can('payroll','X'))FS.filter(f=>f.status==='Under Review'&&f.preparer!==USERS[state.role].name).forEach(f=>ibAdd(out,{kind:'fs',title:L('Approve final settlement','फ़ाइनल सेटलमेंट मंज़ूर करें'),subject:f.emp,page:'payroll',tab:'fs'}));
   DEC.forEach(d=>{const ap=decApprovers(d), m=mtgOf(d), st=dStep(d);
     if(d.status==='In Approval'&&ap&&(ap[st]||[]).includes(id))ibAdd(out,{kind:'dec',title:`${L('Approve decision','निर्णय मंज़ूर करें')} ${d.no}`,subject:d.owner,page:'decision',tab:'tasks'});
@@ -16517,10 +16517,10 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261217j"></script><script src="guide/g1.js?v=20261217j"></script><script src="guide/g2.js?v=20261217j"></script><script src="guide/g3.js?v=20261217j"></script><script src="guide/g4.js?v=20261217j"></script><script src="guide/g5.js?v=20261217j"></script><script src="guide/g6.js?v=20261217j"></script><script src="guide/g7.js?v=20261217j"></script><script src="guide/g8.js?v=20261217j"></script><script src="guide/g9.js?v=20261217j"></script>
-<script src="live.js?v=20261217j"></script>
-<script src="kpiguide.js?v=20261217j"></script><script src="policy.js?v=20261217j"></script><script src="orgimport.js?v=20261217j"></script><script src="paygroup.js?v=20261217j"></script><script src="salary.js?v=20261217j"></script><script src="setupmove.js?v=20261217j"></script><script src="smartsearch.js?v=20261217j"></script><script src="counsel.js?v=20261217j"></script><script src="advsetup.js?v=20261217j"></script><script src="shift2.js?v=20261217j"></script><script src="empfmt.js?v=20261217j"></script><script src="clientlive.js?v=20261217j"></script><script src="sitebill.js?v=20261217j"></script><script src="cpcore.js?v=20261217j"></script><script src="cportal.js?v=20261217j"></script><script src="sales.js?v=20261217j"></script><script src="openpos.js?v=20261217j"></script><script src="simplify.js?v=20261217j"></script><script src="platbill.js?v=20261217j"></script><script src="compoff.js?v=20261217j"></script><script src="inboxreq.js?v=20261217j"></script><script src="inboxins.js?v=20261217j"></script><script src="arwf.js?v=20261217j"></script>
-<script src="myspace.js?v=20261217j"></script><script src="nav2.js?v=20261217j"></script><script src="myself.js?v=20261217j"></script>
+<script src="guide/g0.js?v=20261217k"></script><script src="guide/g1.js?v=20261217k"></script><script src="guide/g2.js?v=20261217k"></script><script src="guide/g3.js?v=20261217k"></script><script src="guide/g4.js?v=20261217k"></script><script src="guide/g5.js?v=20261217k"></script><script src="guide/g6.js?v=20261217k"></script><script src="guide/g7.js?v=20261217k"></script><script src="guide/g8.js?v=20261217k"></script><script src="guide/g9.js?v=20261217k"></script>
+<script src="live.js?v=20261217k"></script>
+<script src="kpiguide.js?v=20261217k"></script><script src="policy.js?v=20261217k"></script><script src="orgimport.js?v=20261217k"></script><script src="paygroup.js?v=20261217k"></script><script src="salary.js?v=20261217k"></script><script src="setupmove.js?v=20261217k"></script><script src="smartsearch.js?v=20261217k"></script><script src="counsel.js?v=20261217k"></script><script src="advsetup.js?v=20261217k"></script><script src="shift2.js?v=20261217k"></script><script src="empfmt.js?v=20261217k"></script><script src="clientlive.js?v=20261217k"></script><script src="sitebill.js?v=20261217k"></script><script src="cpcore.js?v=20261217k"></script><script src="cportal.js?v=20261217k"></script><script src="sales.js?v=20261217k"></script><script src="openpos.js?v=20261217k"></script><script src="simplify.js?v=20261217k"></script><script src="platbill.js?v=20261217k"></script><script src="compoff.js?v=20261217k"></script><script src="inboxreq.js?v=20261217k"></script><script src="inboxins.js?v=20261217k"></script><script src="bankinbox.js?v=20261217k"></script><script src="arwf.js?v=20261217k"></script>
+<script src="myspace.js?v=20261217k"></script><script src="nav2.js?v=20261217k"></script><script src="myself.js?v=20261217k"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>
