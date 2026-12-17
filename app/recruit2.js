@@ -22,10 +22,18 @@ function card(c){const b=bucket(c),off=offerOf(c),ivs=RC.iv.filter(x=>x.cand===c
   else{info=`<span class="pill p-warn">${L('Joining task sent to HR','जॉइनिंग टास्क HR को भेजा')}</span> ${fmtS(c.hire.joinDate)}`;if(E)acts=btn('addemp',L('Add to employee','कर्मचारी जोड़ें'),'btn-p')}}
  return `<div class="card" style="padding:8px 10px;margin-bottom:6px;font-size:12px"><b style="font-size:13px">${esc(c.name)}</b><div style="color:var(--muted)">${info}</div>${acts}${btn('det',L('Details','विवरण'))}</div>`}
 window.vacBoard=function(vid){const v=vacById(vid),cs=RC.cand.filter(c=>c.vac===vid);
- const col=(k,lbl)=>{const l=cs.filter(c=>bucket(c)===k);return `<div style="flex:1;min-width:190px;background:var(--bg-soft,rgba(0,0,0,.04));border-radius:10px;padding:8px"><div style="font-weight:600;font-size:12px;margin-bottom:6px">${lbl} (${l.length})</div>${l.map(card).join('')||`<small style="color:var(--muted)">—</small>`}</div>`};
+ const K=[['cand',L('Candidates','उम्मीदवार')],['scr',L('Screening','स्क्रीनिंग')],['int',L('Interview','इंटरव्यू')],['off',L('Offer','ऑफ़र')],['hire','Hire']];
+ const cnt=k=>cs.filter(c=>bucket(c)===k).length;
+ const needs=k=>cs.some(c=>{if(bucket(c)!==k)return false;if(k==='cand'||k==='scr')return true;if(k==='off')return c.stage==='Selected'||(offerOf(c)&&['Offered','Accepted'].includes(offerOf(c).st));if(k==='int')return RC.iv.some(x=>x.cand===c.id&&x.st==='Done'||x.cand===c.id&&x.st==='Scheduled');if(k==='hire')return c.stage!=='Joined';return false});
+ let sel=state.rcvs;if(sel!=='all'&&!K.some(x=>x[0]===sel&&cnt(x[0])>0||x[0]===sel&&state.rcvsU))sel=null;
+ if(!sel){const pr=['hire','off','int','scr','cand'].find(k=>needs(k));sel=pr||(K.find(x=>cnt(x[0])>0)||K[0])[0]}
+ state.rcvs=sel;
+ const tile=(k,l)=>`<button type="button" data-vs="${k}" style="flex:1;min-width:0;padding:8px 2px;border:1px solid var(--line,#d5dde3);background:${sel===k?'var(--teal,#0f766e)':'var(--card,#fff)'};color:${sel===k?'#fff':'inherit'};font-size:11px;cursor:pointer;${k!=='all'&&needs(k)?'box-shadow:inset 0 -3px 0 #e0a000;':''}"><b style="display:block;font-size:18px">${k==='all'?cs.filter(c=>!['Rejected','Dropped'].includes(c.stage)).length:cnt(k)}</b>${l}</button>`;
+ const list=(sel==='all'?cs.filter(c=>!['Rejected','Dropped'].includes(c.stage)):cs.filter(c=>bucket(c)===sel));
  const gone=cs.filter(c=>['Rejected','Dropped'].includes(c.stage));
  return `<div class="card"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px"><button type="button" class="btn btn-o btn-s" data-vp="back:0">← ${L('Vacancies','वैकेंसी')}</button><b>${esc(vacName(v))}</b><span class="pill p-teal">${L('Filled','भरे')} ${vacFilled(v)} / ${v.positions}</span><span class="pill ${v.status==='Open'?'p-ok':'p-warn'}">${esc(v.status)}</span><span style="flex:1"></span>${can('recruit','A')&&v.status==='Open'?`<button type="button" class="btn btn-p" data-vp="add:${vid}">+ ${L('Add candidate','उम्मीदवार जोड़ें')}</button>`:''}</div>
-  <div style="display:flex;gap:8px;overflow:auto;align-items:flex-start">${col('cand',L('Candidates','उम्मीदवार'))}${col('scr',L('Screening','स्क्रीनिंग'))}${col('int',L('Interview','इंटरव्यू'))}${col('off',L('Offer','ऑफ़र'))}${col('hire','Hire')}</div>
+  <div style="display:flex;margin-bottom:10px;border-radius:8px;overflow:hidden">${K.map(x=>tile(x[0],x[1])).join('')}${tile('all',L('All','सभी'))}</div>
+  <div>${list.map(c=>(sel==='all'?`<div style="margin:6px 0 2px">${stgPill(c.stage)}</div>`:'')+card(c)).join('')||`<small style="color:var(--muted)">${L('No candidates in this stage','इस स्टेज में कोई उम्मीदवार नहीं')}</small>`}</div>
   ${gone.length?`<div class="sec-t" style="margin-top:12px">${L('Rejected and dropped','अस्वीकृत और छोड़े हुए')} (${gone.length})</div>${gone.map(c=>`<div style="font-size:13px;margin:3px 0"><b>${esc(c.name)}</b> ${stgPill(c.stage)} <small style="color:var(--muted)">${esc(c.reason||'')}</small> <button type="button" class="btn btn-o btn-s" data-vp="det:${c.id}">${L('Details','विवरण')}</button></div>`).join('')}`:''}</div>`};
 /* hire: confirm joining; required documents must be verified first */
 function hireModal(cid){const c=candById(cid),off=offerOf(c);if(!off||off.st!=='Accepted')return toast(L('The offer must be accepted first','पहले ऑफ़र स्वीकार होना चाहिए'));
@@ -35,9 +43,9 @@ function hireModal(cid){const c=candById(cid),off=offerOf(c);if(!off||off.st!=='
   (f,close,bg)=>{const jd=f.querySelector('[name=jd]').value;if(!jd||jd<TODAY_S)return bg.querySelector('#me').textContent=L('Joining date cannot be in the past','जॉइनिंग की तारीख़ पीछे की नहीं हो सकती');
    off.joinDate=jd;c.hire={at:TODAY_S,by:me(),joinDate:jd};audit('Recruitment','Hire',c.name,fmtS(jd));try{notify([hrId()],`${L('Upcoming joining','आने वाली जॉइनिंग')}: ${c.name} · ${fmtS(jd)}`,{page:'recruit',tab:'join-'+c.id},'join'+c.id)}catch(x){}close();toast(L('Hired. A joining task went to HR','Hire हुआ। HR को जॉइनिंग टास्क गया'));render()});
  const b=document.querySelector('.modal-bg');b.querySelectorAll('[data-close]').forEach(x=>x.onclick=()=>b.remove())}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-vp]');if(!b)return;e.preventDefault();e.stopPropagation();
+document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('[data-vs]');if(t){e.preventDefault();e.stopPropagation();state.rcvs=t.dataset.vs;state.rcvsU=1;return render()}const b=e.target.closest&&e.target.closest('[data-vp]');if(!b)return;e.preventDefault();e.stopPropagation();
  const [a,x,y]=b.dataset.vp.split(':'),id=+(y||x),c=candById(+x);
- if(a==='back'){state.rcvv=null;return render()}
+ if(a==='back'){state.rcvv=null;state.rcvs=null;state.rcvsU=0;return render()}
  if(a==='add'){rcCandModal(false);const s=document.querySelector('.modal-bg [name=vac]');if(s)s.value=x;return}
  if(a==='det')return cdModal(id);
  if(a==='scr'){cdMove(c,'Screening');return render()}
@@ -49,7 +57,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(a==='hire')return hireModal(c.id);
  if(a==='addemp')return window.joinEmp(c.id)},true);
 /* click on a vacancy row opens its pipeline */
-{const _be=bindExtra;bindExtra=function(){_be();try{if(state.page==='recruit'&&state.rctab==='vac'&&!state.rcvv&&rcHr()){const rows=RC.vac.slice().sort((a,b)=>b.id-a.id);document.querySelectorAll('#main .card.tw tbody tr').forEach((tr,i)=>{const v=rows[i];if(!v)return;tr.style.cursor='pointer';tr.title=L('Open the candidate pipeline','उम्मीदवार पाइपलाइन खोलें');tr.addEventListener('click',ev=>{if(ev.target.closest('button,a,input,select'))return;state.rcvv=v.id;render()})})}}catch(x){}}}
+{const _be=bindExtra;bindExtra=function(){_be();try{if(state.page==='recruit'&&state.rctab==='vac'&&!state.rcvv&&rcHr()){const rows=RC.vac.slice().sort((a,b)=>b.id-a.id);document.querySelectorAll('#main .card.tw tbody tr').forEach((tr,i)=>{const v=rows[i];if(!v)return;tr.style.cursor='pointer';tr.title=L('Open the candidate pipeline','उम्मीदवार पाइपलाइन खोलें');tr.addEventListener('click',ev=>{if(ev.target.closest('button,a,input,select'))return;state.rcvv=v.id;state.rcvs=null;state.rcvsU=0;render()})})}}catch(x){}}}
 {const _rc=document.addEventListener;}
 /* Inbox: upcoming joining */
 INBOX_SRC.push((id,out)=>{if(!rcHr()||!can('recruit','E'))return;
