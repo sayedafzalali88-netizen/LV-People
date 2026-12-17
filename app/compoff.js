@@ -393,3 +393,22 @@ window.pslVerifyModal=function(mk){
 };
 pslDo=function(k,mk){if(k==='verify'){if(!pslCanVerify())return toast(L('You are not authorised to verify','आप वेरिफ़ाई के लिए अधिकृत नहीं'));return pslVerifyModal(mk)}return _pd(k,mk)};
 }catch(e){console.error('verify modal',e)}})();
+/* Step 10 bank file: choose Salary / Final settlement / Both. Advances are not part of the salary bank file. */
+(function(){try{
+const _pd2=pslDo;
+pslDo=function(k,mk){
+ if(k==='bank'){
+  if(!pslCanRelease())return toast(L('Only HR, Admin or Accounts can release','सिर्फ़ HR, Admin या Accounts रिलीज़ कर सकते हैं'));
+  const ok=p=>p.status==='Approved'&&bankOk(p.emp)&&(p.cat!=='payroll'||(p.mk===mk&&(!salNeedVer(p.mk)||salVer(p.mk,p.emp))));
+  const n=c=>PAY.filter(p=>p.cat===c&&ok(p)).length, ns=n('payroll'), nf=n('fs');
+  if(!ns&&!nf)return toast(L('Nothing is ready for a bank file','बैंक फ़ाइल के लिए कुछ तैयार नहीं'));
+  const opt=(v,l,c)=>`<label style="display:block;margin:6px 0;padding:8px 10px;border:1px solid var(--line,#d8dee3);border-radius:8px"><input type="radio" name="bc" value="${v}" ${c?'checked':''}> ${l}</label>`;
+  const bg=openModal(`<h3>${L('Create bank file','बैंक फ़ाइल बनाएँ')} · ${mkP(mk)}</h3><p style="color:var(--muted);margin:0 0 6px">${L('Which payments go in this file?','इस फ़ाइल में कौन से भुगतान जाएँगे?')}</p>
+   ${opt('both',L('Both','दोनों')+` (${ns+nf})`,1)}${opt('payroll',L('Salary only','सिर्फ़ सैलरी')+` (${ns})`,0)}${opt('fs',L('Final settlement only','सिर्फ़ फ़ाइनल सेटलमेंट')+` (${nf})`,0)}
+   <small style="color:var(--muted)">${L('Advances are not here. They are paid from Payments, on their own.','एडवांस यहाँ नहीं हैं। वे Payments से अलग भुगतान होते हैं।')}</small>
+   <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Create file','फ़ाइल बनाएँ')}</button></div>`,(f,close)=>{
+    const v=f.querySelector('input[name=bc]:checked').value;state.bfCats=v==='both'?['payroll','fs']:[v];state.payf=mk;close();bankFile()});
+  bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>bg.remove());
+  return}
+ return _pd2(k,mk)};
+}catch(e){console.error('bank scope',e)}})();
