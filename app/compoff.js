@@ -365,3 +365,31 @@ document.addEventListener('click',e=>{const t_=e.target.closest&&e.target.closes
   if(t_.dataset.heldack){const [l,id,mk]=t_.dataset.heldack.split(':');const bg=t_.closest('.modal-bg');if(bg)bg.remove();ackModal(+l,+id,mk);return}
   if(t_.dataset.heldgo){const bg=t_.closest('.modal-bg');if(bg)bg.remove();state.page=t_.dataset.heldgo;render()}},true);
 }catch(e){console.error('held view',e)}})();
+/* Verify salary: open a review window first (days, deductions, net per employee), then verify */
+(function(){try{
+const _pd=pslDo;
+window.pslVerifyModal=function(mk){
+ const E_=id=>esc(nm_(id)), S=pslState(mk), keys=Object.keys(PMON), pk=keys[keys.indexOf(mk)-1];
+ const rows=S.ran.filter(e=>!salVer(mk,e.id)).map(e=>{const c=apSafe(()=>calc(e,mk),null),p=pk?apSafe(()=>calc(e,pk),null):null;return{e,c,d:c&&p?c.net-p.net:null}}).filter(r=>r.c);
+ if(!rows.length)return toast(L('Nothing waiting to verify','वेरिफ़ाई के लिए कुछ बाकी नहीं'));
+ const tn=rows.reduce((a,r)=>a+r.c.net,0), td=rows.reduce((a,r)=>a+r.c.ded,0);
+ const ln=(l,v)=>v?`<tr><td>${l}</td><td class="r">${inr(v)}</td></tr>`:'';
+ const br=r=>{const c=r.c;return `<table style="width:auto;min-width:420px"><tr><th colspan="2">${L('Earnings','कमाई')}</th></tr>${ln(t('basic'),c.basic)}${ln(t('hra'),c.hra)}${ln(t('special'),c.special)}${ln(L('Variable / others','वेरिएबल / अन्य'),(c.pgp||0)+(c.pli||0)+(c.oth||0)+(c.ret||0)+(c.inc||0)+(c.otA||0))}${ln(L('Additions','जोड़'),c.adjA)}<tr><th colspan="2">${L('Deductions','कटौती')}</th></tr>${ln('PF',c.pf)}${ln('ESIC',c.esi)}${ln('PT',c.pt)}${ln('TDS',c.tds)}${ln('LWF',c.lwf)}${ln(L('Advance','एडवांस'),c.adv)}${ln(L('Other deductions','अन्य कटौती'),c.adjD)}</table>`};
+ const bg=openModal(`<h3>${L('Verify salary','सैलरी वेरिफ़ाई')} · ${mkP(mk)}</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0"><span class="pill p-warn">${L('Waiting','बाकी')} ${rows.length}</span><span class="pill p-ok">${L('Total net','कुल नेट')} ${inr(tn)}</span><span class="pill p-warn">${L('Total deductions','कुल कटौती')} ${inr(td)}</span><input id="vq" placeholder="${L('Search employee','कर्मचारी खोजें')}" style="margin-left:auto;max-width:220px"></div>
+  <div style="max-height:52vh;overflow:auto"><table class="tbl"><thead><tr><th><input type="checkbox" id="vall"></th><th>${t('employees')}</th><th>${L('Paid days','भुगतान दिन')}</th><th class="r">${L('Gross','ग्रॉस')}</th><th class="r">${L('Deductions','कटौती')}</th><th class="r">${L('Net take home','हाथ में')}</th><th>${L('vs last month','पिछले माह से')}</th><th></th></tr></thead><tbody>${rows.map(r=>`<tbody class="vr" data-n="${esc((r.e.name||'')+' '+(r.e.code||''))}"><tr><td><input type="checkbox" class="vc" value="${r.e.id}"></td><td>${E_(r.e.id)}</td><td>${r.c.paidDays} / ${r.c.days}</td><td class="r">${inr(r.c.gross)}</td><td class="r">${inr(r.c.ded)}</td><td class="r"><b>${inr(r.c.net)}</b></td><td>${r.d==null?'—':r.d===0?'<span class="pill p-ok">'+L('same','वही')+'</span>':'<span class="pill p-warn">'+(r.d>0?'+':'−')+inr(Math.abs(r.d))+'</span>'}</td><td><button type="button" class="btn btn-o vb" data-id="${r.e.id}">${L('Breakup','ब्रेकअप')}</button></td></tr><tr class="vd" data-id="${r.e.id}" style="display:none"><td></td><td colspan="7">${br(r)}</td></tr></tbody>`).join('')}</tbody></table></div>
+  <label style="display:block;margin:10px 0"><input type="checkbox" id="vrev"> ${L('I have reviewed all employees','मैंने सभी कर्मचारी देख लिए हैं')}</label>
+  <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button type="button" class="btn btn-p" id="vsel" disabled>${L('Verify selected','चुने हुए वेरिफ़ाई')} (0)</button><button type="button" class="btn btn-p" id="vallb" disabled>${L('Verify all','सब वेरिफ़ाई')} (${rows.length})</button></div>`,()=>{});
+ bg.querySelector('.modal').style.maxWidth='min(1100px,96vw)';
+ const q=s=>bg.querySelector(s), qa=s=>[...bg.querySelectorAll(s)];
+ const upd=()=>{const n=qa('.vc:checked').length;q('#vsel').disabled=!n;q('#vsel').textContent=L('Verify selected','चुने हुए वेरिफ़ाई')+' ('+n+')';q('#vallb').disabled=!q('#vrev').checked};
+ qa('.vc').forEach(c=>c.onchange=upd);q('#vrev').onchange=upd;
+ q('#vall').onchange=e=>{qa('.vc').forEach(c=>{if(c.closest('.vr').style.display!=='none')c.checked=e.target.checked});upd()};
+ qa('.vb').forEach(b=>b.onclick=()=>{const d=bg.querySelector('.vd[data-id="'+b.dataset.id+'"]');d.style.display=d.style.display==='none'?'':'none'});
+ q('#vq').oninput=e=>{const v=e.target.value.toLowerCase();qa('.vr').forEach(r=>r.style.display=r.dataset.n.toLowerCase().includes(v)?'':'none')};
+ const go=ids=>{if(!pslCanVerify())return toast(L('You are not authorised to verify','आप वेरिफ़ाई के लिए अधिकृत नहीं'));PVER[mk]=PVER[mk]||{};ids.forEach(id=>{if(!salVer(mk,id))PVER[mk][id]={at:TODAY_S,by:nm_(me())}});audit('Salary','Verified',mkP(mk),ids.length+' employee(s)');bg.remove();toast(ids.length+L(' employee(s) verified',' कर्मचारी वेरिफ़ाई हुए'));render()};
+ q('#vsel').onclick=()=>go(qa('.vc:checked').map(c=>+c.value));
+ q('#vallb').onclick=()=>go(rows.map(r=>r.e.id));
+};
+pslDo=function(k,mk){if(k==='verify'){if(!pslCanVerify())return toast(L('You are not authorised to verify','आप वेरिफ़ाई के लिए अधिकृत नहीं'));return pslVerifyModal(mk)}return _pd(k,mk)};
+}catch(e){console.error('verify modal',e)}})();
