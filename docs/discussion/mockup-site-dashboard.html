@@ -1,0 +1,32 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.t{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:10px 0}.t div{background:#fff;border:1px solid #e3e7ea;border-radius:10px;padding:10px}.t b{display:block;font-size:24px}.t small{color:#667}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid #eef1f3;text-align:left}th{color:#667;font-weight:500}.bar{height:8px;background:#e5e9ec;border-radius:4px;overflow:hidden;min-width:70px}.bar i{display:block;height:100%;background:#0f766e}.sub td{background:#f7fafa;padding-left:26px}.tabs2{display:flex;gap:6px;margin:8px 0}
+</style></head><body>
+<h1>Clients & Sites › Dashboard (attendance, client and site wise)</h1><p class="s">Pehla tab. Home dashboard jaisa: aaj kitne present, absent, leave. Bas client aur site ke hisaab se.</p>
+<div class="card"><div class="tabs2"><span class="btn bp">Dashboard</span><span class="btn bo">Clients</span><span class="btn bo">Billing overview</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><span class="btn bo">📅 Today, 17 Dec ▾</span><span class="btn bo">Branch: All ▾</span><span class="btn bo">Client: All ▾</span><span class="btn bo">Field officer: All ▾</span><span class="btn bo">🔍 Search client or site</span></div>
+<div class="t"><div><small>Guards on duty list</small><b>248</b></div><div><small>Present</small><b style="color:#0f766e">221</b><small>89%</small></div><div><small>Absent</small><b style="color:#b42318">14</b></div><div><small>Leave / week off</small><b style="color:#b7791f">13</b></div><div><small>Posts short today</small><b>9</b><small>relief needed</small></div></div>
+<table><thead><tr><th>Client / site</th><th>Branch</th><th>Strength</th><th>Present</th><th>Absent</th><th>Leave/off</th><th>Relief/extra</th><th>Short</th><th style="width:110px">Attendance</th></tr></thead><tbody>
+<tr><td><b>▾ Sunrise Mall</b><br><small>FO: Amit Khan</small></td><td>Indore</td><td>40</td><td>36</td><td>2</td><td>2</td><td>1</td><td><span class="pill a">3</span></td><td><div class="bar"><i style="width:90%"></i></div> 90%</td></tr>
+<tr class="sub"><td>Main gate</td><td></td><td>16</td><td>15</td><td>1</td><td>0</td><td>1</td><td>0</td><td><div class="bar"><i style="width:94%"></i></div></td></tr>
+<tr class="sub"><td>Parking · night</td><td></td><td>24</td><td>21</td><td>1</td><td>2</td><td>0</td><td><span class="pill a">3</span></td><td><div class="bar"><i style="width:88%"></i></div></td></tr>
+<tr><td><b>▸ Apex Hospital</b></td><td>Surat</td><td>32</td><td>31</td><td>0</td><td>1</td><td>0</td><td>0</td><td><div class="bar"><i style="width:97%"></i></div> 97%</td></tr>
+<tr><td><b>▸ Metro Tower</b></td><td>Mumbai</td><td>20</td><td>14</td><td>4</td><td>2</td><td>0</td><td><span class="pill r">6</span></td><td><div class="bar"><i style="width:70%;background:#b42318"></i></div> 70%</td></tr>
+</tbody></table>
+<p><small>Site par click karne se us site ke guards ki list: naam, post, status (Present / Absent / Leave / Off / Relief), in-time, aur Absent wale ke liye "Call" / "Arrange relief" shortcut.</small></p></div>
+<div class="g2" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px"><div class="card"><b>Phone par</b><br><small>Upar 5 tiles 2 columns mein, neeche client cards (naam, present/strength, bar). Card kholne par site-wise list. Table nahi, scroll nahi.</small></div>
+<div class="card"><b>Kaun kya dekhega</b><br><small>Admin/HR: sab clients. Field officer: sirf apne clients/sites. Manager: apni branch ke. Baaki ko tab hi nahi dikhega. GPS ya personal details nahi, sirf attendance status.</small></div></div>
+</body></html>
