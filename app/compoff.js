@@ -441,3 +441,54 @@ window.pslUnp=pslUnp=function(k,mk){
  bg.querySelector('#ura').onchange=e=>bg.querySelectorAll('.urc').forEach(c=>c.checked=e.target.checked);
 };
 }catch(e){console.error('unrelease',e)}})();
+/* Payments page: "why not paid yet" column, held people listed, Record UTR as a pop-up (download pending list, fill UTR, upload) */
+(function(){try{
+window.payWhy=p=>{if(p.status==='Paid')return '';
+ if(p.status==='Held')return L('Bank details not verified','बैंक विवरण सत्यापित नहीं');
+ if(p.status==='Failed')return L('Payment failed. Bank side must be verified, then retry','भुगतान विफल। बैंक जाँच के बाद दोबारा');
+ if(p.status==='Payment Pending')return L('In bank file ','बैंक फ़ाइल में ')+(p.bf||'')+' · '+L('UTR not recorded yet','UTR दर्ज नहीं');
+ if(p.status==='Partially Paid')return L('Part paid, balance not paid','आंशिक भुगतान, बाकी नहीं');
+ if(p.cat==='payroll'&&salNeedVer(p.mk)&&!salVer(p.mk,p.emp))return L('Salary not verified yet','सैलरी वेरिफ़ाई नहीं');
+ return L('Not in a bank file yet','अभी बैंक फ़ाइल में नहीं')};
+window.payHeldRows=(mk,cat)=>{if(cat&&cat!=='payroll')return '';let ids=[];try{ids=pslHeldIds(mk)}catch(e){}
+ const have=new Set(PAY.filter(p=>p.cat==='payroll'&&p.mk===mk).map(p=>p.emp));
+ return ids.filter(id=>!have.has(id)).map(id=>{const e=empById(id);if(!e)return '';const w=heldWhy(e,mk);
+  return `<tr><td><b>${esc(nm_(id))}</b></td><td>${L('Salary','सैलरी')} ${monthLbl(mk)}</td><td>—</td><td>${inr(0)}</td><td>—</td><td><span class="pill p-bad">${L('Held','रुका हुआ')}</span></td><td style="font-size:12px;color:var(--muted)">${esc(w.map(x=>x.t).join(' · ')||L('Salary held','सैलरी होल्ड'))}</td><td>—</td><td></td></tr>`}).join('')};
+const ok=(p,mk,cat)=>['Payment Pending','Approved'].includes(p.status)&&payOut(p)>0&&bankOk(p.emp)&&(p.cat!=='payroll'||(!salNeedVer(p.mk)||salVer(p.mk,p.emp)));
+window.utrModal=function(){
+ const mkOpts=Object.keys(PMON).filter(k=>PAY.some(p=>p.cat==='payroll'&&p.mk===k)||k===state.paym);
+ const cur=state.payf||state.paym;
+ const bg=openModal(`<h3>${L('Record UTR','UTR दर्ज करें')}</h3>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1"><label>${L('Month','महीना')}</label><select class="inp" id="um">${mkOpts.map(k=>`<option value="${k}" ${k===cur?'selected':''}>${mkP(k)}</option>`).join('')}</select></div><div style="flex:1"><label>${L('For','किसलिए')}</label><select class="inp" id="uc"><option value="">${L('Salary + Final settlement','सैलरी + फ़ाइनल सेटलमेंट')}</option><option value="payroll">${L('Salary only','सिर्फ़ सैलरी')}</option><option value="fs">${L('Final settlement only','सिर्फ़ फ़ाइनल सेटलमेंट')}</option></select></div></div>
+  <div class="card" style="margin:8px 0"><b>${L('1. Download the pending list','1. बाकी की लिस्ट डाउनलोड करें')}</b><br><small id="ucnt"></small><div style="margin-top:6px"><button type="button" class="btn btn-o btn-s" id="udl">${L('Download pending list','लिस्ट डाउनलोड')}</button></div></div>
+  <div class="card" style="margin:8px 0"><b>${L('2. Fill the UTR column and upload it','2. UTR भरकर अपलोड करें')}</b><br><small>${L('Blank UTR rows are skipped. You can also type a UTR in the list below.','खाली UTR वाली लाइनें छूट जाएँगी। नीचे की लिस्ट में खुद भी UTR लिख सकते हैं।')}</small><div style="margin-top:6px"><input type="file" id="uf" accept=".csv,text/csv"> <small>${L('Date of payment','भुगतान की तारीख़')}: <input type="date" id="ud" value="${TODAY_S}" max="${TODAY_S}"></small></div></div>
+  <div style="max-height:34vh;overflow:auto"><table class="tbl"><thead><tr><th>${t('employees')}</th><th>${L('For','किसलिए')}</th><th class="r">${L('Amount','राशि')}</th><th>UTR</th><th>${L('Check','जाँच')}</th></tr></thead><tbody id="ub"></tbody></table></div>
+  <div id="ue" style="color:var(--bad,#b42318);font-size:13px;margin-top:6px"></div>
+  <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p" id="us">${t('save')}</button></div>`,()=>{});
+ bg.querySelector('.modal').style.maxWidth='min(900px,96vw)';
+ bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>bg.remove());
+ const q=s=>bg.querySelector(s);let rows=[];
+ const load=()=>{const mk=q('#um').value,c=q('#uc').value;rows=PAY.filter(p=>(p.cat==='payroll'?p.mk===mk:p.cat==='fs')&&(!c||p.cat===c)&&ok(p)); rows.forEach(paySync);rows=rows.filter(p=>ok(p));
+  q('#ucnt').textContent=rows.length+L(' payment(s) are waiting for a UTR',' भुगतान UTR का इंतज़ार कर रहे हैं');
+  q('#ub').innerHTML=rows.map(p=>`<tr data-id="${p.id}"><td>${esc(nm_(p.emp))}</td><td>${p.cat==='payroll'?L('Salary','सैलरी'):L('Final settlement','फ़ाइनल सेटलमेंट')}</td><td class="r">${inr(payOut(p))}</td><td><input class="inp ui" style="min-width:150px"></td><td class="uk"></td></tr>`).join('')||`<tr><td colspan="5" style="color:var(--muted);text-align:center;padding:14px">${L('Nothing is waiting for a UTR','UTR के लिए कुछ बाकी नहीं')}</td></tr>`;
+  q('#ub').querySelectorAll('.ui').forEach(i=>i.oninput=chk);chk()};
+ const chk=()=>{const seen={};let bad=0,n=0;q('#ub').querySelectorAll('tr[data-id]').forEach(tr=>{const v=tr.querySelector('.ui').value.trim(),k=tr.querySelector('.uk'),id=+tr.dataset.id;
+   if(!v){k.innerHTML='';return}n++;const l=v.toLowerCase(), dup=PAY.find(x=>x.id!==id&&x.utr&&x.utr.toLowerCase()===l);
+   if(dup||seen[l]){bad++;k.innerHTML=`<span class="pill p-bad">${L('Duplicate UTR','UTR दोहराया')}</span>`}else{seen[l]=1;k.innerHTML=`<span class="pill p-ok">OK</span>`}});
+  q('#us').textContent=t('save')+' ('+(n-bad)+')';q('#us').disabled=!(n-bad)||bad>0;q('#ue').textContent=bad?L('Fix the duplicate UTRs first','पहले दोहराए UTR ठीक करें'):''};
+ q('#um').onchange=q('#uc').onchange=load;
+ q('#udl').onclick=()=>{if(!rows.length)return toast(L('Nothing is waiting for a UTR','UTR के लिए कुछ बाकी नहीं'));const mk=q('#um').value;
+  csvDl(`utr-pending-${mk}.csv`,[['Payment ID','Bank file','Employee code','Name','Account','IFSC','Amount','UTR'],...rows.map(p=>{const e=empById(p.emp),b=BANK[p.emp]||{};return [p.id,p.bf||'',e&&e.code||'',nm_(p.emp),b.acc||'',b.ifsc||'',payOut(p),'']})])};
+ q('#uf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{const r=csvParse(String(rd.result).replace(/^﻿/,'')),h=(r[0]||[]).map(x=>x.toLowerCase()),ci=h.indexOf('payment id'),ui=h.indexOf('utr');
+   if(ci<0||ui<0)return q('#ue').textContent=L('The file must have the columns "Payment ID" and "UTR". Use the downloaded list.','फ़ाइल में "Payment ID" और "UTR" कॉलम चाहिए। डाउनलोड की गई लिस्ट ही इस्तेमाल करें।');
+   let hit=0,miss=0;r.slice(1).forEach(x=>{const tr=q('#ub').querySelector('tr[data-id="'+(+x[ci])+'"]');if(!tr){if((x[ui]||'').trim())miss++;return}if((x[ui]||'').trim()){tr.querySelector('.ui').value=x[ui].trim();hit++}});chk();
+   if(miss)q('#ue').textContent=miss+L(' row(s) in the file are not in this list and were ignored',' लाइनें इस लिस्ट में नहीं थीं, छोड़ दी गईं')};rd.readAsText(f)};
+ q('#us').onclick=()=>{const d=q('#ud').value;if(!d||d>TODAY_S)return q('#ue').textContent=L('Payment date is not valid','भुगतान की तारीख़ सही नहीं');let n=0;
+  q('#ub').querySelectorAll('tr[data-id]').forEach(tr=>{const v=tr.querySelector('.ui').value.trim();if(!v)return;const p=PAY.find(x=>x.id===+tr.dataset.id);if(!p||!ok(p))return;const a=payOut(p);
+   p.paid+=a;p.method='Bank file';p.utr=v;p.date=d;p.by=USERS[state.role].name;p.status=p.paid>=p.amount?'Paid':'Partially Paid';payHist(p,p.status,`${inr(a)} · UTR ${v}`);paySync(p);n++});
+  if(!n)return q('#ue').textContent=L('Enter at least one UTR','कम से कम एक UTR डालें');audit('Payment','UTR recorded',mkP(q('#um').value),n+' payment(s)');bg.remove();toast(n+L(' UTR(s) saved',' UTR दर्ज हुए'));render()};
+ load();
+};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-utrpop]');if(!b)return;e.preventDefault();e.stopPropagation();if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));utrModal()},true);
+}catch(e){console.error('utr pop',e)}})();
+{const _pd4=pslDo;pslDo=function(k,mk){if(k==='pays'){if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));state.payf=mk;return utrModal()}return _pd4(k,mk)}}
