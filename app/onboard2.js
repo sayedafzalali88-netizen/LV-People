@@ -3,6 +3,7 @@
 const OWN={master:'hr',kyc:'hr',salary:'payroll',statutory:'payroll',kpi:'manager',manager:'hr',shift:'hr',letter:'hr'};
 const OWL={hr:['HR','HR'],payroll:['Payroll','पेरोल'],manager:['Reporting manager','रिपोर्टिंग मैनेजर']};
 CHKO.forEach(i=>{if(!i.owner)i.owner=OWN[i.check]||'hr'});
+try{if(!CONFIG.includes('CHKO'))CONFIG.push('CHKO')}catch(e){console.error('onb sync',e)}
 /* KYC counts the bank as done when the bank record is verified (the Bank card in Profile) */
 const _kyc=onbCheck.kyc;onbCheck.kyc=e=>KYCI.every(([i])=>i==='bank'?(bankOk(e.id)||kycOf(e.id).bank.st==='Verified'):kycOf(e.id)[i].st==='Verified');
 /* the page goes: Workforce keeps its other tabs */
