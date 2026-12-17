@@ -525,3 +525,14 @@ const apply=()=>{const i=document.getElementById('paysq');if(!i)return;const q=i
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='paysq')apply()},true);
 const _be=bindExtra;bindExtra=function(){_be();try{apply()}catch(x){}};
 }catch(e){console.error('pay search',e)}})();
+/* Payslips: the same search box */
+(function(){try{
+const _ps2=payslipsTab;
+payslipsTab=function(){let h=_ps2.apply(this,arguments);try{h=h.replace('<div class="card tw">','<div style="margin:0 0 8px"><input class="inp" id="paysq2" placeholder="'+L('Search employee name or code','कर्मचारी का नाम या कोड खोजें')+'" value="'+esc(state.paysq2||'')+'" style="max-width:340px"> <small id="paysq2n" style="margin-left:10px;color:var(--muted)"></small></div><div class="card tw">')}catch(x){}return h};
+const apply=()=>{const i=document.getElementById('paysq2');if(!i)return;const q=i.value.trim().toLowerCase();state.paysq2=i.value;
+ const names=new Set(q?DATA.emps.filter(e=>((e.name||'')+' '+(e.code||'')).toLowerCase().includes(q)).map(e=>(e.name||'').trim().toLowerCase()):[]);let n=0;
+ document.querySelectorAll('#main .card.tw tbody tr').forEach(tr=>{const c=tr.querySelector('td');if(!c||tr.children.length<3)return;const nm=c.innerText.trim().toLowerCase();const show=!q||names.has(nm)||nm.includes(q);tr.style.display=show?'':'none';if(show)n++});
+ const m=document.getElementById('paysq2n');if(m)m.textContent=q?n+' '+L('found','मिले'):''};
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='paysq2')apply()},true);
+const _be2=bindExtra;bindExtra=function(){_be2();try{apply()}catch(x){}};
+}catch(e){console.error('slip search',e)}})();
