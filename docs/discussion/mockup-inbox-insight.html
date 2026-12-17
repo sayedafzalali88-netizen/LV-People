@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.tabs{display:flex;gap:22px;border-bottom:1px solid #d5dde1;margin:8px 0 12px;font-size:13.5px}.tabs span{padding:8px 2px;color:#556}.tabs .on{color:#0f766e;font-weight:700;border-bottom:2px solid #0f766e}
+.inp{border:1px solid #ccd;border-radius:6px;padding:7px 10px;background:#fff;font-size:13px;display:inline-block;min-width:200px}
+.seg span{display:inline-block;padding:6px 12px;border:1px solid #0f766e;font-size:12.5px;font-weight:600}.seg .on{background:#0f766e;color:#fff}.seg span:first-child{border-radius:6px 0 0 6px}.seg span:last-child{border-radius:0 6px 6px 0}
+.rd{background:#fde4e4;color:#b42318}.chip{display:inline-block;background:#fff;border:1px solid #d5dde1;border-radius:20px;padding:3px 10px;font-size:12px;margin-right:6px}
+</style></head><body>
+<h1>Inbox → "Inbox Insight" tab (between All Approvals and Scheduler)</h1><p class="s">Seen only by Admin / HR logins that have the right to it. Nobody else gets the tab.</p>
+<div class="tabs"><span>My Tasks (137)</span><span>Sent by Me</span><span>All Approvals</span><span class="on">Inbox Insight</span><span>Scheduler</span></div>
+
+<div class="cap">A. Pending with: what is waiting with one person</div>
+<div class="card"><div class="seg"><span class="on">Pending with</span><span>Request of</span></div>
+<div style="margin-top:10px"><span class="inp">Employee name or code: <b>E002 · Priya Verma</b></span> <span class="btn bp">Search</span></div>
+<div style="margin:10px 0 6px"><span class="chip"><b>9</b> pending with Priya Verma</span><span class="chip">Oldest: 6 days</span><span class="chip">Attendance 3 · Comp-off 4 · Statutory 2</span></div>
+<table><tr><th>Request</th><th>Request of</th><th>Type</th><th>Step</th><th>Waiting since</th><th>Age</th><th></th></tr>
+<tr><td><b>Comp-off: Amit Khan Nov-2026</b></td><td>Amit Khan</td><td>Comp-off</td><td>2 of 2 · HR Manager</td><td>18 Dec</td><td><span class="pill y">1 day</span></td><td><span class="btn bo">Open</span><span class="btn bo">Trail</span></td></tr>
+<tr><td><b>Regularization AR-0014 · 16 Dec · Missed in</b></td><td>Sana Ali</td><td>Attendance request</td><td>2 of 2 · HR Manager</td><td>17 Dec</td><td><span class="pill g">0 day</span></td><td><span class="btn bo">Open</span><span class="btn bo">Trail</span></td></tr>
+<tr><td><b>Statutory assignment: Amit Khan (Nov-2026)</b></td><td>Amit Khan</td><td>Statutory</td><td>1 of 2 · fallback to HR</td><td>11 Dec</td><td><span class="pill rd">6 days</span></td><td><span class="btn bo">Open</span><span class="btn bo">Trail</span></td></tr></table></div>
+
+<div class="cap">B. Request of: everything one employee has pending, and where it is stuck</div>
+<div class="card"><div class="seg"><span>Pending with</span><span class="on">Request of</span></div>
+<div style="margin-top:10px"><span class="inp">Employee name or code: <b>E003 · Amit Khan</b></span> <span class="btn bp">Search</span></div>
+<div style="margin:10px 0 6px"><span class="chip"><b>5</b> pending requests of Amit Khan</span><span class="chip">Statutory 1 · Comp-off 2 · Leave 1 · Advance 1</span></div>
+<table><tr><th>Request</th><th>Type</th><th>Raised</th><th>Now with</th><th>Step</th><th>Age</th><th></th></tr>
+<tr><td><b>Statutory assignment (Nov-2026)</b></td><td>Statutory</td><td>17 Dec</td><td>Priya Verma</td><td>1 of 2</td><td><span class="pill g">0 day</span></td><td><span class="btn bo">Trail</span></td></tr>
+<tr><td><b>Comp-off: Amit Khan Nov-2026</b></td><td>Comp-off</td><td>16 Dec</td><td>Rahul Sharma (Reporting manager)</td><td>1 of 2</td><td><span class="pill y">1 day</span></td><td><span class="btn bo">Trail</span></td></tr>
+<tr><td><b>Casual leave · 22-23 Dec</b></td><td>Leave</td><td>12 Dec</td><td>Rahul Sharma</td><td>1 of 1</td><td><span class="pill rd">5 days</span></td><td><span class="btn bo">Trail</span></td></tr>
+<tr><td><b>Salary advance ₹5,000</b></td><td>Advance</td><td>10 Dec</td><td>Priya Verma</td><td>—</td><td><span class="pill rd">7 days</span></td><td><span class="btn bo">Trail</span></td></tr></table>
+<small>Pending only by default; a "Show finished too" switch shows approved / rejected as well.</small></div>
+
+<div class="cap">C. What it reads</div>
+<div class="card" style="font-size:12.5px">Workflow approvals (comp-off, attendance request, statutory, letters, expense, travel, resignation…) · leave · salary advance · overtime · support tickets · course overdue. "Now with" is the person holding the current step. Search takes a name or an employee code, with suggestions as you type.</div>
+</body></html>
