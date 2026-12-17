@@ -299,7 +299,7 @@ function pslUnp(k,mk){if(!can('payroll','E'))return toast(L('You do not have thi
   if(OTK[k]){const ls=posted(k,mk);return monthModal(k,mk,why=>{ls.forEach(x=>{x.posted=false;delete x.amt;delete x.postMk});audit('Overtime',TITLE[k]()+' unprocessed',mkP(mk),`${ls.length} ${L('line(s)','लाइन')} · ${why}`);toast(ls.length+L(' line(s) unprocessed',' लाइनें अनप्रोसेस'))},
      `<p style="font-size:13px;color:var(--muted)">${ls.length} ${L('approved line(s) go back to "Approved, ready"; process them again here.','मंज़ूर लाइनें "मंज़ूर, तैयार" में लौटेंगी; यहीं दोबारा प्रोसेस करें।')}</p>`)}}
 window.pslUnp=pslUnp;
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pslcfg^="unp-"]');if(!b)return;e.stopPropagation();e.preventDefault();pslUnp(b.dataset.pslcfg.slice(4),state.paym)},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pslcfg^="unp-"]');if(!b)return;e.stopPropagation();e.preventDefault();window.pslUnp(b.dataset.pslcfg.slice(4),state.paym)},true);
 })();
 
 /* Payroll Step 1 list: fix a missing statutory assignment or bank detail from the list itself */
@@ -412,3 +412,32 @@ pslDo=function(k,mk){
   return}
  return _pd2(k,mk)};
 }catch(e){console.error('bank scope',e)}})();
+/* Step 10: Unrelease. Only salary still in a bank file with no UTR can be taken back. A UTR (or any paid amount) blocks it. */
+(function(){try{
+const PS=mk=>(PAY||[]).filter(p=>p.cat==='payroll'&&p.mk===mk&&['Payment Pending','Partially Paid','Paid'].includes(p.status));
+const hasUtr=p=>!!(p.utr||(p.utrHist&&p.utrHist.length)||p.paid>0||p.status==='Paid'||p.status==='Partially Paid');
+const _ps3=pslState;
+pslState=function(mk){const S=_ps3.apply(this,arguments);try{const st=S.steps&&S.steps.find(s=>s.k==='release');if(st&&S.E&&PS(mk).length)Object.assign(st,{cfg2:L('Unrelease','अनरिलीज़'),cfg2k:'unp-release'})}catch(e){}return S};
+const _pu=window.pslUnp;
+window.pslUnp=pslUnp=function(k,mk){
+ if(k!=='release')return _pu.apply(this,arguments);
+ if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));
+ if(!pslCanRelease())return toast(L('Only HR, Admin or Accounts can unrelease','सिर्फ़ HR, Admin या Accounts अनरिलीज़ कर सकते हैं'));
+ const rows=PS(mk);if(!rows.length)return toast(L('Nothing to unrelease','अनरिलीज़ करने को कुछ नहीं'));
+ const bg=openModal(`<h3>${mkP(mk)} · ${L('Unrelease salary','सैलरी अनरिलीज़')}</h3>
+  <p style="margin:0 0 6px;color:var(--muted)">${L('Takes the salary back out of the bank file. Only salary with no UTR can be taken back.','सैलरी को बैंक फ़ाइल से वापस लेता है। सिर्फ़ वही सैलरी जिसका UTR नहीं डला।')}</p>
+  <div style="max-height:46vh;overflow:auto"><table class="tbl"><thead><tr><th><input type="checkbox" id="ura"></th><th>${t('employees')}</th><th class="r">${L('Net pay','हाथ में')}</th><th>${L('Bank file','बैंक फ़ाइल')}</th><th>${t('status')}</th></tr></thead><tbody>${rows.map(p=>`<tr><td><input type="checkbox" class="urc" value="${p.id}"></td><td>${esc(nm_(p.emp))}</td><td class="r">${inr(p.amount)}</td><td>${esc(p.bf||'—')}</td><td>${hasUtr(p)?`<span class="pill p-ok">UTR ${esc(p.utr||'—')}</span>`:`<span class="pill p-warn">${L('UTR awaited','UTR बाकी')}</span>`}</td></tr>`).join('')}</tbody></table></div>
+  <div id="ure" style="color:var(--bad,#b42318);font-size:13px;margin-top:6px"></div>
+  <div style="margin-top:8px"><label>${L('Reason (required)','कारण (ज़रूरी)')}</label><input class="inp" name="why"></div>
+  <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Unrelease selected','चुने हुए अनरिलीज़')}</button></div>`,(f,close)=>{
+   const ids=[...f.querySelectorAll('.urc:checked')].map(c=>+c.value), why=(f.querySelector('[name=why]').value||'').trim(), er=f.querySelector('#ure');
+   if(!ids.length){er.textContent=L('Select at least one employee','कम से कम एक कर्मचारी चुनें');return}
+   const sel=rows.filter(p=>ids.includes(p.id)), bad=sel.filter(hasUtr);
+   if(bad.length){er.textContent=bad.map(p=>nm_(p.emp)+': '+L('UTR already registered','UTR पहले से दर्ज है')+(p.utr?' ('+p.utr+')':'')).join(' · ')+'. '+L('Cannot unrelease these. Uncheck them.','इन्हें अनरिलीज़ नहीं कर सकते। इनका टिक हटाएँ।');return}
+   if(!why){er.textContent=t('e_req');return}
+   sel.forEach(p=>{const bf=p.bf;p.status='Approved';p.bf='';p.method='';payHist(p,'Unreleased',(bf?bf+' · ':'')+why)});
+   audit('Payment','Unreleased',mkP(mk),sel.length+' · '+why);close();toast(sel.length+L(' salary unreleased',' सैलरी अनरिलीज़ हुई'));render()});
+ bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>bg.remove());
+ bg.querySelector('#ura').onchange=e=>bg.querySelectorAll('.urc').forEach(c=>c.checked=e.target.checked);
+};
+}catch(e){console.error('unrelease',e)}})();
