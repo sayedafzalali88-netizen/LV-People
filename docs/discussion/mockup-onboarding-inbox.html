@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.row{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid #eef1f3;font-size:13px}.row:last-child{border:0}.row .n{flex:1}.row small{color:#667;display:block}.num{width:22px;height:22px;border-radius:50%;background:#e6f2f0;color:#0f766e;text-align:center;line-height:22px;font-size:12px;font-weight:600}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:12px}.step{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1f3;font-size:13px}.ok{color:#0f766e}
+</style></head><body>
+<h1>Onboarding & KYC: set up once, tasks in Inbox, no separate page</h1><p class="s">Employee add hote hi har step ka alag task Inbox me aata hai. Steps ki list Core Setting me ek jagah rehti hai.</p>
+<div class="g">
+<div><div class="cap">1. Core Setting › Onboarding steps (ek hi jagah)</div><div class="card">
+<div class="row"><span class="num">1</span><div class="n"><b>Employee record created</b><small>System check: auto · Owner: HR</small></div><span class="pill g">On</span></div>
+<div class="row"><span class="num">2</span><div class="n"><b>KYC: bank, PAN, Aadhaar, photo</b><small>Owner: HR · verify by another person</small></div><span class="pill g">On</span></div>
+<div class="row"><span class="num">3</span><div class="n"><b>Salary structure approved</b><small>Owner: Payroll</small></div><span class="pill g">On</span></div>
+<div class="row"><span class="num">4</span><div class="n"><b>Statutory (PF, ESIC, PT...)</b><small>Owner: Payroll</small></div><span class="pill g">On</span></div>
+<div class="row"><span class="num">5</span><div class="n"><b>KPI assigned</b><small>Owner: Reporting manager</small></div><span class="pill g">On</span></div>
+<div class="row"><span class="num">6</span><div class="n"><b>Shift · Appointment letter</b><small>Owner: HR</small></div><span class="pill g">On</span></div>
+<p><small>Deadline = joining date + <b>7 days</b> &nbsp; <span class="btn bo">Edit steps</span> <span class="btn bo">+ Add step</span></small></p></div></div>
+<div><div class="cap">2. Inbox (HR / Payroll / Manager ke paas)</div><div class="card">
+<div class="row"><span class="pill t">Onboarding</span><div class="n"><b>Kabir Malik · KYC: PAN, Aadhaar, photo</b><small>Step 2 of 6 · due 24 Dec</small></div><span class="btn bp">Do it</span></div>
+<div class="row"><span class="pill t">Onboarding</span><div class="n"><b>Kabir Malik · Verify bank details</b><small>Step 2 of 6 · submitted by Priya, you can verify</small></div><span class="btn bp">Verify</span></div>
+<div class="row"><span class="pill t">Onboarding</span><div class="n"><b>Kabir Malik · Assign shift</b><small>Step 6 of 6 · due 24 Dec</small></div><span class="btn bp">Do it</span></div>
+<div class="row"><span class="pill t">Onboarding</span><div class="n"><b>Kabir Malik · Assign KPI</b><small>Step 5 of 6 · Amit Khan (manager)</small></div><span class="btn bp">Do it</span></div>
+<p><small>Step ka system check pass hote hi task khud gayab. Der hone par red "Overdue".</small></p></div></div></div>
+<div class="cap">3. "Do it" dabane par chhota pop-up (page nahi badalta)</div>
+<div class="g"><div class="card"><b>Kabir Malik · KYC</b>
+<div class="step"><span class="pill g">Verified</span><div style="flex:1">Bank details</div></div>
+<div class="step"><span class="pill a">Pending</span><div style="flex:1">PAN</div><span class="btn bo">Upload file</span></div>
+<div class="step"><span class="pill a">Pending</span><div style="flex:1">Aadhaar</div><span class="btn bo">Upload file</span></div>
+<div class="step"><span class="pill a">Pending</span><div style="flex:1">Photo</div><span class="btn bo">Upload file</span></div>
+<small>Upload karne wala khud verify nahi kar sakta, doosre ke Inbox me "Verify" task jaata hai.</small></div>
+<div class="card"><b>Kya hat jaayega / rahega</b><br><small>• Workforce › Onboarding & KYC page hat jaayega<br>• Checklist master Core Setting me<br>• Employee 360 me ek chhota "Onboarding 4/6" card<br>• Report "Onboarding and KYC status" Reports me rahegi<br>• Recruitment se "Add to employee" ho ya seedha Add, dono me wahi tasks</small></div></div>
+</body></html>
