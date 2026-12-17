@@ -492,3 +492,5 @@ window.utrModal=function(){
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-utrpop]');if(!b)return;e.preventDefault();e.stopPropagation();if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));utrModal()},true);
 }catch(e){console.error('utr pop',e)}})();
 {const _pd4=pslDo;pslDo=function(k,mk){if(k==='pays'){if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));state.payf=mk;return utrModal()}return _pd4(k,mk)}}
+/* Payroll state that was kept only in the browser: verified, published, salary snapshot, publish log. Now saved on the server, so every person sees the same. */
+try{['PVER','PUB','PUBH','SNAP'].forEach(n=>{if(!DATASTORES.includes(n))DATASTORES.push(n)})}catch(e){console.error('payroll stores',e)}
