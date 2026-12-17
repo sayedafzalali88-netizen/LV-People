@@ -494,3 +494,22 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 {const _pd4=pslDo;pslDo=function(k,mk){if(k==='pays'){if(!can('payroll','E'))return toast(L('You do not have this right','यह अधिकार आपके पास नहीं'));state.payf=mk;return utrModal()}return _pd4(k,mk)}}
 /* Payroll state that was kept only in the browser: verified, published, salary snapshot, publish log. Now saved on the server, so every person sees the same. */
 try{['PVER','PUB','PUBH','SNAP'].forEach(n=>{if(!DATASTORES.includes(n))DATASTORES.push(n)})}catch(e){console.error('payroll stores',e)}
+/* Salary hold lives in Payments: "+ Hold a salary", manual holds as rows with Request release / Mark released / History. The separate Salary Hold tab is gone. */
+(function(){try{
+{const i=PAYT2.findIndex(x=>x[0]==='shold');if(i>=0)PAYT2.splice(i,1)}
+{const _pr=payrollPage;payrollPage=function(){if(state.paytab==='shold')state.paytab='pays';return _pr()}}
+const man=mk=>SHOLD.filter(r=>!r.auto&&r.status!=='Released'&&(r.mk===mk));
+const _hr=window.payHeldRows;
+window.payHeldRows=function(mk,cat){if(cat&&cat!=='payroll')return '';
+ const ms=man(mk), mEmp=new Set(ms.map(r=>r.emp));
+ const rowsM=ms.map(r=>{const req=r.status==='Release requested';
+  const act=(r.status==='Held'&&canManage()?`<button class="btn btn-p btn-s" data-shreq="${r.id}">${L('Request release','रिलीज़ की माँग')}</button> `:'')+(req&&shCanRelease(r)?`<button class="btn btn-p btn-s" data-shrel="${r.id}">${L('Mark released','रिलीज़ दर्ज करें')}</button> `:'')+`<button class="btn btn-o btn-s" data-shhist="${r.id}">${L('History','इतिहास')}</button>`;
+  return `<tr><td><b>${esc(nm_(r.emp))}</b></td><td>${L('Salary','सैलरी')} ${monthLbl(r.mk)}</td><td>${inr(r.amount||0)}</td><td>${inr(0)}</td><td>${inr(r.amount||0)}</td><td><span class="pill ${req?'p-warn':'p-bad'}">${req?L('Release requested','रिलीज़ की माँग'):L('Held','रुकी')}</span></td><td style="font-size:12px;color:var(--muted)">${L('Held by HR','HR ने रोकी')} · ${esc(shReasonL(r.reason))}${r.remark?': '+esc(r.remark):''} (${esc(r.no)})${req&&r.req?'<br>'+L('Asked by','माँगा')+' '+esc(r.req.by)+' · '+fmtS(r.req.at):''}</td><td>—</td><td style="text-align:right;white-space:nowrap">${act}</td></tr>`}).join('');
+ let auto=_hr?_hr(mk,cat):'';
+ /* drop the plain held rows of people that already have a manual hold row */
+ if(mEmp.size)auto=auto.split('</tr>').filter(x=>x.trim()&&![...mEmp].some(id=>x.includes('<b>'+esc(nm_(id))+'</b>'))).map(x=>x+'</tr>').join('');
+ return rowsM+auto};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-shnewp]');if(!b)return;e.preventDefault();e.stopPropagation();shHoldModal()},true);
+const _pt=payTab;
+payTab=function(){let h=_pt.apply(this,arguments);try{if(shCanHold())h=h.replace('<button class="btn btn-o" data-utrpop>','<button class="btn btn-o" data-shnewp>'+L('+ Hold a salary','+ सैलरी रोकें')+'</button> <button class="btn btn-o" data-utrpop>')}catch(x){}return h};
+}catch(e){console.error('hold in payments',e)}})();
