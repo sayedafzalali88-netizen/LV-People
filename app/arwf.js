@@ -7,6 +7,8 @@ const ensure=()=>{try{if(!WF_TYPES.includes('Attendance Request'))WF_TYPES.push(
   if(!WFD.some(w=>w.id==='WF-032'))WFD.push({id:'WF-032',name:'Attendance request: Reporting Manager, then HR Manager',type:'Attendance Request',st:'Active',steps:[{k:'rm',role:'',multi:''},{k:'role',role:'ROL-001',multi:'first'}]});
   if(!TAR.some(a=>a.id==='TA-23'))TAR.push({id:'TA-23',name:'Attendance request',type:'attreq',wf:'WF-032',note:'Regularization and on duty. After the last approval HR corrects the day and marks it corrected. With no workflow selected, the old fixed flow (reporting manager, then HR) runs.',st:'Active'})}catch(e){}};
 ensure();
+/* the lists are loaded from the server after this file runs, so put the rows back whenever the screen is drawn and they are missing */
+{const _r=render;render=function(){try{if(window.LIVE&&LIVE.on)ensure()}catch(e){}return _r.apply(this,arguments)}}
 const plain=a=>a.kind==='REG'?`${fmtS(a.date)} · ${a.type} · ${a.in}–${a.out}`:`${fmtS(a.from)}${a.to!==a.from?' – '+fmtS(a.to):''} · ${a.mode}${a.hrs?' '+a.hrs+'h':''} · ${a.place}`;
 const kindL=a=>a.kind==='REG'?L('Regularization','रेगुलराइज़ेशन'):L('On duty','ऑन ड्यूटी');
 const _ac=arCreate;
