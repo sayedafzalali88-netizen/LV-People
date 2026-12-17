@@ -4,8 +4,8 @@ const OPEN=['Applied','Screening','Interview','Selected','Offered'];
 const bucket=c=>c.stage==='Joined'||(c.hire&&!c.empId&&OPEN.includes(c.stage))?'hire':c.stage==='Applied'?'cand':c.stage==='Screening'?'scr':c.stage==='Interview'?'int':(c.stage==='Selected'||c.stage==='Offered')?'off':'';
 const offerOf=c=>RC.offer.find(o=>o.cand===c.id&&o.st!=='Declined'&&o.st!=='Revoked')||RC.offer.find(o=>o.cand===c.id);
 /* tabs: HR no longer needs the separate Candidates and Offers tabs */
-{const _rt=recruitTabs;recruitTabs=function(){let t_=_rt();if(canManage()||recProf())t_=t_.filter(x=>x!=='cand'&&x!=='offer');return t_}}
-{const _rp=recruitPage;recruitPage=function(){const tabs=recruitTabs();if(['cand','offer'].includes(state.rctab)&&!tabs.includes(state.rctab))state.rctab=tabs.includes('vac')?'vac':tabs[0];
+{const _rt=recruitTabs;recruitTabs=function(){let t_=_rt().filter(x=>x!=='int');if(canManage()||recProf())t_=t_.filter(x=>x!=='cand'&&x!=='offer');return t_}}
+{const _rp=recruitPage;recruitPage=function(){const tabs=recruitTabs();if(['cand','offer','int'].includes(state.rctab)&&!tabs.includes(state.rctab))state.rctab=tabs.includes('vac')?'vac':tabs[0];
   if(state.rctab==='vac'&&state.rcvv&&RC.vac.some(v=>v.id===state.rcvv)&&rcHr())return `<div class="page-h"><div><h1>${t('recruit')}</h1><p>${t('recruit_sub')}</p></div></div><div class="tabs">${tabs.map(k=>`<button data-rctab="${k}" class="${k==='vac'?'on':''}">${({dash:L('Overview','अवलोकन'),plan:L('Manpower plan','मैनपावर प्लान'),req:L('Requisitions','माँग'),vac:L('Vacancies','वैकेंसी'),int:L('Interviews','इंटरव्यू'),recr:L('Recruiters','रिक्रूटर'),rep:L('Reports','रिपोर्ट')})[k]||k}</button>`).join('')}</div>${vacBoard(state.rcvv)}`;
   return _rp()}}
 function card(c){const b=bucket(c),off=offerOf(c),ivs=RC.iv.filter(x=>x.cand===c.id&&x.st!=='Cancelled'),lastIv=ivs[ivs.length-1],doneIv=ivs.filter(x=>x.st==='Done').slice(-1)[0],pend=ivs.some(x=>x.st==='Scheduled');
@@ -68,4 +68,39 @@ window.onEmpAdded=function(e){const cid=state.joinFor;if(!cid)return;const c=can
  c.empId=e.id;e.cand=c.id;e.joinedBy=me();cdMove(c,'Joined',e.code);try{SRC.uniform.push({id:++seq,emp:e.id,uniform:false,idcard:false})}catch(x){}
  try{issueLetter('Appointment Letter',e.id,me(),'Appointment',`Welcome. Your joining date is ${e.doj}.`,e.doj)}catch(x){}
  if(vacFilled(v)>=v.positions){v.status='Closed';v.closedOn=e.doj}audit('Recruitment','Joined → employee',e.name,e.code);state.joinFor=null;window.__empDraft=null};
+
+/* Interviews are done from the Inbox: the interviewer gets a task when it is scheduled, gives feedback with remarks, and it comes back to the recruiter as a task */
+const ivOf=id=>RC.iv.find(i=>i.id===id);
+INBOX_SRC.push((id,out)=>{
+ RC.iv.filter(x=>x.st==='Scheduled'&&x.interviewer===id).forEach(x=>{const c=candById(x.cand),v=vacById(c.vac);ibAdd(out,{kind:'iv',title:`${L('Interview','इंटरव्यू')} · ${c.name} · ${nm('desigs',v.desig)} · ${L('round','राउंड')} ${x.round} · ${fmtS(x.date)} ${x.time||''} · ${x.mode||''}`,subject:0,page:'recruit',tab:'iv-'+x.id,due:x.date})});
+ if(rcHr()&&can('recruit','E'))RC.iv.filter(x=>x.st==='Done'&&!x.seen&&['Interview'].includes(candById(x.cand).stage)&&!RC.iv.some(y=>y.cand===x.cand&&y.round>x.round&&y.st!=='Cancelled')).forEach(x=>{const c=candById(x.cand);ibAdd(out,{kind:'ivr',title:`${L('Interview feedback received','इंटरव्यू फ़ीडबैक आया')} · ${c.name} · ${L('round','राउंड')} ${x.round} · ${x.rating}/10 ${x.result} · ${nm_(x.interviewer)}`,subject:0,page:'recruit',tab:'ivr-'+x.id})})});
+KINDL.iv=KINDL.iv||['Interview','इंटरव्यू'];KINDL.ivr=['Interview result','इंटरव्यू नतीजा'];IBK.Hire=(IBK.Hire||'')+' iv ivr';IBKM.ivr='Hire';IBKM.iv='Hire';
+function ivFb(id){const x=ivOf(id);if(!x||x.st!=='Scheduled')return toast(L('This interview is already done','यह इंटरव्यू हो चुका है'));
+ if(x.interviewer!==me()&&!(canManage()))return toast(L('Only the interviewer gives the feedback','फ़ीडबैक सिर्फ़ इंटरव्यूअर देगा'));
+ if(x.date>TODAY_S)return toast(L('The interview is on ','इंटरव्यू की तारीख़ ')+fmtS(x.date)+L('. Give the feedback after it.','। उसके बाद फ़ीडबैक दें।'));
+ const c=candById(x.cand),v=vacById(c.vac);
+ const bg=openModal(`<h3>${L('Interview feedback','इंटरव्यू फ़ीडबैक')} · ${esc(c.name)}</h3><p style="color:var(--muted);font-size:13px">${esc(vacName(v))} · ${L('round','राउंड')} ${x.round} · ${fmtS(x.date)} ${x.time||''}${c.resume?` · <a href="${esc(c.resume)}" target="_blank" rel="noopener">${L('resume','रिज़्यूमे')}</a>`:''}${c.resumeData?` · <a href="${esc(c.resumeData)}" target="_blank" rel="noopener">${L('resume','रिज़्यूमे')}</a>`:''}</p>
+  <label>${L('Rating (1-10)','रेटिंग (1-10)')}</label><select class="inp" name="r">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${n===7?'selected':''}>${n}</option>`).join('')}</select>
+  <label>${L('Result','नतीजा')}</label><select class="inp" name="res"><option>Select</option><option>Hold</option><option>Reject</option></select>
+  <label>${L('Remarks (required)','टिप्पणी (ज़रूरी)')}</label><textarea class="inp" name="fb" rows="4"></textarea><div id="me" style="color:var(--bad);font-size:12px;margin-top:8px"></div>
+  <div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Submit','जमा करें')}</button></div>`,
+  (f,close,b2)=>{const q=Object.fromEntries(new FormData(f));if(!q.fb.trim())return b2.querySelector('#me').textContent=L('Remarks are required','टिप्पणी ज़रूरी है');
+   Object.assign(x,{st:'Done',rating:+q.r,result:q.res,feedback:q.fb.trim(),feedbackAt:TODAY_S,seen:false});audit('Recruitment','Interview feedback',c.name,q.r+'/10 '+q.res);
+   try{notify([hrId()],`${L('Interview feedback received','इंटरव्यू फ़ीडबैक आया')}: ${c.name} · ${q.res}`,{page:'recruit',tab:'ivr-'+x.id},'ivr'+x.id)}catch(e){}
+   close();toast(L('Feedback submitted. It went back to the recruiter.','फ़ीडबैक जमा हुआ। रिक्रूटर को वापस गया।'));render()});
+ bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>bg.remove())}
+rcFbModal=ivFb;window.ivFb=ivFb;
+function ivReview(id){const x=ivOf(id);if(!x)return;const c=candById(x.cand);
+ const act=(k,l,cls)=>`<button type="button" class="btn ${cls||'btn-o'}" data-ivr="${k}">${l}</button>`;
+ const bg=openModal(`<h3>${L('Interview result','इंटरव्यू नतीजा')} · ${esc(c.name)}</h3><p style="color:var(--muted);font-size:13px">${esc(vacName(vacById(c.vac)))} · ${L('round','राउंड')} ${x.round} · ${nm_(x.interviewer)} · ${fmtS(x.date)}</p>
+  <div class="card" style="padding:10px 12px"><b>${x.rating}/10 · ${esc(x.result)}</b><div style="font-size:13px;margin-top:4px">${esc(x.feedback)}</div></div>
+  <div class="acts" style="flex-wrap:wrap"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button>${act('seen',L('Noted, decide later','देख लिया, बाद में तय'))}${act('next',L('Schedule next round','अगला राउंड'))}${act('rej',L('Reject','अस्वीकार करें'),'btn-o btn-d')}${x.result==='Select'?act('offer',L('Move to Offer →','ऑफ़र →'),'btn-p'):''}</div>`,()=>{});
+ bg.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>bg.remove());
+ bg.querySelectorAll('[data-ivr]').forEach(b=>b.onclick=()=>{const k=b.dataset.ivr;bg.remove();
+  if(k==='seen'){x.seen=true;return render()}
+  if(k==='next'){x.seen=true;render();return rcIvModal(c.id)}
+  if(k==='offer'){x.seen=true;if(c.stage==='Interview')cdMove(c,'Selected');RC.docs[c.id]=RC.docs[c.id]||Object.fromEntries(DOCITEMS.map(d=>[d[0],{rec:'',ver:''}]));render();return rcOfferModal(c.id)}
+  if(k==='rej'){x.seen=true;return openModal(`<h3>${L('Reject','अस्वीकार')} · ${esc(c.name)}</h3><label>${L('Reason','कारण')}</label><textarea class="inp" name="r" rows="3">${esc(x.feedback)}</textarea><div id="me" style="color:var(--bad);font-size:12px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Reject','अस्वीकार')}</button></div>`,(f2,close,b2)=>{const r=f2.querySelector('[name=r]').value.trim();if(!r)return b2.querySelector('#me').textContent=t('cr_remark_req');c.reason=r;cdMove(c,'Rejected',r);close();render()})}})}
+window.ivReview=ivReview;
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ibgo^="recruit:iv-"],[data-ibgo^="recruit:ivr-"]');if(!b)return;e.stopPropagation();e.preventDefault();const g=b.dataset.ibgo;if(g.startsWith('recruit:ivr-'))ivReview(+g.split('ivr-')[1]);else ivFb(+g.split('iv-')[1])},true);
 }catch(e){console.error('recruit2',e)}})();
