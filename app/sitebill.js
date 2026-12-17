@@ -81,6 +81,7 @@ function calc(c,mk){
 /* the same numbers for one site (or all, when sid is null) */
 function part(K,sid){if(sid==null)return K;const xs=K.slots.filter(x=>+x.site===+sid), sum=k=>r2(xs.reduce((a,x)=>a+x[k],0)), req=sum('req'), done=sum('done');
   return{...K,slots:xs,rows:K.rows.filter(r=>+r.site===+sid),relief:K.relief.filter(r=>+r.site===+sid),extra:K.extra.filter(r=>+r.site===+sid),req,done,short:r2(Math.max(0,req-done)),extra_:sum('extra'),str:r2(xs.filter(x=>x.bdays>0).reduce((a,x)=>a+x.str,0))}}
+window.slCalc=calc;window.slSitesOf=sitesOf;window.slCanSite=canSite;
 const snapOf=K=>({req:K.req,done:K.done,short:K.short,extra:K.extra_,str:K.str,bdays:K.bdays,full:K.full,days:K.dates.length,at:T0(),
   slots:K.slots.map(x=>({site:x.site,siteName:x.siteName,post:x.post,postName:x.postName,str:x.str,rate:x.rate,bdays:x.bdays,req:x.req,done:x.done,short:x.short,extra:x.extra})),
   rows:K.rows.map(r=>({emp:+r.e.id,name:r.e.name,code:r.e.code,site:r.site,siteName:r.siteName,post:r.post,duty:r.duty,ab:r.ab})),

@@ -253,7 +253,7 @@ try{
   NAV.push({id:'clientlive',ic:'M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 11h.01M15 11h.01',roles:[],day:'—',built:true});
   {let i=NAVMODS.findIndex(g=>(g.ids||[]).includes('crm'));if(i<0)i=NAVMODS.findIndex(g=>g.h&&g.h[0]==='Administration');if(i<0)i=NAVMODS.length;NAVMODS.splice(i,0,{h:['Clients & Sites','क्लाइंट और साइट'],ids:['clientlive']})}
   Object.assign(T.en,{clientlive:'Active Clients'});Object.assign(T.hi,{clientlive:'एक्टिव क्लाइंट'});
-  PAGEFN.clientlive=()=>page();
+  PAGEFN.clientlive=()=>page();window.clX={CL:CL,my:myClients,page:page,fd:fd};
   try{['CLCLI','CLMAP'].forEach(n=>{if(!DATASTORES.includes(n))DATASTORES.push(n)});if(!EMPSTORES.includes('CLMAP'))EMPSTORES.push('CLMAP')}catch(e){}
   try{if(!MODLIST.includes('clientlive'))MODLIST.push('clientlive')}catch(e){}
 }catch(e){console.error('clientlive module',e)}
