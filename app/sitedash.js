@@ -40,7 +40,7 @@ function view(){
 function tabs(on){return `<div class="tabs" style="margin-bottom:12px"><button data-sdtab="att" class="${on==='att'?'on':''}">${L('Dashboard','डैशबोर्ड')}</button><button data-sdtab="dash" class="${on==='dash'?'on':''}">${L('Clients','क्लाइंट')}</button></div>`}
 const _pf=X.page;
 const pg=function(){if(state.sdtab){CL.v=state.sdtab;state.sdtab=null;SD.init=true}if(!SD.init){SD.init=true;if(CL.v==='dash')CL.v='att'}
- if(CL.v==='att')return view();const h=_pf.apply(this,arguments);if(CL.v==='dash'){return tabs('dash')+h}return h};
+ if(CL.v==='att')return view();const h=_pf.apply(this,arguments);if(CL.v==='dash'){const d=document.createElement('div');d.innerHTML=h;const ph=d.querySelector('.page-h');if(ph){ph.insertAdjacentHTML('afterend',tabs('dash'));return d.innerHTML}return tabs('dash')+h}return h};
 PAGEFN.clientlive=pg;{const _ph=placeholder;placeholder=function(P){return P==='clientlive'?pg():_ph(P)}}
 /* guards of a site */
 function guards(cid,sid){const c=live().find(x=>+x.id===+cid);if(!c)return;const st=stat(c,SD.d),x=st.sites.find(z=>+z.s.id===+sid);if(!x)return;
