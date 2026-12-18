@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.bar{height:8px;background:#e3e7ea;border-radius:4px;width:90px;display:inline-block;vertical-align:middle}.bar i{display:block;height:8px;border-radius:4px;background:#0f766e}
+.warn{background:#fff4d6;color:#8a5a00;border-radius:8px;padding:8px 10px;font-size:12.5px;margin:6px 0}.bad{background:#fde2e2;color:#a12;border-radius:8px;padding:8px 10px;font-size:12.5px;margin:6px 0}
+.dis{opacity:.45}.col{width:610px}
+</style></head><body>
+<h1>Manpower plan, import gate, shortage and requisition</h1>
+<p class="s">Setup order: Org structure → Manpower plan → Employee import. Plan is branch-wise (branch × designation).</p>
+
+<div class="cap">1. Core Setting › Manpower plan (new tab, after Org structure)</div>
+<div class="card"><div style="margin-bottom:8px"><b>Branch:</b> <span class="btn bp">Mumbai HQ</span><span class="btn bo">Pune</span><span class="btn bo">Delhi</span> &nbsp; <span class="btn bo">+ Build from import file</span><span class="btn bo">Copy to other branch</span></div>
+<table><tr><th>Designation</th><th>Department</th><th class="r">Planned</th><th class="r">Current</th><th class="r">Gap</th></tr>
+<tr><td>Security Guard</td><td>Operations</td><td class="r"><div class="f" style="display:inline-block;margin:0;width:50px;text-align:right"><div style="margin:0">40</div></div></td><td class="r">34</td><td class="r"><span class="pill y">-6 short</span></td></tr>
+<tr><td>Supervisor</td><td>Operations</td><td class="r"><div class="f" style="display:inline-block;margin:0;width:50px;text-align:right"><div style="margin:0">5</div></div></td><td class="r">5</td><td class="r"><span class="pill g">Full</span></td></tr>
+<tr><td>HR Executive</td><td>HR</td><td class="r"><div class="f" style="display:inline-block;margin:0;width:50px;text-align:right"><div style="margin:0">2</div></div></td><td class="r">3</td><td class="r"><span class="pill rd">+1 over</span></td></tr>
+<tr><td colspan="2"><b>Mumbai HQ total</b></td><td class="r"><b>47</b></td><td class="r"><b>42</b></td><td class="r"></td></tr></table>
+<div style="margin-top:8px"><span class="btn bp">Save plan</span><small>Every change is audit-logged.</small></div></div>
+
+<div class="row"><div class="col">
+<div class="cap">2. Workforce › Import employees: blocked without a plan</div>
+<div class="card"><div class="bad"><b>Import is locked.</b> Set the manpower plan first so imported data matches it.</div>
+<div class="dis"><span class="btn bp">Upload file</span> <span class="btn bo">Download template</span></div>
+<div style="margin-top:8px"><span class="btn bp">Go to Manpower plan</span> <span class="btn bo">Build plan from my file</span></div></div>
+
+<div class="cap">3. Build plan from import file (confirm)</div>
+<div class="card"><small>File read: 120 rows. Nothing is imported yet.</small>
+<table><tr><th>Branch</th><th>Designation</th><th class="r">Count</th></tr>
+<tr><td>Mumbai HQ</td><td>Security Guard</td><td class="r">40</td></tr><tr><td>Mumbai HQ</td><td>Supervisor</td><td class="r">5</td></tr><tr><td>Pune</td><td>Security Guard</td><td class="r">30</td></tr><tr><td>Pune</td><td>Cook</td><td class="r">3</td></tr></table>
+<div class="warn">2 rows have a designation not in Org structure: "Gaurd", "Superviser". Fix them or map them.</div>
+<span class="btn bp">Confirm as plan</span><span class="btn bo">Cancel</span></div></div>
+
+<div class="col">
+<div class="cap">4. Import check against the plan</div>
+<div class="card"><table><tr><th>Branch / designation</th><th class="r">Plan</th><th class="r">Now</th><th class="r">File</th><th>Result</th></tr>
+<tr><td>Mumbai · Guard</td><td class="r">40</td><td class="r">34</td><td class="r">6</td><td><span class="pill g">OK</span></td></tr>
+<tr><td>Mumbai · HR Exec</td><td class="r">2</td><td class="r">3</td><td class="r">1</td><td><span class="pill rd">Over by 2</span></td></tr>
+<tr><td>Pune · Guard</td><td class="r">30</td><td class="r">20</td><td class="r">15</td><td><span class="pill rd">Over by 5</span></td></tr></table>
+<div class="bad"><b>Import rejected.</b> 2 groups go over the plan. Nothing was saved. Correct the file or raise the plan (Admin).</div>
+<span class="btn bo">Download error list</span><span class="btn bo">Edit plan</span></div>
+
+<div class="cap">5. Shortage view (Workforce dashboard / Reports)</div>
+<div class="card"><table><tr><th>Branch</th><th>Designation</th><th class="r">Plan</th><th class="r">Now</th><th>Filled</th><th class="r">Short</th><th></th></tr>
+<tr><td>Mumbai</td><td>Guard</td><td class="r">40</td><td class="r">34</td><td><span class="bar"><i style="width:85%"></i></span></td><td class="r">6</td><td><span class="btn bp">Raise requisition</span></td></tr>
+<tr><td>Pune</td><td>Cook</td><td class="r">3</td><td class="r">1</td><td><span class="bar"><i style="width:33%"></i></span></td><td class="r">2</td><td><span class="pill t">Req open · 2</span></td></tr></table></div>
+
+<div class="cap">6. Requisition from shortage</div>
+<div class="modal" style="width:100%;box-sizing:border-box"><b>Raise requisition</b>
+<div class="f"><label>Branch / Designation</label><div>Mumbai HQ · Security Guard</div></div>
+<div class="f"><label>Openings (default = shortage, max = shortage)</label><div>6</div></div>
+<div class="f"><label>Needed by</label><div>2027-01-15</div></div>
+<small>Goes to the Inbox of the approver. After approval a vacancy opens in Recruitment and the shortage shows "Req open".</small><div style="margin-top:8px"><span class="btn bp">Send for approval</span><span class="btn bo">Cancel</span></div></div>
+</div></div></body></html>
