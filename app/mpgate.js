@@ -59,8 +59,17 @@ wfPlan=function(){let h=_wp();const live=planRows();
    else if(open>0)extra=`<span class="pill p-teal">${L('Req open','माँग खुली')} · ${open}</span> `}}catch(x){}
   return extra+m})};
 document.addEventListener('click',ev=>{const t_=ev.target.closest&&ev.target.closest('[data-mpgoplan],[data-mpbuild],[data-mpreq],[data-mpoverdl]');if(!t_)return;
- if(t_.dataset.mpgoplan!==undefined){ev.preventDefault();state.page='recruit';state.rctab='plan';render()}
+ if(t_.dataset.mpgoplan!==undefined){ev.preventDefault();state.page='settings';state.stab='mpplan';render()}
  else if(t_.dataset.mpbuild!==undefined){ev.preventDefault();buildModal()}
  else if(t_.dataset.mpreq!==undefined){ev.preventDefault();rcReqModal(+t_.dataset.mpreq)}
  else if(t_.dataset.mpoverdl!==undefined){const r=CKB.res;if(r&&r.over)csvDl('upload-over-plan.csv',[['Branch','Designation','Plan','Now','In file','Over by','Rows'],...r.over.map(g=>[nmB(g.b),nmD(g.d),g.plan,g.now,g.n,g.now+g.n-g.plan,g.rows.join(' ')])])}},true);
+/* Core Setting > Organization > Manpower plan (the same plan rows as Recruitment > Manpower plan) */
+NEWT.mpplan=['Manpower plan','मैनपावर प्लान'];
+{const og=SGR.find(g=>g.id==='org');if(og&&!og.tabs.includes('mpplan')){const i=og.tabs.indexOf('desigs');og.tabs.splice(i<0?og.tabs.length:i+1,0,'mpplan')}}
+window.mpPlanTab=function(){
+ const bar=`<div class="card" style="margin-bottom:12px"><b>${L('Order of setup','सेटअप का क्रम')}:</b> ${L('1. Organization structure','1. ऑर्गनाइज़ेशन स्ट्रक्चर')} → <b>${L('2. Manpower plan (here)','2. मैनपावर प्लान (यहाँ)')}</b> → ${L('3. Employee upload','3. कर्मचारी अपलोड')}
+  <p style="font-size:12.5px;color:var(--muted);margin:6px 0">${hasPlan()?L('The employee upload is open. A file that takes any branch and designation above its plan is rejected.','कर्मचारी अपलोड खुला है। जो फ़ाइल किसी शाखा और पद को प्लान से ऊपर ले जाए वह रद्द होती है।'):L('The employee upload is locked until there is a plan. Add rows here, or build the plan from your employee file.','प्लान बनने तक कर्मचारी अपलोड बंद है। यहाँ पंक्तियाँ जोड़ें, या अपनी कर्मचारी फ़ाइल से प्लान बनाएँ।')}</p>
+  ${canPlan()?`<label class="btn btn-o btn-s" style="margin:0;cursor:pointer">${L('Build plan from employee file','कर्मचारी फ़ाइल से प्लान बनाएँ')}<input type="file" id="mpbf" accept=".csv,.txt" style="display:none"></label>`:''}</div>`;
+ return bar+wfPlan()};
+document.addEventListener('change',ev=>{const fi=ev.target;if(!fi||fi.id!=='mpbf')return;const f=fi.files[0];if(!f)return;f.text().then(x=>{CKB.text=x;CKB.file=f.name;buildModal()})},true);
 })();
