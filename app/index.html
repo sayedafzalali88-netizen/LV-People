@@ -259,7 +259,7 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="kpis.js?v=20261218a"></script>
+<script src="kpis.js?v=20261218b"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -9930,7 +9930,7 @@ function ckMasterRows(){const rows=[['Type','Code','Name','Under']], PK={depts:'
 /* a task for HR, one for each employee: choose the career level, or give the salary (pay group and CTC); and one for each designation and level whose salary grid is not filled */
 INBOX_SRC.push((id,out)=>{if(!canManage())return;const g={};
  DATA.emps.filter(e=>e.active&&e.desig).forEach(e=>{const m=typeof salMethod==='function'?salMethod(e):'level';
-  if(m==='ctc'){const A=typeof ECTC==='object'&&ECTC[e.id];if(A&&((A.v&&A.v.length)||A.pend))return;ibAdd(out,{kind:'salstr',title:`${L('Give the salary of','सैलरी दें')}: ${e.name} (${e.code})${e.sal&&e.sal.type==='ctc'?' · '+L('pay group and CTC are ready','पे ग्रुप और CTC तैयार हैं'):''}`,subject:e.id,page:'payroll',tab:'struct@'+e.id});return}
+  if(m==='ctc'){const A=typeof ECTC==='object'&&ECTC[e.id];if(A&&((A.v&&A.v.length)||A.pend))return;ibAdd(out,{kind:'salstr',title:`${L('Assign salary structure','सैलरी स्ट्रक्चर असाइन करें')}: ${e.name} (${e.code})${e.sal&&e.sal.type==='ctc'?' · '+L('pay group and CTC are ready','पे ग्रुप और CTC तैयार हैं'):''}`,subject:e.id,page:'payroll',tab:'struct@'+e.id});return}
   if(!e.level){ibAdd(out,{kind:'salstr',title:`${L('Choose the career level of','करियर लेवल चुनें')}: ${e.name} (${e.code})`,subject:e.id,page:'employees',tab:'edit@'+e.id});return}
   if(!splitFor(+e.desig,+e.level,0)){const k=e.desig+'|'+e.level;(g[k]=g[k]||[]).push(e)}});
  Object.keys(g).forEach(k=>{const a=g[k], e=a[0];ibAdd(out,{kind:'salstr',title:`${L('Fill the salary grid','सैलरी ग्रिड भरें')}: ${nm('desigs',e.desig)} · ${nm('levels',e.level)} · ${a.length} ${L(a.length>1?'employees':'employee','कर्मचारी')}`,subject:e.id,page:'settings',tab:'sstrset'})})});
@@ -16512,10 +16512,10 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261218a"></script><script src="guide/g1.js?v=20261218a"></script><script src="guide/g2.js?v=20261218a"></script><script src="guide/g3.js?v=20261218a"></script><script src="guide/g4.js?v=20261218a"></script><script src="guide/g5.js?v=20261218a"></script><script src="guide/g6.js?v=20261218a"></script><script src="guide/g7.js?v=20261218a"></script><script src="guide/g8.js?v=20261218a"></script><script src="guide/g9.js?v=20261218a"></script>
-<script src="live.js?v=20261218a"></script>
-<script src="kpiguide.js?v=20261218a"></script><script src="policy.js?v=20261218a"></script><script src="orgimport.js?v=20261218a"></script><script src="paygroup.js?v=20261218a"></script><script src="salary.js?v=20261218a"></script><script src="setupmove.js?v=20261218a"></script><script src="smartsearch.js?v=20261218a"></script><script src="counsel.js?v=20261218a"></script><script src="advsetup.js?v=20261218a"></script><script src="shift2.js?v=20261218a"></script><script src="empfmt.js?v=20261218a"></script><script src="clientlive.js?v=20261218a"></script><script src="sitebill.js?v=20261218a"></script><script src="cpcore.js?v=20261218a"></script><script src="cportal.js?v=20261218a"></script><script src="sales.js?v=20261218a"></script><script src="openpos.js?v=20261218a"></script><script src="simplify.js?v=20261218a"></script><script src="platbill.js?v=20261218a"></script><script src="compoff.js?v=20261218a"></script><script src="inboxreq.js?v=20261218a"></script><script src="inboxins.js?v=20261218a"></script><script src="bankinbox.js?v=20261218a"></script><script src="recruit2.js?v=20261218a"></script><script src="onboard2.js?v=20261218a"></script><script src="uniform2.js?v=20261218a"></script><script src="sitedash.js?v=20261218a"></script><script src="exits2.js?v=20261218a"></script><script src="arwf.js?v=20261218a"></script>
-<script src="myspace.js?v=20261218a"></script><script src="nav2.js?v=20261218a"></script><script src="myself.js?v=20261218a"></script>
+<script src="guide/g0.js?v=20261218b"></script><script src="guide/g1.js?v=20261218b"></script><script src="guide/g2.js?v=20261218b"></script><script src="guide/g3.js?v=20261218b"></script><script src="guide/g4.js?v=20261218b"></script><script src="guide/g5.js?v=20261218b"></script><script src="guide/g6.js?v=20261218b"></script><script src="guide/g7.js?v=20261218b"></script><script src="guide/g8.js?v=20261218b"></script><script src="guide/g9.js?v=20261218b"></script>
+<script src="live.js?v=20261218b"></script>
+<script src="kpiguide.js?v=20261218b"></script><script src="policy.js?v=20261218b"></script><script src="orgimport.js?v=20261218b"></script><script src="paygroup.js?v=20261218b"></script><script src="salary.js?v=20261218b"></script><script src="setupmove.js?v=20261218b"></script><script src="smartsearch.js?v=20261218b"></script><script src="counsel.js?v=20261218b"></script><script src="advsetup.js?v=20261218b"></script><script src="shift2.js?v=20261218b"></script><script src="empfmt.js?v=20261218b"></script><script src="clientlive.js?v=20261218b"></script><script src="sitebill.js?v=20261218b"></script><script src="cpcore.js?v=20261218b"></script><script src="cportal.js?v=20261218b"></script><script src="sales.js?v=20261218b"></script><script src="openpos.js?v=20261218b"></script><script src="simplify.js?v=20261218b"></script><script src="platbill.js?v=20261218b"></script><script src="compoff.js?v=20261218b"></script><script src="inboxreq.js?v=20261218b"></script><script src="inboxins.js?v=20261218b"></script><script src="bankinbox.js?v=20261218b"></script><script src="recruit2.js?v=20261218b"></script><script src="onboard2.js?v=20261218b"></script><script src="uniform2.js?v=20261218b"></script><script src="sitedash.js?v=20261218b"></script><script src="exits2.js?v=20261218b"></script><script src="arwf.js?v=20261218b"></script>
+<script src="myspace.js?v=20261218b"></script><script src="nav2.js?v=20261218b"></script><script src="myself.js?v=20261218b"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>
