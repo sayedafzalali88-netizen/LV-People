@@ -1,0 +1,34 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.g{display:grid;grid-template-columns:300px 1fr;gap:12px}.grp{border-bottom:1px solid #eef1f3;padding:6px 0;font-size:12.5px}.grp b{display:block;margin-bottom:2px}.grp span{display:inline-block;background:#e6f2f0;border-radius:10px;padding:1px 8px;margin:2px 2px 0 0;font-size:11.5px}.grp span.lk{background:#fdf0d5}
+table{border-collapse:collapse;font-size:11.5px;white-space:nowrap}th,td{padding:5px 8px;border-bottom:1px solid #eef1f3;text-align:left}th{color:#667;font-weight:500;background:#f7fafa}
+</style></head><body>
+<h1>Reports › Employee list: poora format (column chooser)</h1><p class="s">Employee ki jitni jaankari app mein hai, sab column ban sakte hain. Kaun se chahiye, tick karo. CSV aur PDF mein wahi aayenge.</p>
+<div class="g"><div class="card"><b>Columns chuno</b> <span class="btn bo" style="float:right">All</span><br>
+<div style="margin:6px 0"><span class="btn bo">Basic list</span> <span class="btn bp">Full</span> <span class="btn bo">Payroll</span> <span class="btn bo">Statutory</span> <span class="btn bo">Contact</span></div>
+<div class="grp"><b>1. Personal</b><span>Code</span><span>Name</span><span>Gender</span><span>DOB</span><span>Age</span><span>Mobile</span><span>Email</span><span>Marital status</span><span>Category</span><span>Father's name</span><span>Education</span><span>Emergency contact (name, mobile, relation)</span></div>
+<div class="grp"><b>2. Job</b><span>Branch</span><span>Division</span><span>Sub-division</span><span>Department</span><span>Function</span><span>Designation</span><span>Level</span><span>Employee type</span><span>Reporting manager</span><span>Functional manager</span><span>Shift</span><span>Weekly off</span><span>Joined</span><span>Tenure</span><span>Status</span><span>Last working day</span></div>
+<div class="grp"><b>3. Salary and statutory 🔒</b><span class="lk">CTC</span><span class="lk">Pay group</span><span class="lk">UAN</span><span class="lk">ESIC no</span><span class="lk">PF on</span><span class="lk">ESIC on</span><span class="lk">PT on</span><span class="lk">TDS on</span></div>
+<div class="grp"><b>4. Bank 🔒</b><span class="lk">Bank</span><span class="lk">Branch</span><span class="lk">IFSC</span><span class="lk">Account (last 4)</span><span class="lk">Pay mode</span><span class="lk">Bank verified</span></div>
+<div class="grp"><b>5. ID and KYC 🔒</b><span class="lk">PAN (last 4)</span><span class="lk">Aadhaar (last 4)</span><span class="lk">KYC status</span><span class="lk">Onboarding status</span></div>
+<div class="grp"><b>6. Other</b><span>Uniform issued</span><span>ID card issued</span><span>Client / site mapped</span><span>Open warnings</span></div>
+<small>🔒 = sirf HR / Admin ko dikhta hai. Doosre ko ye group tick karne ko hi nahi milta.</small></div>
+<div><div class="card" style="overflow:hidden"><b>Preview (Full)</b> <small>· 18 employees · scroll sideways yahin, file mein sab columns</small>
+<div style="overflow:auto;margin-top:6px"><table><thead><tr><th>Code</th><th>Name</th><th>Gender</th><th>DOB</th><th>Mobile</th><th>Email</th><th>Branch</th><th>Dept</th><th>Designation</th><th>Level</th><th>Reporting manager</th><th>Joined</th><th>Tenure</th><th>Status</th><th>CTC</th><th>UAN</th><th>Bank</th><th>Account</th><th>PAN</th><th>KYC</th><th>Uniform</th></tr></thead><tbody>
+<tr><td>E004</td><td>Sana Ali</td><td>F</td><td>30-01-1996</td><td>9820000004</td><td>sana@company.in</td><td>Surat</td><td>BD</td><td>BD Executive</td><td>L4</td><td>Amit Khan</td><td>29-10-2022</td><td>4y 1m</td><td>Working</td><td>4,20,000</td><td>1012…04</td><td>HDFC</td><td>••••6704</td><td>••••234B</td><td>Verified</td><td>12-Oct</td></tr>
+<tr><td>E005</td><td>Imran Sheikh</td><td>M</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td><td>…</td></tr></tbody></table></div>
+<div style="margin-top:8px"><span class="btn bp">CSV (Excel)</span> <span class="btn bo">Print / PDF</span> <span class="btn bo">Save this column set</span></div></div>
+<div class="card" style="margin-top:12px"><b>Niyam</b><br><small>• PAN, Aadhaar, bank account file mein last 4 digit hi. Poora number sirf Admin, alag "Show full" tick se, aur har download ka audit record.<br>• Manager ko sirf apni team aur sirf Personal + Job group. Employee ko sirf apni.<br>• Column set save ho jaata hai, agli baar wahi khulta hai. PDF mein bahut column ho to landscape, aur page par fit hone wale hi (baaki CSV mein).</small></div></div></div>
+</body></html>
