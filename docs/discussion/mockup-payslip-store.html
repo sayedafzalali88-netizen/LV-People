@@ -1,0 +1,59 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.col{width:610px}.lock{background:#eef4f4;border-radius:8px;padding:8px 10px;font-size:12.5px;margin:6px 0}.warn{background:#fff4d6;color:#8a5a00;border-radius:8px;padding:8px 10px;font-size:12.5px;margin:6px 0}
+.flow{display:flex;gap:8px;align-items:center;font-size:12.5px}.flow b{background:#0f766e;color:#fff;border-radius:6px;padding:6px 10px}.flow i{font-style:normal;color:#667}
+.slip{border:1px solid #dde3e7;border-radius:8px;padding:10px;font-size:12.5px}
+</style></head><body>
+<h1>Payslip store: each employee gets only their own payslip</h1>
+<p class="s">Today every browser holds the salary data of the whole company to build a payslip. New: when HR publishes, the server keeps a frozen payslip per employee and an employee's browser can fetch only its own.</p>
+
+<div class="cap">1. What happens on Publish (HR / Payroll)</div>
+<div class="card"><div class="flow"><b>Payroll finalised</b><i>→</i><b>Publish (Payroll › Payslips)</b><i>→</i><b>Server saves one frozen payslip per employee</b><i>→</i><b>Employee told: "Your payslip for Nov is ready"</b></div>
+<div class="lock">🔒 Frozen = the amounts as published. A later change to salary structure, rates or attendance never rewrites an old payslip. A correction is a new version, the old one stays in history.</div>
+<div class="lock">Unpublish (with reason) hides it from the employee; the saved copy stays for HR.</div></div>
+
+<div class="row"><div class="col">
+<div class="cap">2. Employee: My Space › My payslips (own only)</div>
+<div class="card"><table><tr><th>Month</th><th class="r">Net pay</th><th>Status</th><th></th></tr>
+<tr><td>Nov 2026</td><td class="r">₹ 31,420</td><td><span class="pill g">Published 02 Dec</span></td><td><span class="btn bp">View / PDF</span></td></tr>
+<tr><td>Oct 2026</td><td class="r">₹ 31,420</td><td><span class="pill g">Published 02 Nov</span></td><td><span class="btn bo">View / PDF</span></td></tr>
+<tr><td>Sep 2026</td><td class="r">₹ 30,980</td><td><span class="pill t">Revised v2</span></td><td><span class="btn bo">View / PDF</span></td></tr>
+<tr><td>Dec 2026</td><td class="r">—</td><td><span class="pill gr">Not published yet</span></td><td></td></tr></table>
+<div class="lock">The employee's browser asks the server for their own payslip only. Other people's payslips and the company salary sheet are never sent to it.</div></div>
+
+<div class="cap">3. What the employee's browser receives</div>
+<div class="card"><table><tr><th></th><th>Today</th><th>After</th></tr>
+<tr><td>Salary of all employees</td><td><span class="pill rd">In every browser</span></td><td><span class="pill g">Only HR / Payroll</span></td></tr>
+<tr><td>Own payslip</td><td>Built in browser</td><td><span class="pill g">Fetched, frozen copy</span></td></tr>
+<tr><td>Manager sees team payslip</td><td>Possible via data in browser</td><td><span class="pill g">No (not allowed)</span></td></tr>
+<tr><td>Published but data changed later</td><td>Payslip changes</td><td><span class="pill g">Stays as published</span></td></tr></table></div></div>
+
+<div class="col">
+<div class="cap">4. HR / Payroll: Payslips tab</div>
+<div class="card"><div style="margin-bottom:6px"><b>Nov 2026</b> · 118 saved · 2 held · 0 unpublished</div>
+<table><tr><th>Employee</th><th>Status</th><th>Opened by employee</th><th></th></tr>
+<tr><td>Sana Ali</td><td><span class="pill g">Published v1</span></td><td>03 Dec</td><td><span class="btn bo">View</span> <span class="btn bo">Unpublish</span></td></tr>
+<tr><td>Neha Gupta</td><td><span class="pill g">Published v1</span></td><td>—</td><td><span class="btn bo">View</span></td></tr>
+<tr><td>Vikram Rao</td><td><span class="pill y">Held</span></td><td>—</td><td><span class="btn bo">Release</span></td></tr></table>
+<div class="lock">Every view or download by HR of someone else's payslip is audit-logged (who, whose, when).</div></div>
+
+<div class="cap">5. Old months (migration)</div>
+<div class="card"><div class="warn"><b>One-time step:</b> months already published are saved into the store from the current calculation, once, then marked "Migrated". After that nothing in the browser builds payslips for others.</div>
+<table><tr><th>Month</th><th class="r">Employees</th><th>Migration</th></tr><tr><td>Sep–Nov 2026</td><td class="r">354</td><td><span class="pill y">To do</span></td></tr></table>
+<span class="btn bp">Run migration</span><small> Approved in SQL test first.</small></div>
+
+<div class="cap">6. Needs a server change (SQL, after your approval)</div>
+<div class="card" style="font-size:12.5px">A new table <b>payslips</b> (client, employee, month, version, frozen lines, status) with row rules: an employee reads only their own row, Payroll / HR read all, only Payroll writes. Tested in a rolled-back transaction before it goes live.</div>
+</div></div></body></html>
