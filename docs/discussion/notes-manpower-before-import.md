@@ -13,7 +13,12 @@ Status: noted, not built yet. To discuss before development.
 - Requisition: a shortage generates a requisition (RF/requisition) automatically, which goes to recruitment.
 - Plan changes need approval, as with other master data.
 
-## Open questions for discussion
-- Is the plan per branch, per designation, or both?
-- Does an import that adds more people than the plan get rejected, or sent for approval?
-- Should the first plan be created from the import file itself (count by designation), with confirmation?
+## Decisions (18 Dec 2026)
+- The plan is branch-wise (per branch, per designation).
+- An import that adds more people than the plan is rejected.
+- The first plan can be built from the import file itself (count by branch and designation), with confirmation before it is saved.
+
+## Still to design (mockup first)
+- Where the plan step sits in Setup, and how the import screen is blocked until a plan exists.
+- How the "build the plan from the import file" step looks and what is confirmed.
+- How a shortage shows per branch and designation, and how the requisition is generated from it.
