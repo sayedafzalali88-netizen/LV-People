@@ -39,7 +39,7 @@ function view(){
   ${op?st.sites.map(x=>{const q=pc(x.pres,x.str);return `<div data-sds="${c.id}:${x.s.id}" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 0 8px 26px;border-top:1px solid var(--line);cursor:pointer"><span style="flex:1;min-width:9em">${e_(x.s.name||L('Main site','मुख्य साइट'))}</span><span style="min-width:90px">${x.pres} / ${x.str}${bar(q)}</span><span style="flex:2;min-width:14em">${chips(x)}</span></div>`}).join(''):''}</div>`}).join('')||`<div class="card" style="text-align:center;color:var(--muted)">${L('No client with mapped guards for this day','इस दिन कोई क्लाइंट नहीं जिसमें गार्ड मैप हों')}</div>`}`}
 function tabs(on){return `<div class="tabs" style="margin-bottom:12px"><button data-sdtab="att" class="${on==='att'?'on':''}">${L('Dashboard','डैशबोर्ड')}</button><button data-sdtab="dash" class="${on==='dash'?'on':''}">${L('Clients','क्लाइंट')}</button></div>`}
 const _pf=X.page;
-const pg=function(){if(!SD.init){SD.init=true;if(CL.v==='dash')CL.v='att'}
+const pg=function(){if(state.sdtab){CL.v=state.sdtab;state.sdtab=null;SD.init=true}if(!SD.init){SD.init=true;if(CL.v==='dash')CL.v='att'}
  if(CL.v==='att')return view();const h=_pf.apply(this,arguments);if(CL.v==='dash'){return tabs('dash')+h}return h};
 PAGEFN.clientlive=pg;{const _ph=placeholder;placeholder=function(P){return P==='clientlive'?pg():_ph(P)}}
 /* guards of a site */
