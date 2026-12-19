@@ -13,4 +13,7 @@ apply();
 try{Object.assign(T.en,{clientlive:'Clients & Sites'});Object.assign(T.hi,{clientlive:'क्लाइंट और साइट'})}catch(e){}
 /* the Administration menu is in A-Z order of what the person sees */
 try{const _r=render;render=function(){try{const g=NAVMODS.find(x=>x.h&&x.h[0]==='Administration');if(g)g.ids.sort((a,b)=>String(t(a)).localeCompare(String(t(b)),state.lang==='hi'?'hi':'en',{sensitivity:'base'}))}catch(e){}return _r.apply(this,arguments)}}catch(e){}
+/* Core Setting sections (the Administration flyout) in A-Z order */
+try{const _ns=navSections;navSections=function(P){const r=_ns.apply(this,arguments);if(P!=='settings'||!Array.isArray(r))return r;
+ return r.slice().sort((a,b)=>String(a.label).localeCompare(String(b.label),state.lang==='hi'?'hi':'en',{sensitivity:'base'}))}}catch(e){}
 })();
