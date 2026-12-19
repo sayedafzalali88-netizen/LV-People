@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+.map{background:#e8f1ee;border-radius:10px;position:relative;overflow:hidden}.sw{display:inline-block;width:34px;height:18px;border-radius:10px;background:#cfd6d8;position:relative;vertical-align:middle}.sw.o{background:#0f766e}.sw:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff}.sw.o:after{left:18px}
+.note{background:#fff4d6;border-radius:8px;padding:8px 10px;font-size:12px;color:#6b4a00;margin:8px 0}
+</style></head><body><div style="width:1260px">
+<h1>Employee tracking (GPS) — mockup for approval</h1>
+<p class="s">Android app only. Admin switches it On/Off per person. Route is recorded even with the app closed or no internet, and sent when internet returns. Only people Admin gives access can see it.</p>
+
+<div class="cap">1. Core Setting › Tracking (Admin) — who is tracked, and who may see</div>
+<div class="mod" style="width:1180px">
+<div style="display:flex;gap:20px">
+<div style="flex:2">
+<table><tr><th>Employee</th><th>Role / site</th><th>Tracking</th><th>When</th><th>Last point</th></tr>
+<tr><td><b>Imran Qureshi</b> E014</td><td>Field exec · Indore</td><td><span class="sw o"></span> On</td><td>Shift hours</td><td>2 min ago</td></tr>
+<tr><td><b>Ravi Meena</b> E031</td><td>Guard · Plant gate</td><td><span class="sw o"></span> On</td><td>Shift hours</td><td>1 min ago</td></tr>
+<tr><td><b>Sunil Yadav</b> E044</td><td>Guard · Mall</td><td><span class="sw o"></span> On</td><td>24 hours</td><td><span class="pill y">GPS off 40 min</span></td></tr>
+<tr><td><b>Sana Ali</b> E004</td><td>Executive · Office</td><td><span class="sw"></span> Off</td><td>—</td><td>—</td></tr>
+<tr><td><b>Amit Khan</b> E003</td><td>Manager</td><td><span class="sw"></span> Off</td><td>—</td><td>—</td></tr></table>
+<p style="margin-top:8px"><span class="btn bp">Turn On for selected</span><span class="btn bo">Turn Off for selected</span><small> Also in bulk by site or designation.</small></p>
+</div>
+<div style="flex:1" class="card">
+<b>Settings</b>
+<div class="f"><label>Record a point every</label><div>2 minutes or 50 m</div></div>
+<div class="f"><label>Default time</label><div>Shift hours only</div></div>
+<div class="f"><label>Stop = standing more than</label><div>10 minutes</div></div>
+<b style="display:block;margin-top:8px">Who can see tracking</b>
+<small>Only the people ticked here (Admin gives the access).</small>
+<div style="margin-top:4px"><span class="chk on"></span> Rahul Sharma (Admin)<br><span class="chk on"></span> Priya Verma (HR)<br><span class="chk"></span> Amit Khan (Manager)</div>
+<div class="note">Employees never see other people's tracking. Each person can see only their own On sign.</div>
+</div></div></div>
+
+<div class="cap">2. On the employee's phone</div>
+<div class="g3">
+<div class="ph"><div class="sc"><div class="tb">Allow location?</div>
+<div class="cd"><b>Your location is recorded during duty</b><p style="margin:6px 0">Mirror-HR records where you go during your shift hours, so your field visits and rounds are counted. Outside shift hours nothing is recorded. Only the people your company allows can see it.</p><p style="margin:6px 0;color:#667">Required by the data protection law (DPDP): you can read the full policy any time in Profile.</p></div>
+<div class="big">I agree</div><div style="text-align:center;color:#667">Not now</div></div></div>
+<div class="ph"><div class="sc"><div style="background:#0b3b36;color:#fff;padding:6px 12px;font-size:11px">● Mirror-HR · Tracking is On (shift 9:00–18:00)</div>
+<div class="tb">Home</div><div class="cd"><b>Today</b><br>Punched in 09:02 · Steps 4,120 · 6.4 km</div>
+<div class="cd"><b>Tracking</b><br><span class="pill g">On</span> Last saved 2 min ago<br><small>Phone is saving points. If there is no internet they are sent later.</small></div>
+<div class="cd" style="background:#fde2e2"><b>GPS is off</b><br>Please turn on location, or your route will show a gap.</div></div></div>
+<div class="card" style="width:560px"><b>What the employee sees / does not see</b><ul style="margin:6px 0 0 16px;padding:0"><li>A fixed "Tracking is On" notification while recording (Android requires it).</li><li>Only their own steps, km and On sign.</li><li>No map of other people. No Off switch: only Admin changes it.</li><li>If Admin turns tracking Off, the notification goes away at the next sync.</li></ul>
+<div class="note">Battery: a point every 2 minutes uses little battery. Phone makers (Xiaomi, Vivo, Oppo) sometimes kill background apps; the app will ask once to be left alone ("battery: unrestricted").</div></div>
+</div>
+
+<div class="cap">3. Live map (Admin / allowed people)</div>
+<div class="mod" style="width:1180px"><div style="display:flex;gap:14px">
+<div class="map" style="flex:2;height:300px"><svg width="100%" height="300" viewBox="0 0 700 300"><path d="M0 220 Q200 180 330 210 T700 120" stroke="#cfe0da" stroke-width="14" fill="none"/><path d="M120 0 L260 300" stroke="#d6e5df" stroke-width="10" fill="none"/>
+<g><circle cx="210" cy="190" r="9" fill="#0f766e"/><text x="224" y="186" font-size="12">Imran · 2 min</text>
+<circle cx="480" cy="140" r="9" fill="#0f766e"/><text x="494" y="136" font-size="12">Ravi · 1 min</text>
+<circle cx="360" cy="80" r="9" fill="#b45309"/><text x="374" y="76" font-size="12">Sunil · last seen 40 min ago</text></g></svg></div>
+<div style="flex:1"><table><tr><th>Person</th><th>Status</th></tr><tr><td>Imran Qureshi</td><td><span class="pill g">Moving</span></td></tr><tr><td>Ravi Meena</td><td><span class="pill t">At Plant gate</span></td></tr><tr><td>Sunil Yadav</td><td><span class="pill y">GPS off</span></td></tr><tr><td>Sana Ali</td><td><span class="pill gr">Not tracked</span></td></tr></table><small>Tap a person to open the day report. Every view is logged (who looked at whom).</small></div></div></div>
+
+<div class="cap">4. Day report — Imran Qureshi, 18 Dec</div>
+<div class="mod" style="width:1180px"><div style="display:flex;gap:14px">
+<div class="map" style="flex:2;height:260px"><svg width="100%" height="260" viewBox="0 0 700 260"><polyline points="60,210 150,170 230,175 300,120 400,130 470,80 600,60" fill="none" stroke="#0f766e" stroke-width="4"/><circle cx="60" cy="210" r="8" fill="#16a34a"/><circle cx="300" cy="120" r="9" fill="#b45309"/><circle cx="470" cy="80" r="9" fill="#b45309"/><circle cx="600" cy="60" r="8" fill="#dc2626"/><text x="70" y="230" font-size="12">Start 09:02</text><text x="312" y="118" font-size="12">Stop 11:20 (35 min)</text><text x="482" y="78" font-size="12">Stop 13:05 (50 min)</text><text x="520" y="50" font-size="12">End 17:48</text></svg></div>
+<div style="flex:1"><div class="g3" style="gap:6px"><div class="card" style="margin:0">Distance<br><b style="font-size:18px">38.4 km</b></div><div class="card" style="margin:0">Steps<br><b style="font-size:18px">7,940</b></div><div class="card" style="margin:0">Stops<br><b style="font-size:18px">2</b></div></div>
+<table style="margin-top:8px"><tr><th>Time</th><th>What</th></tr><tr><td>11:20</td><td>Stop 35 min · <b>Visit: Shree Traders</b> (30 m from client)</td></tr><tr><td>13:05</td><td>Stop 50 min · Lunch area</td></tr><tr><td>14:10–14:45</td><td><span class="pill y">Gap: GPS off</span></td></tr></table></div></div></div>
+
+<div class="cap">5. Guard night round (checkpoint QR + GPS)</div>
+<div class="g3">
+<div class="ph"><div class="sc"><div class="tb">Round 2 of 6 · 23:00</div><div class="cd"><span class="pill g">✔ Gate</span> 23:02<br><span class="pill g">✔ Store room</span> 23:08<br><span class="pill y">Next: Rear fence</span></div><div class="big">Scan checkpoint QR</div><div class="cd"><small>The QR sticker proves you are at the place. Your GPS route proves you walked it. Works offline.</small></div></div></div>
+<div class="card" style="width:560px"><b>Supervisor side</b><table><tr><th>Round</th><th>Guard</th><th>Result</th></tr><tr><td>21:00</td><td>Ravi Meena</td><td><span class="pill g">All 5 scanned</span></td></tr><tr><td>23:00</td><td>Ravi Meena</td><td><span class="pill y">Rear fence missed</span></td></tr></table>
+<p style="margin-top:6px">A missed or late round sends an alert to the supervisor and counts in the guard's KPI (ties in with Daily Surveillance).</p></div></div>
+
+<div class="cap">What needs your decision</div>
+<div class="card"><ol style="margin:0 0 0 16px;padding:0"><li>Shift hours only (recommended, fair to staff) or 24 hours for some roles?</li><li>All field staff on Android? (iPhone not covered in this phase.)</li><li>Keep the route history for how long? Suggested: 90 days, then delete automatically.</li><li>This needs new server tables and rules (SQL). I will test them first and apply only after your OK.</li></ol></div>
+</div></body></html>
