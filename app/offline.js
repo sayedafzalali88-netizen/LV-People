@@ -111,12 +111,12 @@ async function fromCache(sub,info){
   }catch(e){return null}
 }
 
-async function enqueue(sub,info,body){
+async function enqueue(sub,info,body,forceLabel){
   var h={};info.headers.forEach(function(v,k){if(k!=='authorization')h[k]=v});
   var label='';
   try{var j=JSON.parse(body);var r=Array.isArray(j)?j[0]:j;if(r&&r.store)label=r.store+(r.key?' · '+String(r.key).slice(0,24):'')}catch(e){}
   var tbl=(info.url.split('/rest/v1/')[1]||'').split('?')[0];
-  var rec=await seal({sub:sub,url:info.url,method:info.method,headers:h,body:body,label:(label||tbl)});
+  var rec=await seal({sub:sub,url:info.url,method:info.method,headers:h,body:body,label:(forceLabel||label||tbl)});
   rec.id=Date.now()+'-'+Math.random().toString(36).slice(2,6);rec.t=Date.now();rec.st='wait';
   await tx('queue','readwrite',function(s){return s.put(rec)});
   await countQueue();
@@ -175,6 +175,14 @@ window.fetch=async function(input,init){
     if(navigator.onLine===false)throw new TypeError('offline');
     var wr=await origFetch(input,init);setOffline(false);return wr;
   }catch(e){
+    if(netFail(e)&&canStore&&/\/rest\/v1\/rpc\/punch(\?|$)/.test(u)){
+      /* a punch made without internet: keep the phone's time, the server checks it when it is sent */
+      var now=new Date();
+      var pi={url:u.replace('/rpc/punch','/rpc/punch_at'),method:'POST',headers:info.headers};
+      setOffline(true);
+      await enqueue(sub,pi,JSON.stringify({ts:now.toISOString()}),'Punch at '+hhmm(now.getTime()));
+      return new Response('"offline"',{status:200,headers:{'content-type':'application/json'}});
+    }
     if(!netFail(e)||!canStore||isRpc(u))throw e;
     var body=init&&init.body;
     if(typeof body!=='string'&&body!=null)throw e;
