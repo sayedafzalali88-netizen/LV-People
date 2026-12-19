@@ -19,8 +19,9 @@ function legacy(kind){if(kind==='in'){if(typeof _gps==='function')_gps()}else{st
 
 async function flow(kind){
   if(!native()||!live())return legacy(kind);
+  if(LIVE.support){toast(L('Support login has no employee record. Punch with an employee login.','सपोर्ट लॉगिन का कोई कर्मचारी रिकॉर्ड नहीं है। कर्मचारी लॉगिन से पंच करें।'));return}
   let cfg;try{cfg=await getCfg()}catch(e){return legacy(kind)}
-  if(!cfg||!cfg.emp)return legacy(kind);
+  if(!cfg||!cfg.emp){toast(L('No employee is linked to this login','इस लॉगिन से कोई कर्मचारी नहीं जुड़ा'));return}
   const needSelfie=!!cfg.selfie,br=cfg.branch;
   const o=document.createElement('div');o.className='mhroff-ov';o.style.zIndex=2147483050;
   o.innerHTML=`<div class="mhroff-card" style="max-width:360px"><h2>${kind==='in'?L('Punch In','पंच इन'):L('Punch Out','पंच आउट')}</h2>
