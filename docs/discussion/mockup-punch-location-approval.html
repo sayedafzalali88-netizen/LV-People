@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+.ph{width:290px}.sc{min-height:480px}.map{background:#e8f1ee;border-radius:10px;height:90px;position:relative}.map i{position:absolute;left:46%;top:28%;width:16px;height:16px;border-radius:50%;background:#0f766e;box-shadow:0 0 0 22px #0f766e22}
+.step{display:inline-block;background:#d8f0ee;color:#0f766e;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:600;margin-right:4px}
+</style></head><body><div style="width:1260px">
+<h1>Punch location approval for a new employee — mockup for approval</h1>
+<p class="s">Every new employee gets a <b>punch location</b> (the place they punch from). The Reporting Manager approves it, then HR. Until it is approved the employee can still punch, but the punch is marked "location not approved" for the manager and HR.</p>
+
+<div class="cap">1. Add employee (HR) — new "Punch location" section</div>
+<div class="mod" style="width:1100px"><div style="display:flex;gap:20px">
+<div style="flex:1"><b>Kabir Sheikh · E045</b> <span class="pill gr">Draft</span>
+<div class="f"><label>Branch</label><div>Head Office</div></div><div class="f"><label>Reporting manager</label><div>Amit Khan</div></div></div>
+<div style="flex:1.4"><b>Punch location</b>
+<div style="margin:6px 0"><span class="chk on"></span> Branch point of Head Office (200 m) <small>default</small></div>
+<div style="margin:6px 0"><span class="chk"></span> Another place: <small>for field staff, client sites, work from home</small></div>
+<div class="f"><label>Place name</label><div>Shree Traders, Palasia</div></div>
+<div style="display:flex;gap:8px"><div class="f" style="flex:1"><label>Lat</label><div>22.7241</div></div><div class="f" style="flex:1"><label>Lng</label><div>75.8839</div></div><div class="f" style="flex:.6"><label>Range</label><div>200 m</div></div></div>
+<span class="btn bo">Use my current location</span><span class="btn bo">+ Add another place</span>
+<div class="note" style="background:#d8f0ee;color:#0b3b36;border-radius:8px;padding:8px;margin-top:8px;font-size:12px">On Save, a request goes to the Reporting Manager <span class="step">1 Amit Khan</span> then HR <span class="step">2 HR Manager</span></div></div></div></div>
+
+<div class="cap">2. The approver's side</div>
+<div class="g3">
+<div><div class="ph"><div class="sc"><div class="tb">Inbox</div>
+<div class="cd"><b>Approve punch location</b> <span class="pill y" style="float:right">Step 1 of 2</span><br><small>Kabir Sheikh · E045 · joined 19 Dec</small>
+<div class="map" style="margin:8px 0"><i></i></div><b>Head Office, 200 m</b><br><small>Point 22.7196, 75.8577</small>
+<div style="margin-top:10px"><span class="btn bp">Approve</span><span class="btn bo">Reject</span></div></div>
+<div class="cd"><small>Reject asks for a reason. The employee and HR are told, and a new place can be sent again.</small></div></div></div></div>
+<div class="card" style="width:640px"><b>Core Setting › Approvals › Approval steps</b>
+<table><tr><th>Workflow</th><th>Steps</th><th></th></tr><tr><td><b>WF-021</b> Employee punch location</td><td><span class="step">Reporting Manager</span> → <span class="step">HR Manager</span></td><td><span class="pill g">Active</span></td></tr><tr><td>WF-015 Location request (date-wise)</td><td><span class="step">Reporting Manager</span> → <span class="step">HR Manager</span></td><td><span class="pill g">Active</span></td></tr></table>
+<p style="margin-top:8px">Same screen as every other approval: you can change the steps or approvers any time.</p>
+<b>Employee 360 › Profile (HR / manager)</b><div style="margin-top:6px"><span class="pill g">Punch location: Approved</span> Head Office · Amit Khan 19 Dec, HR Manager 19 Dec<br><span class="pill y">Pending with Reporting Manager</span> Shree Traders, Palasia</div></div>
+</div>
+
+<div class="cap">3. What happens at punch time</div>
+<div class="card"><table><tr><th>Situation</th><th>Result</th></tr>
+<tr><td>Inside an <b>approved</b> location</td><td><span class="pill g">Normal punch</span> (selfie if marked)</td></tr>
+<tr><td>Location not approved yet (new joiner)</td><td><span class="pill y">Punch is allowed</span> and marked <span class="pill rd">Location not approved</span>; manager and HR see it in the punch log</td></tr>
+<tr><td>Outside every approved location</td><td>Reason needed (as now). If the employee has an approved <b>Location request</b> for that date (client visit), no reason is needed</td></tr>
+<tr><td>Rejected location</td><td>Punch works as above, flagged; HR is asked to set a new place</td></tr></table>
+<div class="note" style="background:#fff4d6;border-radius:8px;padding:8px 10px;font-size:12px;color:#6b4a00;margin-top:8px"><b>Existing 19 employees:</b> not asked again; they keep their branch point. Only employees added from now on get this approval. A few places per employee (up to 3). Server work (new table + approval check) needs your SQL approval after I test it.</div></div>
+</div></body></html>
