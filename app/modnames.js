@@ -16,4 +16,6 @@ try{const _r=render;render=function(){try{const g=NAVMODS.find(x=>x.h&&x.h[0]===
 /* Core Setting sections (the Administration flyout) in A-Z order */
 try{const _ns=navSections;navSections=function(P){const r=_ns.apply(this,arguments);if(P!=='settings'||!Array.isArray(r))return r;
  return r.slice().sort((a,b)=>String(a.label).localeCompare(String(b.label),state.lang==='hi'?'hi':'en',{sensitivity:'base'}))}}catch(e){}
+/* Import center (Administration) and the employee upload are not tied to the PMS or Employee 360 module: every client that has an admin has them */
+try{delete PAGEMOD.import;delete PAGEMOD.ck_imp}catch(e){}
 })();

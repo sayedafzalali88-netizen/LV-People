@@ -25,7 +25,7 @@ const TABS=[
  ['org','Organization','संगठन',()=>can('settings','V'),()=>window.orgImpTab()],
  ['emp','Employees and data','कर्मचारी और डेटा',()=>can('ck_imp','V'),empHTML],
  ['punch','Machine punches','मशीन पंच',()=>can('settings','V')&&modOn('timeoffice'),()=>blogTab()],
- ['kpi','KPI reports','KPI रिपोर्ट',()=>can('import','V'),kpiHTML]];
+ ['kpi','KPI reports','KPI रिपोर्ट',()=>can('import','V')&&modOn('pms'),kpiHTML]];
 const imTabs=()=>TABS.filter(x=>{try{return x[3]()}catch(e){return false}});
 importPage=function(){const T=imTabs();
   if(!T.length)return `<div class="card empty"><p style="color:var(--muted)">${L('You do not have access to any import. Ask HR or Admin.','आपको किसी इम्पोर्ट का अधिकार नहीं है। HR या Admin से कहें।')}</p></div>`;
