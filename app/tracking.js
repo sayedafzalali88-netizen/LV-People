@@ -42,9 +42,7 @@ window.trkTab=function(){
    <label>${L('Shift to','शिफ़्ट ख़त्म')}<input class="inp" id="trk_to" type="time" value="${hm(s.shift_to)}"></label></div>
    <button class="btn btn-p btn-s" style="margin-top:8px" data-trksave>${L('Save settings','सेटिंग सेव करें')}</button></div>
   <div class="card" style="margin-bottom:12px"><b>${L('Who can see tracking','कौन ट्रैकिंग देख सकता है')}</b>
-   <p class="rule" style="font-size:12.5px">${L('Admin always can. Tick others only if needed.','Admin हमेशा देख सकता है। बाकी को ज़रूरत हो तभी चुनें।')}</p>
-   <div id="trkv">${(DATA.emps||[]).filter(e=>e.active&&LIVE.prof&&LIVE.prof[e.id]&&['hr','manager'].includes(LIVE.prof[e.id].role)).map(e=>{const pu=LIVE.prof[e.id].user_id;return pu?`<label style="display:block;margin:3px 0"><input type="checkbox" data-trkv="${pu}" ${TRK.viewers.includes(pu)?'checked':''}> ${esc(e.name)} <small>(${esc(LIVE.prof[e.id].role)})</small></label>`:''}).join('')||`<small>${L('No HR or Manager logins found.','कोई HR या Manager लॉगिन नहीं मिला।')}</small>`}</div>
-   <button class="btn btn-p btn-s" style="margin-top:8px" data-trkvsave>${L('Save','सेव')}</button></div>
+   <p class="rule" style="font-size:12.5px">${L('Only Admin. No one else can open tracking: not HR, not managers, not the employee. Every look by Admin is logged ("Who viewed").','सिर्फ़ Admin। और कोई ट्रैकिंग नहीं खोल सकता: न HR, न मैनेजर, न कर्मचारी। Admin का हर बार देखना दर्ज होता है ("किसने देखा")।')}</p></div>
   <div class="card"><b>${L('Live map','लाइव मैप')}</b> <button class="btn btn-o btn-s" data-trklive>${L('Show now','अभी दिखाएँ')}</button>
    <div id="trkmap" style="height:340px;margin-top:8px;border-radius:10px;background:#e8f1ee;display:none"></div><div id="trklist"></div></div>
   <div id="trkday"></div>`;
@@ -77,7 +75,7 @@ window.trkAnalyse=function(pts,stopMin,gapMin){
     if(dt>gapMin)gaps.push({from:P[i-1].t,to:P[i].t,min:Math.round(dt)});else if(d<200000)km+=d/1000}
   let i=0;while(i<P.length){let j=i;while(j+1<P.length&&dist(P[i],P[j+1])<60&&(P[j+1].t-P[j].t)/60000<=gapMin)j++;
     const m=(P[j].t-P[i].t)/60000;if(j>i&&m>=stopMin)stops.push({from:P[i].t,to:P[j].t,min:Math.round(m),lat:P[i].lat,lng:P[i].lng});i=j+1}
-  const sv=P.map(p=>p.steps).filter(x=>x!=null);const steps=sv.length?Math.max(0,Math.max(...sv)-Math.min(...sv)):null;
+  const sv=P.map(p=>p.steps).filter(x=>x!=null);const steps=sv.length?Math.max(0,Math.max(...sv)):null;
   return {km:km,stops:stops,gaps:gaps,steps:steps,first:P[0],last:P[P.length-1],n:P.length};
 };
 const ft=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});
@@ -109,7 +107,6 @@ document.addEventListener('click',async ev=>{
       const on=d.trkon!==undefined;await rpc('track_set',{emps:a,on_:on,mode_:on?d.trkon:'shift'});TRK.sel={};TRK.loaded=false;toast(L('Saved','सेव हुआ'));load();return}
     if(d.trksave!==undefined){const v=i=>document.getElementById(i).value;
       await rpc('track_set_settings',{every_min_:+v('trk_min'),every_m_:+v('trk_m'),stop_min_:+v('trk_stop'),keep_days_:+v('trk_keep'),from_:v('trk_from'),to_:v('trk_to')});toast(L('Saved','सेव हुआ'));TRK.loaded=false;load();return}
-    if(d.trkvsave!==undefined){const u=[...document.querySelectorAll('[data-trkv]')].filter(x=>x.checked).map(x=>x.dataset.trkv);await rpc('track_set_viewers',{users:u});TRK.viewers=u;toast(L('Saved','सेव हुआ'));return}
     if(d.trklive!==undefined){const rows=await rpc('track_live');const pts=rows.map(r=>{const e=DATA.emps.find(x=>x.id===nn(r.emp));return {lat:r.lat,lng:r.lng,label:(e?e.name:'?')+' · '+ft(r.t)}});
       document.getElementById('trklist').innerHTML=rows.length?'':`<p>${L('No recent points yet.','अभी कोई ताज़ा पॉइंट नहीं।')}</p>`;
       await showMap(document.getElementById('trkmap'),pts);return}
@@ -125,7 +122,10 @@ const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){re
 const buf=()=>jget(BUF,[]);
 const saveBuf=a=>{try{localStorage.setItem(BUF,JSON.stringify(a.slice(-3000)))}catch(e){}};
 let watcher=null,lastPt=null,cfg=null,BG=null,recOn=false;
-function inShift(c){if(!c||!c.on)return false;if(c.mode==='24h')return true;const n=new Date(Date.now()+19800000),m=n.getUTCHours()*60+n.getUTCMinutes();const f=String(c.from).split(':'),t=String(c.to).split(':');return m>=+f[0]*60+ +f[1]&&m<=+t[0]*60+ +t[1]}
+function inShift(c){if(!c||!c.on)return false;if(c.mode==='24h')return true;const n=new Date(Date.now()+19800000),m=n.getUTCHours()*60+n.getUTCMinutes();
+  /* the employee's own Time Office shift (wins), else the company window */
+  if(Array.isArray(c.wins))return c.wins.some(w=>m>=w.from&&m<=w.to);
+  const f=String(c.from).split(':'),t=String(c.to).split(':');return m>=+f[0]*60+ +f[1]&&m<=+t[0]*60+ +t[1]}
 function consent(){
   return new Promise(res=>{
     if(localStorage.getItem(CONSENT)==='1')return res(true);
@@ -142,7 +142,7 @@ function sign(on){let b=document.getElementById('trksign');if(!on){if(b)b.remove
   b.textContent='● '+L('Tracking On','ट्रैकिंग चालू')}
 async function onPoint(l,c){
   if(!l||l.latitude==null)return;
-  const t=l.time||Date.now(),p={t:t,lat:l.latitude,lng:l.longitude,acc:l.accuracy};
+  const t=l.time||Date.now(),p={t:t,lat:l.latitude,lng:l.longitude,acc:l.accuracy};const sv=stepsNow();if(sv!=null)p.steps=sv;
   if(lastPt){const dt=(t-lastPt.t)/1000,dm=dist(lastPt,p);if(dt<c.every_min*60&&dm<c.every_m)return}
   lastPt=p;const b=buf();b.push(p);saveBuf(b);
 }
@@ -150,16 +150,33 @@ async function flush(){
   const b=buf();if(!b.length||!sbc()||!LIVE.on||navigator.onLine===false)return;
   for(let i=0;i<b.length;i+=200){const part=b.slice(i,i+200);try{await rpc('track_push',{pts:part})}catch(e){return}saveBuf(buf().filter(x=>!part.includes(x)&&!part.some(y=>y.t===x.t)))}
 }
+/* steps: the phone's step sensor, counted only while recording; the day total is kept on the phone and sent with each point */
+const STK='mhr_trk_st';let PED=null,sessSteps=0,pedOn=false;
+const istDay=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+const stLoad=()=>{const o=jget(STK,null);return o&&o.d===istDay()?o:{d:istDay(),base:0,sess:0}};
+const stSave=o=>{try{localStorage.setItem(STK,JSON.stringify(o))}catch(e){}};
+function stepsNow(){return pedOn?stLoad().base+sessSteps:null}
+async function startSteps(){
+  try{PED=PED||Capacitor.registerPlugin('CapacitorPedometer');
+    let pm=await PED.checkPermissions();if(pm.activityRecognition!=='granted')pm=await PED.requestPermissions();
+    if(pm.activityRecognition!=='granted')return;
+    {const o=stLoad();o.base+=o.sess||0;o.sess=0;stSave(o)}
+    sessSteps=0;await PED.removeAllListeners();await PED.addListener('measurement',e=>{sessSteps=e&&e.numberOfSteps||0;const o=stLoad();o.sess=sessSteps;stSave(o)});
+    await PED.startMeasurementUpdates();pedOn=true}catch(e){pedOn=false}}
+async function stopSteps(){
+  if(!PED||!pedOn)return;
+  try{const o=stLoad();o.base+=sessSteps;o.sess=0;stSave(o);await PED.stopMeasurementUpdates()}catch(e){}
+  sessSteps=0;pedOn=false}
 async function startRec(c){
   if(recOn||!isApp())return;
   const ok=await consent();if(!ok)return;
   BG=BG||Capacitor.registerPlugin('BackgroundGeolocation');
   try{
     watcher=await BG.addWatcher({backgroundMessage:'Mirror-HR tracking is On during your shift',backgroundTitle:'Mirror-HR',requestPermissions:true,stale:false,distanceFilter:Math.max(10,c.every_m)},(loc,err)=>{if(err){if(err.code==='NOT_AUTHORIZED'){toast(L('Please allow location "All the time" for Mirror-HR','कृपया Mirror-HR के लिए लोकेशन "हमेशा" की अनुमति दें'))}return}onPoint(loc,c)});
-    recOn=true;sign(true);
+    recOn=true;sign(true);startSteps();
   }catch(e){}
 }
-async function stopRec(){if(!recOn||!BG)return;try{await BG.removeWatcher({id:watcher})}catch(e){}recOn=false;watcher=null;sign(false)}
+async function stopRec(){if(!recOn||!BG)return;stopSteps();try{await BG.removeWatcher({id:watcher})}catch(e){}recOn=false;watcher=null;sign(false)}
 async function tick(){
   if(!isApp()||!sbc()||!LIVE.on||!LIVE.profile)return;
   try{
