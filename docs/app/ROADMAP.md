@@ -1,0 +1,16 @@
+# Mirror-HR Android app: roadmap
+
+Decided on 19 Dec 2026: Android only first, all roles, wrap the existing ERP with Capacitor.
+Skills for this work: `.claude/skills/mirrorhr-app-ui-ux`, `.claude/skills/mirrorhr-android-developer`.
+
+| Step | What we do | What you will see |
+|---|---|---|
+| 1 | Make the ERP phone-ready (install icon, offline shell, phone layout fixes) | ERP installs from Chrome to the home screen |
+| 2 | Capacitor shell, build the Android project | An APK you install on your phone |
+| 3 | Camera, GPS, push notifications, biometric, PDF download | Selfie punch, notifications, fingerprint |
+| 4 | Phone screens: bottom bar, Home, offline queue | Mockups first, then the app |
+| 5 | Security review | Checklist signed off |
+| 6 | Play Store: account, signing, listing, testing track | App in internal testing, then live |
+| 7 | After launch: crashes, updates | Monthly check |
+
+You approve a mockup before every screen, and every server (SQL) change before it goes live.
