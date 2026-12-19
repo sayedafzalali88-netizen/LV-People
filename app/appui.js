@@ -18,6 +18,8 @@ const css=`
  #mhrbn button svg{width:24px;height:24px}
  #mhrbn button.on{color:var(--teal,#0f766e)}
  #mhrbn .bdg{position:absolute;top:0;left:55%;background:#b91c1c;color:#fff;border-radius:10px;font-size:10px;padding:1px 5px}
+ body.mhrph .ps-fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ body.mhrph .ps-win{left:8px;right:8px;width:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));height:calc(100dvh - 170px)}
  #mhrmore{display:none}
  body.mhrph #mhrmore{display:block;margin:12px;padding:10px;border-top:1px solid var(--line,#e3e7ea)}
  #mhrmore button,#mhrmore select{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 6px;font-size:15px;color:inherit;min-height:48px}
