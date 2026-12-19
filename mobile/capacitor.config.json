@@ -1,0 +1,12 @@
+{
+  "appId": "pro.mirrorhr.app",
+  "appName": "Mirror-HR",
+  "webDir": "www",
+  "server": {
+    "url": "https://app.mirrorhr.pro/?source=app",
+    "cleartext": false,
+    "allowNavigation": ["app.mirrorhr.pro", "*.supabase.co"],
+    "errorPath": "offline.html"
+  },
+  "android": {"allowMixedContent": false, "backgroundColor": "#0b3b36"}
+}
