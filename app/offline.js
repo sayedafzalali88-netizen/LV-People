@@ -175,6 +175,14 @@ window.fetch=async function(input,init){
     if(navigator.onLine===false)throw new TypeError('offline');
     var wr=await origFetch(input,init);setOffline(false);return wr;
   }catch(e){
+    if(netFail(e)&&canStore&&/\/rest\/v1\/rpc\/punch_geo(\?|$)/.test(u)){
+      /* selfie and GPS punch made without internet: keep the phone's time and place; the selfie cannot be sent now */
+      var nw=new Date(),bj={};try{bj=JSON.parse(init.body||'{}')}catch(x){}
+      bj.offline=true;bj.ts=nw.toISOString();bj.photo=null;
+      setOffline(true);
+      await enqueue(sub,info,JSON.stringify(bj),'Punch at '+hhmm(nw.getTime()));
+      return new Response('"offline"',{status:200,headers:{'content-type':'application/json'}});
+    }
     if(netFail(e)&&canStore&&/\/rest\/v1\/rpc\/punch(\?|$)/.test(u)){
       /* a punch made without internet: keep the phone's time, the server checks it when it is sent */
       var now=new Date();

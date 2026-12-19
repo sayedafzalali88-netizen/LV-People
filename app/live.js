@@ -97,7 +97,7 @@ async function syncAttendance(){
   for(const k of Object.keys(ATT)){const v=ATT[k], s=attSig(v);if(LIVE.attSnap[k]===s)continue;const [n,date]=k.split('|'), uuid=LIVE.map.emps[+n];if(!uuid){LIVE.attSnap[k]=s;continue}
     const old=LIVE.attSnap[k]?JSON.parse(LIVE.attSnap[k]):{};
     if(LIVE.asOf&&+n===me&&date===TODAY_S){LIVE.attSnap[k]=s;continue}
-    if(+n===me&&date===TODAY_S&&((v.in&&!old.in)||(v.out&&!old.out))){const r=await sb.rpc('punch');if(r.error)throw r.error;
+    if(+n===me&&date===TODAY_S&&((v.in&&!old.in)||(v.out&&!old.out))){if(window.__geoPunch&&Date.now()-window.__geoPunch<120000)window.__geoPunch=0;else{const r=await sb.rpc('punch');if(r.error)throw r.error}
       const a=(await sb.from('attendance').select('in_time,out_time').eq('employee_id',uuid).eq('work_date',date).maybeSingle()).data;if(a){v.in=t12(a.in_time);v.out=t12(a.out_time);v.bio=true}}
     else if(isHRrole()&&(v.in||v.out||v.status)){bulk.push({k,s,row:{client_id:LIVE.profile.client_id,employee_id:uuid,work_date:date,in_time:toTs(date,v.in),out_time:outTs(date,v),source:v.src||'Imported',note:v.status||null}});continue}
     LIVE.attSnap[k]=attSig(v)}
