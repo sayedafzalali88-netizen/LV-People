@@ -1,0 +1,66 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+</style></head><body><div style="width:1260px">
+<h1>Offline + online app: how it behaves</h1>
+<p class="s">Rule: the phone keeps your own data, locked and encrypted. What you do offline is saved on the phone and sent by itself when internet returns. The server always has the final say.</p>
+<div class="g3">
+
+<div><p class="lbl">1. Home, no internet</p><div class="ph"><div class="sc"><div class="tb"><span>Mirror-HR</span><span>🔔</span></div>
+<div class="off">📴 No internet · showing saved data (updated 10:42)</div>
+<div class="big">Punch In</div>
+<div class="cd"><b>Waiting to send (2)</b><br><small>Punch In 09:02 · Leave request 22 Dec</small></div>
+<div class="cd"><b>Today</b><br>Shift 09:00–18:00 · not punched out</div>
+<div class="cd"><b>Payslip Nov</b> · ₹ 31,420 <span class="pill g">saved</span></div>
+<div class="bn"><b>Home</b><span>Inbox</span><span>My Space</span><span>Requests</span><span>More</span></div></div></div></div>
+
+<div><p class="lbl">2. Punch with no internet</p><div class="ph"><div class="sc"><div class="tb"><span>Punch In</span><span>✕</span></div>
+<div class="off">📴 No internet</div>
+<div class="cd" style="text-align:center">📷 Selfie taken<br>📍 GPS fixed: Site A (12 m)<br><b>09:02 AM</b></div>
+<div class="cd">Saved on this phone. It will go to the server when internet is back. Time shown is the phone's time, checked by the server.</div>
+<div class="big">Save punch</div>
+<div class="cd"><span class="pill y">Pending</span> → <span class="pill g">Sent ✓</span> after sync</div></div></div></div>
+
+<div><p class="lbl">3. Sending pending items</p><div class="ph"><div class="sc"><div class="tb"><span>Waiting to send</span><span>⟳</span></div>
+<div class="on">✓ Internet is back · sending…</div>
+<div class="cd">Punch In 09:02<br><span class="pill g">Sent</span></div>
+<div class="cd">Leave request 22 Dec<br><span class="pill g">Sent</span></div>
+<div class="cd">Approve: Neha, leave 20 Dec<br><span class="pill rd">Not applied</span><br><small>Someone already rejected it at 10:05. Your choice was not saved.</small><br><span class="btn bo">OK</span></div>
+<div class="cd"><small>Anything the server refuses stays here with the reason. Nothing is lost silently.</small></div></div></div></div>
+
+<div><p class="lbl">4. Manager approvals offline</p><div class="ph"><div class="sc"><div class="tb"><span>Inbox</span><span>🔔</span></div>
+<div class="off">📴 Offline · decisions are saved and sent later</div>
+<div class="cd"><b>Leave · Neha Gupta</b><br>20–21 Dec<br><span class="btn bp">Approve</span><span class="btn bo">Reject</span></div>
+<div class="cd"><b>Expense · Vikram</b> ₹ 1,200<br><span class="pill y">Approve saved · will send</span></div>
+<div class="cd"><small>If two people decide the same item, the first one that reaches the server wins; the other gets a "Not applied" note.</small></div></div></div></div>
+
+<div><p class="lbl">5. Lock (PIN / fingerprint)</p><div class="ph"><div class="sc"><div class="tb"><span>Mirror-HR</span><span></span></div>
+<div class="pin"><div style="font-size:34px">🔒</div><p><b>Enter PIN</b><br><small>or use fingerprint</small></p><p><i class="f"></i><i class="f"></i><i></i><i></i></p><small>Saved data is encrypted. Wrong PIN 5 times = saved data on this phone is erased (server data is safe).</small></div></div></div></div>
+
+<div><p class="lbl">6. What works offline</p><div class="card" style="width:330px"><table><tr><th>Feature</th><th>Offline</th></tr>
+<tr><td>Punch (selfie + GPS)</td><td><span class="pill g">Yes, saved</span></td></tr>
+<tr><td>My payslip, leave, attendance</td><td><span class="pill g">Last synced copy</span></td></tr>
+<tr><td>Leave / expense / requests</td><td><span class="pill g">Yes, sent later</span></td></tr>
+<tr><td>Manager approve / reject</td><td><span class="pill y">Yes, server decides</span></td></tr>
+<tr><td>Payroll run, reports, imports</td><td><span class="pill rd">Needs internet</span></td></tr>
+<tr><td>Other people's salary</td><td><span class="pill rd">Never saved on phone</span></td></tr></table>
+<p style="font-size:12px;color:#667">The phone saves only what that person may see on the web.</p></div></div>
+</div></div></body></html>
