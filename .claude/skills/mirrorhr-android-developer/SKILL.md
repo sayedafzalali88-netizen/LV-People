@@ -11,7 +11,7 @@ The owner is not a software or app developer. Always: say what we do next in one
 ## Decision (agreed)
 - Platform: Android only (first). Scope: all roles (HR, Admin, Manager, Employee).
 - Method: wrap the existing ERP (`app/`, live at app.mirrorhr.pro) with Capacitor. Same code, one source. Do not rewrite in Flutter or native unless the owner asks.
-- Where the code lives: new folder `mobile/` in the repo (Capacitor project). `app/` stays the single source of the UI; the app loads the bundled copy and talks to the same Supabase backend with the same login and row rules.
+- Where the code lives: new folder `mobile/` in the repo (Capacitor project). `app/` stays the single source of the UI. Step 2 choice: the app shell loads https://app.mirrorhr.pro (capacitor.config.json `server.url`), so every web deploy reaches the phone at once without a new APK; `mobile/www/offline.html` is shown with no internet. Same Supabase backend, login and row rules.
 
 ## Phases (each ends with something the owner can see or hold)
 1. **Phone-ready ERP (PWA base).** manifest.json, icons, theme colour, service worker for offline shell, install prompt. Fix phone layout problems page by page (mockup first). Result: ERP installs from Chrome to the home screen.
@@ -31,6 +31,9 @@ The owner is not a software or app developer. Always: say what we do next in one
 
 ## Owner needs to provide (ask only when the phase needs it)
 Phase 2: an Android phone (or we use an emulator in the cloud), USB debugging on. Phase 3: Firebase project (free). Phase 6: Google Play developer account, privacy-policy page, app name/logo.
+
+## How the APK is built (done)
+GitHub Actions workflow `.github/workflows/android-apk.yml` builds the debug APK on every push to `mobile/**` (or by hand: Actions > Android APK > Run workflow) and publishes it as the download `mirrorhr-debug.apk` on the release https://github.com/sayedafzalali88-netizen/LV-People/releases/tag/android-latest. The cloud session cannot download workflow artifacts (blocked host), which is why a release asset is used.
 
 ## Limits of this cloud session
 No Android emulator or Android SDK is guaranteed here. Check what is installed before promising a build; if the APK cannot be built here, use GitHub Actions to build it and download the APK from the run.

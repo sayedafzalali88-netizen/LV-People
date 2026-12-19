@@ -6,7 +6,7 @@ Skills for this work: `.claude/skills/mirrorhr-app-ui-ux`, `.claude/skills/mirro
 | Step | What we do | What you will see |
 |---|---|---|
 | 1 | Make the ERP phone-ready (install icon, offline shell, phone layout fixes) | ERP installs from Chrome to the home screen |
-| 2 | Capacitor shell, build the Android project | An APK you install on your phone |
+| 2 (done) | Capacitor shell, build the Android project | APK: https://github.com/sayedafzalali88-netizen/LV-People/releases/tag/android-latest |
 | 3 | Camera, GPS, push notifications, biometric, PDF download | Selfie punch, notifications, fingerprint |
 | 4 | Phone screens: bottom bar, Home, offline queue | Mockups first, then the app |
 | 5 | Security review | Checklist signed off |
