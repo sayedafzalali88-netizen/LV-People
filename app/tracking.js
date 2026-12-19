@@ -1,0 +1,174 @@
+/* Employee tracking (GPS). Admin sets who is tracked; the Android app records the route and sends it; only allowed people see it.
+   All data goes through checked server functions (track_*). Nothing here reads the tables directly. */
+(function(){
+'use strict';
+const sbc=()=>window.LIVE&&LIVE.sb;
+const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+const TRK={loaded:false,loading:false,err:'',cfg:{},viewers:[],set:{every_min:2,every_m:50,stop_min:10,keep_days:90,shift_from:'09:00:00',shift_to:'18:00:00'},sel:{},live:null,day:null,dayEmp:0,dayDate:'',who:null};
+window.TRK=TRK;
+const uu=n=>LIVE&&LIVE.map&&LIVE.map.emps?LIVE.map.emps[n]:null;
+const nn=u=>{const m=LIVE&&LIVE.rev&&LIVE.rev.emps;return m?+m[u]:0};
+const hm=s=>String(s||'').slice(0,5);
+const emps=()=>(DATA.emps||[]).filter(e=>e.active&&uu(e.id));
+async function rpc(n,a){const r=await sbc().rpc(n,a||{});if(r.error)throw new Error(r.error.message);return r.data}
+async function load(){
+  if(TRK.loading)return;TRK.loading=true;
+  try{const d=await rpc('track_admin_get');TRK.cfg={};(d.cfg||[]).forEach(c=>{TRK.cfg[c.emp]=c});TRK.viewers=d.viewers||[];Object.assign(TRK.set,d.settings||{});TRK.loaded=true;TRK.err=''}
+  catch(e){TRK.err=e.message}
+  TRK.loading=false;render();
+}
+/* ---------- Core Setting > Tracking ---------- */
+NEWT.trk=['Tracking (GPS)','ट्रैकिंग (GPS)'];
+{const g=SGR.find(x=>x.id==='access');if(g&&!g.tabs.includes('trk'))g.tabs.push('trk')}
+const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='trk')return state.role==='admin';return _sto(k)};
+window.trkTab=function(){
+  if(!sbc()||!LIVE.on)return `<div class="card">${L('Tracking works only with the live database.','ट्रैकिंग सिर्फ़ लाइव डेटाबेस के साथ चलती है।')}</div>`;
+  if(!TRK.loaded&&!TRK.loading)load();
+  if(!TRK.loaded)return `<div class="card">${TRK.err?esc(TRK.err):L('Loading…','लोड हो रहा है…')}</div>`;
+  const rows=emps().map(e=>{const c=TRK.cfg[uu(e.id)]||{};const on=!!c.on;
+    return `<tr><td><input type="checkbox" data-trksel="${e.id}" ${TRK.sel[e.id]?'checked':''}></td><td><b>${esc(e.name)}</b> <small>${esc(e.code||'')}</small></td><td>${on?`<span class="pill p-ok">${L('On','चालू')}</span>`:`<span class="pill p-gray">${L('Off','बंद')}</span>`}</td><td>${on?(c.mode==='24h'?L('24 hours','24 घंटे'):L('Shift hours','शिफ़्ट के घंटे')):'—'}</td><td>${on?`<button class="btn btn-o btn-s" data-trkday="${e.id}">${L('Day report','दिन की रिपोर्ट')}</button>`:''}</td></tr>`}).join('');
+  const s=TRK.set;
+  return `<div class="card" style="margin-bottom:12px"><b>${L('Who is tracked','किसे ट्रैक करना है')}</b>
+   <p class="rule" style="font-size:12.5px">${L('Tracking runs only in the Android app, only for people switched On here, and the person is asked for consent. Employees cannot see anyone else. Only the people ticked under "Who can see" can open the map and reports; every view is logged.','ट्रैकिंग सिर्फ़ Android ऐप में चलती है, सिर्फ़ उनकी जिन्हें यहाँ चालू किया गया है, और कर्मचारी से सहमति ली जाती है। कर्मचारी किसी और को नहीं देख सकता। मैप और रिपोर्ट सिर्फ़ "कौन देख सकता है" में चुने लोग खोल सकते हैं; हर बार देखना दर्ज होता है।')}</p>
+   <div style="margin:8px 0"><button class="btn btn-p btn-s" data-trkon="shift">${L('Turn On (shift hours)','चालू (शिफ़्ट के घंटे)')}</button> <button class="btn btn-o btn-s" data-trkon="24h">${L('Turn On (24 hours)','चालू (24 घंटे)')}</button> <button class="btn btn-o btn-s" data-trkoff>${L('Turn Off','बंद करें')}</button> <button class="btn btn-o btn-s" data-trkall>${L('Select all','सब चुनें')}</button></div>
+   <div style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th></th><th>${L('Employee','कर्मचारी')}</th><th>${L('Tracking','ट्रैकिंग')}</th><th>${L('When','कब')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+  <div class="card" style="margin-bottom:12px"><b>${L('Settings','सेटिंग')}</b>
+   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">
+   <label>${L('Point every (minutes)','हर कितने मिनट')}<input class="inp" id="trk_min" type="number" min="1" max="30" value="${s.every_min}"></label>
+   <label>${L('or every (metres)','या हर (मीटर)')}<input class="inp" id="trk_m" type="number" min="10" max="500" value="${s.every_m}"></label>
+   <label>${L('Stop = standing (minutes)','रुकना = खड़े (मिनट)')}<input class="inp" id="trk_stop" type="number" min="5" max="120" value="${s.stop_min}"></label>
+   <label>${L('Keep route (days)','रूट रखें (दिन)')}<input class="inp" id="trk_keep" type="number" min="7" max="365" value="${s.keep_days}"></label>
+   <label>${L('Shift from','शिफ़्ट शुरू')}<input class="inp" id="trk_from" type="time" value="${hm(s.shift_from)}"></label>
+   <label>${L('Shift to','शिफ़्ट ख़त्म')}<input class="inp" id="trk_to" type="time" value="${hm(s.shift_to)}"></label></div>
+   <button class="btn btn-p btn-s" style="margin-top:8px" data-trksave>${L('Save settings','सेटिंग सेव करें')}</button></div>
+  <div class="card" style="margin-bottom:12px"><b>${L('Who can see tracking','कौन ट्रैकिंग देख सकता है')}</b>
+   <p class="rule" style="font-size:12.5px">${L('Admin always can. Tick others only if needed.','Admin हमेशा देख सकता है। बाकी को ज़रूरत हो तभी चुनें।')}</p>
+   <div id="trkv">${(DATA.emps||[]).filter(e=>e.active&&LIVE.prof&&LIVE.prof[e.id]&&['hr','manager'].includes(LIVE.prof[e.id].role)).map(e=>{const pu=LIVE.prof[e.id].user_id;return pu?`<label style="display:block;margin:3px 0"><input type="checkbox" data-trkv="${pu}" ${TRK.viewers.includes(pu)?'checked':''}> ${esc(e.name)} <small>(${esc(LIVE.prof[e.id].role)})</small></label>`:''}).join('')||`<small>${L('No HR or Manager logins found.','कोई HR या Manager लॉगिन नहीं मिला।')}</small>`}</div>
+   <button class="btn btn-p btn-s" style="margin-top:8px" data-trkvsave>${L('Save','सेव')}</button></div>
+  <div class="card"><b>${L('Live map','लाइव मैप')}</b> <button class="btn btn-o btn-s" data-trklive>${L('Show now','अभी दिखाएँ')}</button>
+   <div id="trkmap" style="height:340px;margin-top:8px;border-radius:10px;background:#e8f1ee;display:none"></div><div id="trklist"></div></div>
+  <div id="trkday"></div>`;
+};
+/* ---------- map (Leaflet, loaded when first needed) ---------- */
+function leaflet(){
+  if(window.L&&window.L.map)return Promise.resolve();
+  return new Promise((res,rej)=>{
+    const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);
+    const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=res;s.onerror=()=>rej(new Error('map'));document.head.appendChild(s)});
+}
+let LM=null;
+async function showMap(el,pts,line){
+  el.style.display='block';await leaflet();
+  if(LM){LM.remove();LM=null}
+  LM=window.L.map(el);window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);
+  const ll=[];
+  pts.forEach(p=>{window.L.marker([p.lat,p.lng]).addTo(LM).bindPopup(p.label||'');ll.push([p.lat,p.lng])});
+  if(line&&line.length>1){window.L.polyline(line.map(p=>[p.lat,p.lng]),{color:'#0f766e',weight:4}).addTo(LM);line.forEach(p=>ll.push([p.lat,p.lng]))}
+  if(ll.length)LM.fitBounds(ll,{padding:[20,20],maxZoom:17});else LM.setView([22.5,79],5);
+}
+/* ---------- day report maths ---------- */
+const rad=x=>x*Math.PI/180;
+function dist(a,b){const R=6371000,dl=rad(b.lat-a.lat),dn=rad(b.lng-a.lng),x=Math.sin(dl/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+window.trkAnalyse=function(pts,stopMin,gapMin){
+  stopMin=stopMin||10;gapMin=gapMin||15;
+  const P=pts.map(p=>({t:new Date(p.t).getTime(),lat:p.lat,lng:p.lng,steps:p.steps})).sort((a,b)=>a.t-b.t);
+  let km=0;const stops=[],gaps=[];
+  for(let i=1;i<P.length;i++){const d=dist(P[i-1],P[i]),dt=(P[i].t-P[i-1].t)/60000;
+    if(dt>gapMin)gaps.push({from:P[i-1].t,to:P[i].t,min:Math.round(dt)});else if(d<200000)km+=d/1000}
+  let i=0;while(i<P.length){let j=i;while(j+1<P.length&&dist(P[i],P[j+1])<60&&(P[j+1].t-P[j].t)/60000<=gapMin)j++;
+    const m=(P[j].t-P[i].t)/60000;if(j>i&&m>=stopMin)stops.push({from:P[i].t,to:P[j].t,min:Math.round(m),lat:P[i].lat,lng:P[i].lng});i=j+1}
+  const sv=P.map(p=>p.steps).filter(x=>x!=null);const steps=sv.length?Math.max(0,Math.max(...sv)-Math.min(...sv)):null;
+  return {km:km,stops:stops,gaps:gaps,steps:steps,first:P[0],last:P[P.length-1],n:P.length};
+};
+const ft=t=>new Date(t).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});
+async function dayReport(num,date){
+  const box=document.getElementById('trkday');if(!box)return;
+  box.innerHTML=`<div class="card">${L('Loading…','लोड हो रहा है…')}</div>`;
+  try{
+    const u=uu(num),pts=await rpc('track_day',{emp:u,d:date});
+    const e=DATA.emps.find(x=>x.id===num);
+    if(!pts.length){box.innerHTML=`<div class="card"><b>${esc(e.name)}</b> · ${date}<p>${L('No points recorded this day.','इस दिन कोई पॉइंट दर्ज नहीं।')}</p></div>`;return}
+    const a=trkAnalyse(pts,TRK.set.stop_min);
+    box.innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><b>${esc(e.name)} · ${date}</b><span><input type="date" class="inp" id="trkd" value="${date}"> <button class="btn btn-o btn-s" data-trkgo="${num}">${L('Go','देखें')}</button> <button class="btn btn-o btn-s" data-trkwho="${num}">${L('Who viewed','किसने देखा')}</button></span></div>
+     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:10px 0"><div class="card"><small>${L('Distance','दूरी')}</small><br><b>${a.km.toFixed(1)} km</b></div><div class="card"><small>${L('Steps','क़दम')}</small><br><b>${a.steps==null?'—':a.steps}</b></div><div class="card"><small>${L('Stops','रुकना')}</small><br><b>${a.stops.length}</b></div><div class="card"><small>${L('First / last','पहला / आख़िरी')}</small><br><b>${ft(a.first.t)} – ${ft(a.last.t)}</b></div></div>
+     <div id="trkdmap" style="height:300px;border-radius:10px;background:#e8f1ee"></div>
+     <table class="tbl" style="margin-top:8px"><thead><tr><th>${L('Time','समय')}</th><th>${L('What','क्या')}</th></tr></thead><tbody>${a.stops.map(s=>`<tr><td>${ft(s.from)}–${ft(s.to)}</td><td>${L('Stop','रुका')} ${s.min} min</td></tr>`).join('')}${a.gaps.map(g=>`<tr><td>${ft(g.from)}–${ft(g.to)}</td><td><span class="pill p-warn">${L('Gap: no points (GPS or phone off)','गैप: पॉइंट नहीं (GPS या फ़ोन बंद)')} ${g.min} min</span></td></tr>`).join('')}</tbody></table><div id="trkwho"></div></div>`;
+    const marks=[{lat:a.first.lat,lng:a.first.lng,label:L('Start','शुरू')+' '+ft(a.first.t)},...a.stops.map(s=>({lat:s.lat,lng:s.lng,label:L('Stop','रुका')+' '+s.min+' min'})),{lat:a.last.lat,lng:a.last.lng,label:L('End','अंत')+' '+ft(a.last.t)}];
+    showMap(document.getElementById('trkdmap'),marks,pts);
+  }catch(err){box.innerHTML=`<div class="card" style="color:var(--bad)">${esc(err.message)}</div>`}
+}
+const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
+document.addEventListener('click',async ev=>{
+  const t_=ev.target.closest&&ev.target.closest('[data-trksel],[data-trkon],[data-trkoff],[data-trkall],[data-trksave],[data-trkvsave],[data-trklive],[data-trkday],[data-trkgo],[data-trkwho]');if(!t_)return;
+  const d=t_.dataset;
+  try{
+    if(d.trksel!==undefined){TRK.sel[d.trksel]=t_.checked;return}
+    const ids=()=>Object.keys(TRK.sel).filter(k=>TRK.sel[k]).map(k=>uu(+k)).filter(Boolean);
+    if(d.trkall!==undefined){const all=emps().every(e=>TRK.sel[e.id]);emps().forEach(e=>TRK.sel[e.id]=!all);render();return}
+    if(d.trkon!==undefined||d.trkoff!==undefined){const a=ids();if(!a.length){toast(L('Select people first','पहले लोग चुनें'));return}
+      const on=d.trkon!==undefined;await rpc('track_set',{emps:a,on_:on,mode_:on?d.trkon:'shift'});TRK.sel={};TRK.loaded=false;toast(L('Saved','सेव हुआ'));load();return}
+    if(d.trksave!==undefined){const v=i=>document.getElementById(i).value;
+      await rpc('track_set_settings',{every_min_:+v('trk_min'),every_m_:+v('trk_m'),stop_min_:+v('trk_stop'),keep_days_:+v('trk_keep'),from_:v('trk_from'),to_:v('trk_to')});toast(L('Saved','सेव हुआ'));TRK.loaded=false;load();return}
+    if(d.trkvsave!==undefined){const u=[...document.querySelectorAll('[data-trkv]')].filter(x=>x.checked).map(x=>x.dataset.trkv);await rpc('track_set_viewers',{users:u});TRK.viewers=u;toast(L('Saved','सेव हुआ'));return}
+    if(d.trklive!==undefined){const rows=await rpc('track_live');const pts=rows.map(r=>{const e=DATA.emps.find(x=>x.id===nn(r.emp));return {lat:r.lat,lng:r.lng,label:(e?e.name:'?')+' · '+ft(r.t)}});
+      document.getElementById('trklist').innerHTML=rows.length?'':`<p>${L('No recent points yet.','अभी कोई ताज़ा पॉइंट नहीं।')}</p>`;
+      await showMap(document.getElementById('trkmap'),pts);return}
+    if(d.trkday!==undefined){TRK.dayEmp=+d.trkday;dayReport(+d.trkday,today());document.getElementById('trkday').scrollIntoView({behavior:'smooth'});return}
+    if(d.trkgo!==undefined){dayReport(+d.trkgo,document.getElementById('trkd').value);return}
+    if(d.trkwho!==undefined){const w=await rpc('track_who_viewed',{emp:uu(+d.trkwho)});
+      document.getElementById('trkwho').innerHTML=`<p><b>${L('Who looked at this person','किसने देखा')}</b></p>`+(w.length?w.map(x=>{const p=(DATA.emps||[]).find(e=>LIVE.prof&&LIVE.prof[e.id]&&LIVE.prof[e.id].user_id===x.viewer);return `<div style="font-size:12.5px">${new Date(x.at).toLocaleString('en-IN')} · ${esc(p?p.name:x.viewer.slice(0,8))} · ${esc(x.kind)}</div>`}).join(''):'<small>—</small>');return}
+  }catch(err){toast(err.message)}
+});
+/* ---------- phone: record the route ---------- */
+const BUF='mhr_trk_buf',CFGK='mhr_trk_cfg',CONSENT='mhr_trk_consent';
+const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const buf=()=>jget(BUF,[]);
+const saveBuf=a=>{try{localStorage.setItem(BUF,JSON.stringify(a.slice(-3000)))}catch(e){}};
+let watcher=null,lastPt=null,cfg=null,BG=null,recOn=false;
+function inShift(c){if(!c||!c.on)return false;if(c.mode==='24h')return true;const n=new Date(Date.now()+19800000),m=n.getUTCHours()*60+n.getUTCMinutes();const f=String(c.from).split(':'),t=String(c.to).split(':');return m>=+f[0]*60+ +f[1]&&m<=+t[0]*60+ +t[1]}
+function consent(){
+  return new Promise(res=>{
+    if(localStorage.getItem(CONSENT)==='1')return res(true);
+    if(localStorage.getItem(CONSENT)==='0'&&Date.now()-(+localStorage.getItem(CONSENT+'_t')||0)<86400000)return res(false);
+    const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483100;background:#0b3b36;display:grid;place-items:center;padding:20px;font-family:system-ui';
+    o.innerHTML='<div style="background:#fff;border-radius:16px;padding:22px;max-width:340px;text-align:center"><h2 style="margin:0 0 8px;font-size:19px">'+L('Your location is recorded during duty','ड्यूटी में आपकी लोकेशन दर्ज होती है')+'</h2><p style="font-size:13px;color:#4b5b5a">'+L('Mirror-HR records where you go during your shift hours so your field visits and rounds are counted. Outside shift hours nothing is recorded. Only the people your company allows can see it.','Mirror-HR आपके शिफ़्ट के घंटों में आप कहाँ जाते हैं यह दर्ज करता है, ताकि आपकी फ़ील्ड विज़िट और राउंड गिने जाएँ। शिफ़्ट के बाद कुछ दर्ज नहीं होता। सिर्फ़ वही लोग देख सकते हैं जिन्हें कंपनी ने अनुमति दी है।')+'</p><button id="trkyes" style="width:100%;padding:12px;border:0;border-radius:10px;background:#0b3b36;color:#fff;font-weight:600;font-size:15px">'+L('I agree','मैं सहमत हूँ')+'</button><button id="trkno" style="width:100%;padding:10px;border:0;background:none;color:#0b3b36;margin-top:4px">'+L('Not now','अभी नहीं')+'</button></div>';
+    document.body.appendChild(o);
+    o.querySelector('#trkyes').onclick=()=>{localStorage.setItem(CONSENT,'1');o.remove();res(true)};
+    o.querySelector('#trkno').onclick=()=>{localStorage.setItem(CONSENT,'0');localStorage.setItem(CONSENT+'_t',String(Date.now()));o.remove();res(false)};
+  });
+}
+function sign(on){let b=document.getElementById('trksign');if(!on){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='trksign';b.style.cssText='position:fixed;right:8px;bottom:8px;z-index:2147482400;background:#0b3b36;color:#fff;font:600 11px system-ui;padding:4px 9px;border-radius:12px;opacity:.9';document.body.appendChild(b)}
+  b.textContent='● '+L('Tracking On','ट्रैकिंग चालू')}
+async function onPoint(l,c){
+  if(!l||l.latitude==null)return;
+  const t=l.time||Date.now(),p={t:t,lat:l.latitude,lng:l.longitude,acc:l.accuracy};
+  if(lastPt){const dt=(t-lastPt.t)/1000,dm=dist(lastPt,p);if(dt<c.every_min*60&&dm<c.every_m)return}
+  lastPt=p;const b=buf();b.push(p);saveBuf(b);
+}
+async function flush(){
+  const b=buf();if(!b.length||!sbc()||!LIVE.on||navigator.onLine===false)return;
+  for(let i=0;i<b.length;i+=200){const part=b.slice(i,i+200);try{await rpc('track_push',{pts:part})}catch(e){return}saveBuf(buf().filter(x=>!part.includes(x)&&!part.some(y=>y.t===x.t)))}
+}
+async function startRec(c){
+  if(recOn||!isApp())return;
+  const ok=await consent();if(!ok)return;
+  BG=BG||Capacitor.registerPlugin('BackgroundGeolocation');
+  try{
+    watcher=await BG.addWatcher({backgroundMessage:'Mirror-HR tracking is On during your shift',backgroundTitle:'Mirror-HR',requestPermissions:true,stale:false,distanceFilter:Math.max(10,c.every_m)},(loc,err)=>{if(err){if(err.code==='NOT_AUTHORIZED'){toast(L('Please allow location "All the time" for Mirror-HR','कृपया Mirror-HR के लिए लोकेशन "हमेशा" की अनुमति दें'))}return}onPoint(loc,c)});
+    recOn=true;sign(true);
+  }catch(e){}
+}
+async function stopRec(){if(!recOn||!BG)return;try{await BG.removeWatcher({id:watcher})}catch(e){}recOn=false;watcher=null;sign(false)}
+async function tick(){
+  if(!isApp()||!sbc()||!LIVE.on||!LIVE.profile)return;
+  try{
+    if(navigator.onLine!==false){cfg=await rpc('track_my_cfg');localStorage.setItem(CFGK,JSON.stringify(cfg))}else cfg=jget(CFGK,null);
+  }catch(e){cfg=jget(CFGK,null)}
+  if(cfg&&inShift(cfg))await startRec(cfg);else await stopRec();
+  flush();
+}
+setInterval(tick,5*60*1000);setInterval(()=>{if(recOn)flush()},2*60*1000);
+const _wait=setInterval(()=>{if(window.LIVE&&LIVE.on&&LIVE.profile){clearInterval(_wait);tick()}},3000);
+window.addEventListener('online',()=>setTimeout(()=>{tick()},1500));
+})();
