@@ -11,4 +11,6 @@ const U={
 function apply(){try{MODS.forEach(m=>{const u=U[m.id];if(!u)return;if(u[0])m.name=u[0];if(u[1])m.desc=u[1]})}catch(e){console.warn('modnames',e)}}
 apply();
 try{Object.assign(T.en,{clientlive:'Clients & Sites'});Object.assign(T.hi,{clientlive:'क्लाइंट और साइट'})}catch(e){}
+/* the Administration menu is in A-Z order of what the person sees */
+try{const _r=render;render=function(){try{const g=NAVMODS.find(x=>x.h&&x.h[0]==='Administration');if(g)g.ids.sort((a,b)=>String(t(a)).localeCompare(String(t(b)),state.lang==='hi'?'hi':'en',{sensitivity:'base'}))}catch(e){}return _r.apply(this,arguments)}}catch(e){}
 })();
