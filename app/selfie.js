@@ -31,37 +31,50 @@ async function flow(kind){
    <div class="mhroff-err" id="sp_e"></div>
    <button id="sp_go" disabled>${needSelfie?L('Take selfie and Punch','सेल्फ़ी लें और पंच करें'):L('Punch','पंच करें')}</button><button id="sp_x" class="ghost">${L('Cancel','रद्द करें')}</button></div>`;
   document.body.appendChild(o);
-  const $=s=>o.querySelector(s);let stream=null,coords=null,far=false,gpsErr='';
+  const $=s=>o.querySelector(s);let stream=null,coords=null,far=false,gpsErr='',ask=false,mode='t',photoDone=null;
   const close=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}o.remove()};
   $('#sp_x').onclick=close;
   const offline=navigator.onLine===false;
   let camOk=!needSelfie;
   if(needSelfie){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});$('#sp_v').srcObject=stream;camOk=true}catch(e){$('#sp_e').textContent=L('Camera is off. Allow Camera for Mirror-HR in phone Settings › Apps.','कैमरा बंद है। फ़ोन Settings › Apps में Mirror-HR को Camera की अनुमति दें।')}}
   try{coords=await pos();const here={lat:coords.latitude,lng:coords.longitude};
-    if(br){const d=Math.round(dist(here,br));far=d>br.radius;$('#sp_loc').innerHTML=far?`<span style="color:#a12;font-weight:700">📍 ${L('You are','आप')} ${d>=1000?(d/1000).toFixed(1)+' km':d+' m'} ${L('from','दूर हैं')} ${br.name}</span><br><small>${L('Allowed range','अनुमत दायरा')} ${br.radius} m. ${L('Give a reason to punch from here.','यहाँ से पंच के लिए कारण लिखें।')}</small>`:`<span style="color:#11683f;font-weight:700">📍 ${L('You are at','आप यहाँ हैं')} ${br.name}</span> (${d} m)`;if(far)$('#sp_rs').style.display='block'}
-    else $('#sp_loc').textContent='📍 '+L('Location captured','लोकेशन ली गई')}
+    $('#sp_loc').textContent='📍 '+L('Location captured','लोकेशन ली गई')}
   catch(e){gpsErr=e&&e.code===1?L('Location is not allowed. Allow Location for Mirror-HR in phone Settings › Apps.','लोकेशन की अनुमति नहीं है। फ़ोन Settings › Apps में Mirror-HR को Location की अनुमति दें।'):L('Could not get location. Turn on GPS and try again.','लोकेशन नहीं मिली। GPS चालू करके दोबारा कोशिश करें।');$('#sp_loc').innerHTML='<span style="color:#a12">📍 '+gpsErr+'</span>'}
   /* with a branch point set, GPS is needed (except when offline: the phone keeps the punch and the server checks later) */
   const gpsOk=!!coords||!br||offline;
   $('#sp_go').disabled=!(camOk&&gpsOk);
+  const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const showAsk=msg=>{ask=true;const box=$('#sp_rs');box.style.display='block';
+    box.innerHTML=`<div style="background:#fff4f4;border:1px solid #f1c4c4;border-radius:10px;padding:8px;margin:6px 0;font-size:12.5px"><b style="color:#a12">📍 ${L('This place is not approved for you','यह जगह आपके लिए मंज़ूर नहीं है')}</b><br><small>${esc(msg)}</small></div>
+    ${kind==='in'?`<input id="sp_pn" placeholder="${L('Place name, e.g. Shree Traders','जगह का नाम, जैसे श्री ट्रेडर्स')}" style="font-size:15px;letter-spacing:0;text-align:left;margin-bottom:6px">
+    <div style="font-size:12px;font-weight:700;margin:4px 0">${L('How long?','कितने समय के लिए?')}</div>
+    <div id="sp_seg" style="display:flex;gap:6px;margin-bottom:6px">${[['t',L('Today only','सिर्फ़ आज')],['d',L('Specific days','कुछ दिन')],['p',L('Permanent','हमेशा')]].map(x=>`<button type="button" data-m="${x[0]}" style="flex:1;padding:7px 2px;font-size:12px;border-radius:8px;border:1px solid #0f766e;background:${x[0]===mode?'#0f766e':'#fff'};color:${x[0]===mode?'#fff':'#0f766e'}">${x[1]}</button>`).join('')}</div>
+    <div id="sp_dt" style="display:${mode==='d'?'flex':'none'};gap:6px;margin-bottom:6px"><input id="sp_f" type="date" value="${today()}" style="font-size:14px;letter-spacing:0"><input id="sp_t" type="date" value="${today()}" style="font-size:14px;letter-spacing:0"></div>`:''}
+    <input id="sp_r" placeholder="${L('Reason','कारण')}" style="font-size:15px;letter-spacing:0;text-align:left">`;
+    $('#sp_go').textContent=kind==='in'?L('Punch and send for approval','पंच करें और मंज़ूरी के लिए भेजें'):L('Punch','पंच करें');
+    box.querySelectorAll('[data-m]').forEach(bt=>bt.onclick=()=>{mode=bt.dataset.m;const nm=$('#sp_pn')&&$('#sp_pn').value,rs=$('#sp_r').value;showAsk(msg);$('#sp_pn').value=nm;$('#sp_r').value=rs})};
   $('#sp_go').onclick=async()=>{
     const btn=$('#sp_go');btn.disabled=true;$('#sp_e').textContent='';
     try{
       const reason=($('#sp_r')&&$('#sp_r').value||'').trim();
-      if(far&&!reason){$('#sp_e').textContent=L('Please write a reason','कृपया कारण लिखें');btn.disabled=false;return}
-      let photo=null;
-      if(needSelfie&&stream){
+      if(ask&&!reason){$('#sp_e').textContent=L('Please write a reason','कृपया कारण लिखें');btn.disabled=false;return}
+      let from=null,to=null,pname='';
+      if(ask&&kind==='in'){pname=($('#sp_pn').value||'').trim();if(!pname){$('#sp_e').textContent=L('Write the place name','जगह का नाम लिखें');btn.disabled=false;return}
+        if(mode==='t')from=to=today();else if(mode==='d'){from=$('#sp_f').value;to=$('#sp_t').value;if(!from||!to||to<from){$('#sp_e').textContent=L('Choose the days (From – To)','दिन चुनें (से – तक)');btn.disabled=false;return}}}
+      let photo=photoDone;
+      if(!photo&&needSelfie&&stream){
         const v=$('#sp_v'),c=document.createElement('canvas'),w=480,h=Math.round(w*(v.videoHeight||480)/(v.videoWidth||480));c.width=w;c.height=h;c.getContext('2d').drawImage(v,0,0,w,h);
         const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.7));
-        if(navigator.onLine!==false){const path=cfg.emp+'/'+Date.now()+'.jpg';const up=await LIVE.sb.storage.from('selfies').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;photo=path}
+        if(navigator.onLine!==false){const path=cfg.emp+'/'+Date.now()+'.jpg';const up=await LIVE.sb.storage.from('selfies').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;photo=photoDone=path}
       }
       const args={lat_:coords?coords.latitude:null,lng_:coords?coords.longitude:null,acc_:coords?coords.accuracy:null,photo:photo,reason:reason||null,offline:navigator.onLine===false};
       if(args.offline)args.ts=new Date().toISOString();
+      if(ask&&kind==='in'&&coords&&window.PLOC&&navigator.onLine!==false)await window.PLOC.request({name:pname,lat:coords.latitude,lng:coords.longitude,from:from,to:to,reason:reason});
       window.__geoPunch=Date.now();
       const r=await rpc('punch_geo',args);
       if(kind==='in')TODAY[me()]={in:nowStr(),src:'GPS selfie'};else state.checkedOut=nowStr();
       close();toast(args.offline||r==='offline'?L('Saved. It will be sent when internet is back','सेव हुआ। इंटरनेट आने पर भेजा जाएगा'):(kind==='in'?t('toast_in'):t('toast_out')));render();
-    }catch(e){window.__geoPunch=0;const m=String(e.message||e);$('#sp_e').textContent=m.replace(/^OUTSIDE:\s*/,'');if(/^OUTSIDE/.test(m)){$('#sp_rs').style.display='block'}btn.disabled=false}
+    }catch(e){window.__geoPunch=0;const m=String(e.message||e);if(/^OUTSIDE/.test(m)){showAsk(m.replace(/^OUTSIDE:\s*/,''));$('#sp_e').textContent=''}else $('#sp_e').textContent=m;btn.disabled=false}
   };
 }
 window.gpsModal=gpsModal=function(){flow('in')};
