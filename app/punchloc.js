@@ -19,14 +19,14 @@ WF_ACTIONS.pl={
 async function load(force){
   if(!live()||P.loading||(!force&&Date.now()-P.last<45000))return;
   P.loading=true;
-  try{P.rows=await rpc('punch_loc_list');P.loaded=true;P.err='';P.last=Date.now();if(isHR())startFlows()}
+  try{P.rows=await rpc('punch_loc_list');P.loaded=true;P.err='';P.last=Date.now();startFlows()}
   catch(e){P.err=e.message}
   P.loading=false;
 }
-/* HR/Admin browser: a pending place without a workflow gets one */
+/* a pending place without a workflow gets one: from the employee's own browser (their request) or an HR/Admin browser */
 const started=new Set();
 function startFlows(){
-  P.rows.filter(r=>r.status==='pending').forEach(r=>{
+  P.rows.filter(r=>r.status==='pending'&&(isHR()||num(r.emp)===me())).forEach(r=>{
     if(started.has(r.id)||WFI.some(i=>i.payload&&i.payload.pl===r.id))return;
     const n=num(r.emp),e=empById(n);if(!e||!e.active)return;started.add(r.id);
     const place=r.use_branch?L('Branch point','ब्रांच पॉइंट'):r.name;
@@ -58,7 +58,28 @@ window.plocTab=function(){
    <div style="margin-top:8px"><button class="btn btn-o btn-s" data-plgps>${L('Use my current location','मेरी मौजूदा लोकेशन')}</button> <button class="btn btn-p btn-s" data-pladd>${L('Send for approval','मंज़ूरी के लिए भेजें')}</button></div></div>
   <div class="card"><b>${L('All punch locations','सभी पंच लोकेशन')}</b><div style="overflow:auto"><table class="tbl nocard"><thead><tr><th>${L('Employee','कर्मचारी')}</th><th>${L('Place','जगह')}</th><th>${L('Point','पॉइंट')}</th><th>${L('Range','दायरा')}</th><th>${t('status')}</th></tr></thead><tbody>${rows||`<tr><td colspan="5">${L('None yet','अभी कोई नहीं')}</td></tr>`}</tbody></table></div></div>`;
 };
+/* ---- employee side: My Requests > My punch locations (the employee raises it from their own login) ---- */
+const _pm=PAGEFN.myreq;
+PAGEFN.myreq=function(){
+  const base=_pm.apply(this,arguments);
+  try{
+    if(!live()||!LIVE.rev||!LIVE.rev.emps||!uu(me()))return base;
+    if(!P.loaded&&!P.loading)load(true);
+    const mine=P.rows.filter(r=>num(r.emp)===me()).reverse();
+    const lines=mine.map(r=>`<tr><td>${r.use_branch?L('Branch point','ब्रांच पॉइंट'):esc(r.name)}</td><td>${r.use_branch?'—':r.lat.toFixed(5)+', '+r.lng.toFixed(5)}</td><td>${pill(r.status)}</td></tr>`).join('');
+    const open=mine.filter(r=>!r.use_branch&&r.status!=='rejected').length;
+    return `<div class="card" style="margin-bottom:12px"><b>${L('My punch locations','मेरे पंच लोकेशन')}</b>
+     <p class="rule" style="font-size:12.5px">${L('Stand at the place where you will work, then ask for it. It goes to your Reporting Manager, then HR. After approval it is fixed on your ID and your punch is checked against it.','जिस जगह काम करेंगे वहाँ खड़े होकर माँग भेजें। यह आपके रिपोर्टिंग मैनेजर, फिर HR के पास जाती है। मंज़ूरी के बाद यह आपकी ID पर तय हो जाती है और पंच इसी से जाँचा जाता है।')}</p>
+     <div style="overflow:auto"><table class="tbl nocard"><thead><tr><th>${L('Place','जगह')}</th><th>${L('Point','पॉइंट')}</th><th>${t('status')}</th></tr></thead><tbody>${lines||`<tr><td colspan="3">${L('None yet','अभी कोई नहीं')}</td></tr>`}</tbody></table></div>
+     ${open>=3?`<p class="rule">${L('You already have 3 places.','आपके 3 जगह हो चुकी हैं।')}</p>`:`<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><input class="inp" id="pm_n" placeholder="${L('Place name, e.g. Shree Traders','जगह का नाम, जैसे श्री ट्रेडर्स')}" style="flex:1;min-width:160px"><button class="btn btn-p btn-s" data-pmreq>${L('Ask with my current location','मेरी मौजूदा लोकेशन से माँगें')}</button></div>`}</div>`+base;
+  }catch(e){return base}
+};
 document.addEventListener('click',async ev=>{
+  const q=ev.target.closest&&ev.target.closest('[data-pmreq]');
+  if(q){try{const n=(document.getElementById('pm_n').value||'').trim();if(!n)return toast(L('Write the place name','जगह का नाम लिखें'));
+    const c=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(x=>res(x.coords),rej,{enableHighAccuracy:true,timeout:20000}));
+    await rpc('punch_loc_add',{emp:uu(me()),name_:n,lat_:c.latitude,lng_:c.longitude,radius_:200});
+    toast(L('Sent to your Reporting Manager','आपके रिपोर्टिंग मैनेजर को भेजा'));await load(true);render()}catch(e){toast(e.message||'Error')}return}
   const b=ev.target.closest&&ev.target.closest('[data-plgps],[data-pladd]');if(!b)return;
   try{
     if(b.dataset.plgps!==undefined){const p=await new Promise((res,rej)=>navigator.geolocation.getCurrentPosition(x=>res(x.coords),rej,{enableHighAccuracy:true,timeout:20000}));document.getElementById('pl_la').value=p.latitude.toFixed(6);document.getElementById('pl_ln').value=p.longitude.toFixed(6);return}
