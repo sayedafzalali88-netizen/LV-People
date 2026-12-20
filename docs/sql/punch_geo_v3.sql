@@ -1,0 +1,3 @@
+-- punch_geo v3 (applied as migration punch_geo_require_approved_location): an employee with no valid approved place is asked to request one on punch;
+-- location (GPS) is always needed for an online punch; punches without an approved place are marked "unapproved".
+-- Done as text replacements on the live function: unappr:=not anyappr; "if not offline then raise 'Location is needed...'"; "if not hasc and not anyappr and not offline ... raise OUTSIDE".
