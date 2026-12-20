@@ -6,6 +6,14 @@
 const mq=window.matchMedia('(max-width:760px)');
 const css=`
 @media(max-width:760px){
+ body.mhrph .grid{gap:8px!important}
+ body.mhrph .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.mhrph .card.kpi{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-areas:"i n" "i l" "d d";column-gap:10px;row-gap:0;align-items:center;padding:8px 10px;border-radius:12px}
+ body.mhrph .card.kpi .ico{grid-area:i;width:32px;height:32px;margin:0;border-radius:9px}
+ body.mhrph .card.kpi .ico svg{width:17px;height:17px}
+ body.mhrph .card.kpi .n{grid-area:n;font-size:19px;line-height:1.15;margin:0}
+ body.mhrph .card.kpi .l{grid-area:l;font-size:11.5px;line-height:1.2}
+ body.mhrph .card.kpi .d{grid-area:d;font-size:11px;margin-top:3px}
  body.mhrph header .role-sw,body.mhrph header [data-lang-seg],body.mhrph #guideBtn,body.mhrph #setupBtn,body.mhrph header .me,body.mhrph #logout{display:none!important}
  body.mhrph header .ic:not(#bell):not(#menuBtn){display:none!important}
  body.mhrph #sb{padding-bottom:96px;overflow-y:auto}
