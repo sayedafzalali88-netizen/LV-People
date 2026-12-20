@@ -1,3 +1,41 @@
+# Pending work: status on 20 Dec 2026 (read this first)
+
+The list further down is from 11 Dec 2026. Since then these were built and are live: Open Positions, Sites (strength and bill per site), client portal part 2, Import center, manpower plan, payslip store, offline layer (PIN, cache, queue, offline punch), employee tracking (shift window per employee, steps, Admin only, nightly 90-day clean-up), phone layout, selfie + GPS punch, punch-location approval (WF-033, request from the punch screen, today / days / permanent), fingerprint unlock, compact KPI cards on the phone.
+
+## 1. Android app: agreed, not built
+1. Tracking while the app is closed: today it records only while the app process is alive (minimised is fine, swiped away or never opened is not). Needs a native Android service, or at least a "shift started, no signal" alert for Admin. Test first on Kabir's phone: minimised, screen off, swiped away.
+2. Guard rounds with QR stickers (the GPS route is the proof; a missed round alerts the supervisor and counts in KPI).
+3. Tracking link to New Clients visits ("visit at 11:20, 30 m from the client").
+4. Push notifications.
+5. Selfie punch gaps: selfie is not sent when offline; no fake-GPS flag; no automatic 90-day delete of selfies; no page for a manager to see the team's selfies.
+6. Offline part C: leave, expense and manager approvals offline (the queue covers it, but it was never tested).
+7. Employee 360: a "Punch location: Approved" pill. Admin must set the map point of each branch (Surat Branch has none yet).
+8. Phone polish page by page (cards show only the first 4 columns).
+9. Step 5 security review, Step 6 Play Store (the user pays the $25 account; release signing key; listing), Step 7 after launch.
+10. New Clients: camera-only photo in the app. Daily Surveillance filled from the guard's phone.
+11. Needs the user's check: Kabir's punch with the new approval flow, steps and fingerprint on the new APK.
+
+## 2. Modules discussed, not built
+1. Daily Surveillance (hourly rounds, duty handover, gate register, incidents, KPI link, summary in Running Sites). Open: QR or GPS+photo, gate register in the app, handover checklist.
+2. Monthly client feedback (per deployed employee and overall service, linked to KPI). Open: stars or good/OK/bad, questions per designation, what counts if not filled.
+3. Client reports: attendance export in the client's own format (the user will give the format); monthly merged client report.
+4. Client portal part 2 leftovers: OTP login, guard photo, Feedback tab, client reply on a ticket.
+5. Video meetings (waiting for the user's choice: link only / video API / Jitsi).
+6. Platform billing assumptions to confirm (next-cycle bill, overdue only red, PDF only).
+7. New Clients open questions: minimum rate card with approval for a lower rate, agreement template, e-sign or print-scan, requirement per site.
+8. Inactive clients: hide or a "Closed" tab.
+
+## 3. Go-live
+CA checks payroll rates (PF, ESIC, PT, TDS); change demo passwords; Supabase "Leaked password protection"; SMS/WhatsApp provider (DLT) for first passwords and OTP (sending not built); KPI month-end freeze.
+
+## 4. Older "not built" lists (see section F below)
+Leave (half day, balance-first, sandwich across month end, encashment at exit), night shifts and lunch punches, eSSL biometric, TDS / Form 16 / bonus / loan request / challan, employee code rules, analytics (custom dashboards, scheduled reports, real PDF), Cockpit "coming soon" actions, assets (transfer, entitlement, bill upload), travel levels, Today's Challenge live count.
+
+## 5. Small leftovers
+12 automatic warning letters not touched; payslip store live check never reported; Payments "..." menu, advances in the bank file, Reassign for advances, a My Space item for uniform request, Father's name and Pay group columns.
+
+---
+
 # Pending work: discussed but not built (11 Dec 2026)
 
 This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LIVE-CHECKLIST.md`, `docs/discussion/*.md`). Built work is not listed. Nothing here gets built until the user says so; a mockup comes first.
