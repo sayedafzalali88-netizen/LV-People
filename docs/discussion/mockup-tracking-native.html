@@ -37,10 +37,19 @@ small{color:#778}
 <div style="color:#cfd8dc;padding:10px 14px;font-size:11.5px">The notification stays while the app is closed. That is how Android allows work with the app closed.</div></div></div></div>
 <div><p class="lbl">3. Admin: who is on duty</p><div class="ph" style="width:340px"><div class="sc"><div class="tb">Employee tracking</div>
 <div class="cd" style="margin:8px"><div class="st"><span><b>Kabir Malik</b><br><small>Shift 10:00–19:00</small></span><span class="pill g">On duty · 2 min ago</span></div>
-<div class="st"><span><b>Sana Ali</b><br><small>Shift 09:00–18:00</small></span><span class="pill r">Shift started · no signal</span></div>
+<div class="st"><span><b>Sana Ali</b><br><small>Shift 09:00–18:00</small></span><span class="pill r">No signal · Location "all the time" is off</span></div>
+<div class="st"><span><b>Rohit Das</b><br><small>Shift 09:00–18:00</small></span><span class="pill r">No signal · GPS is off</span></div>
+<div class="st"><span><b>Neha Jain</b><br><small>Shift 10:00–19:00</small></span><span class="pill y">Signal · Battery restricted</span></div>
 <div class="st"><span><b>Vikram Rao</b><br><small>Shift 22:00–06:00</small></span><span class="pill gr">Off shift</span></div>
 <div class="st"><span><b>Amit Khan</b><br><small>Weekly off</small></span><span class="pill gr">Off today</span></div></div>
+<div class="cd"><b>Block punch-in if tracking is off</b><br><small>Select people, then</small> <span class="pill g">Turn On</span> <span class="pill gr">Turn Off</span><br><small>Kabir Malik: <b>On</b> · Sana Ali: <b>On</b> · Amit Khan: Off</small></div>
 <div class="cd"><small>Tap a name for the day report. "No signal" means 15 minutes into the shift with no point: phone off, GPS off, or the app was switched off by the phone.</small></div></div></div></div>
+<div><p class="lbl">4. Employee punch-in when tracking is blocked</p><div class="ph"><div class="sc"><div class="tb">Cannot punch in yet</div>
+<div class="cd"><b>Tracking must be on for your shift</b><br><small>Admin has asked that tracking stays on while you are on duty. Fix these, then punch in.</small></div>
+<div class="cd"><span class="pill r">Not done</span> <b>Location: Allow all the time</b><div class="big" style="margin:6px 0 0;padding:8px;font-size:13px">Open Location setting</div></div>
+<div class="cd"><span class="pill g">Done</span> <b>GPS is On</b></div>
+<div class="cd"><span class="pill y">Advised</span> <b>Battery: Unrestricted</b><br><small>Does not stop punch-in, but tracking may stop without it.</small></div>
+<div class="big" style="margin:8px;padding:10px">I fixed it, check again</div></div></div></div>
 </div>
 <div class="cap">How it works and what to confirm</div>
 <div class="card"><ol style="margin:0 0 0 16px;padding:0">
@@ -48,6 +57,7 @@ small{color:#778}
 <li><b>Sending:</b> the service sends points to the server by itself with a separate tracking key for that phone (not the login), so it cannot log you out and cannot read any other data. Points saved offline go when internet returns.</li>
 <li><b>Honest limit:</b> some phone brands (Xiaomi, Oppo, Vivo, Realme, some Samsung) still kill background apps unless Battery is Unrestricted and Autostart is on. Step 1 asks for that, but a person can turn it off. Admin sees "no signal" for those.</li>
 <li><b>Admin page:</b> the list now shows the last signal time and a status per person, using each person's own shift (day, night, weekly off).</li>
+<li><b>If tracking is off:</b> Admin sees the reason (location not "all the time", GPS off, battery restricted, app never opened). For people Admin marked "Block punch-in", punch-in shows screen 4 until location "all the time" and GPS are on. Battery and steps permission are advised only. Admin can turn the block On/Off per person; default is Off.</li>
 <li><b>Replaces</b> the current background plugin and the step plugin; the same rules stay: shift only, only Admin sees, consent screen, "Tracking On" sign, 90-day clean-up.</li>
 <li><b>Server (SQL) work, needs your approval after my test:</b> a tracking key per phone, a function the phone uses to send points and read its settings, and the "last signal" list for Admin.</li>
 <li><b>Needs a new APK</b> and real phones to test; I will check the build, you check on Kabir's phone with the 3 cases (minimised, screen off, swiped away).</li>
