@@ -280,6 +280,32 @@ async function showQueue(){
 }
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
+
+/* ---------- fingerprint unlock (Android app): the PIN is kept in the phone's secure store and handed out only after the fingerprint is accepted ---------- */
+var BIOSRV='pro.mirrorhr.app';
+function bioPlug(){try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())return C.registerPlugin('NativeBiometric')}catch(e){}return null}
+async function bioAvail(){var P=bioPlug();if(!P)return false;try{var r=await P.isAvailable({useFallback:false});return !!(r&&r.isAvailable)}catch(e){return false}}
+function bioOn(){return localStorage.getItem('mhr_bio')==='1'}
+async function bioOff(){localStorage.removeItem('mhr_bio');var P=bioPlug();try{if(P)await P.deleteCredentials({server:BIOSRV})}catch(e){}}
+async function bioAsk(){var P=bioPlug();await P.verifyIdentity({reason:'Unlock Mirror-HR',title:'Unlock Mirror-HR',subtitle:'Touch the fingerprint sensor',negativeButtonText:'Use PIN',useFallback:false,maxAttempts:3})}
+async function bioUnlock(){
+  var P=bioPlug();if(!P)return false;
+  try{await bioAsk();var cr=await P.getCredentials({server:BIOSRV});var ok=await unlock(cr.password);if(!ok)await bioOff();return ok}
+  catch(e){return false}
+}
+function offerBio(pin){
+  return new Promise(async function(res){
+    var sk=+localStorage.getItem('mhr_bio_skip')||0;
+    if(localStorage.getItem('mhr_bio')==='1'||Date.now()-sk<7*24*3600*1000||!(await bioAvail())){res();return}
+    var o=overlay('<h2>Use fingerprint next time?</h2><p>Open Mirror-HR with your fingerprint instead of typing the PIN. Your PIN still works if the fingerprint fails.</p><div class="mhroff-err" id="mhb-e"></div><button id="mhb-y">Yes, use fingerprint</button><button id="mhb-n" class="ghost">Not now</button>');
+    o.querySelector('#mhb-n').onclick=function(){localStorage.setItem('mhr_bio_skip',String(Date.now()));o.remove();res()};
+    o.querySelector('#mhb-y').onclick=async function(){
+      try{await bioAsk();await bioPlug().setCredentials({username:'pin',password:pin,server:BIOSRV});localStorage.setItem('mhr_bio','1');o.remove();res()}
+      catch(e){o.querySelector('#mhb-e').textContent='Fingerprint was not turned on. Try again or tap Not now.'}
+    };
+  });
+}
+
 var lockEl=null;
 function showLock(){
   if(lockEl||KEY)return;
@@ -287,10 +313,16 @@ function showLock(){
     if(lockEl||KEY)return;
     lockEl=overlay('<h2>Mirror-HR</h2><p>Enter your PIN</p><input id="mhl-p" type="password" inputmode="numeric" maxlength="6" autocomplete="off"><div class="mhroff-err" id="mhl-e"></div><button id="mhl-go">Unlock</button><button id="mhl-fg" class="ghost">Forgot PIN — sign out</button>');
     var p=lockEl.querySelector('#mhl-p'),e=lockEl.querySelector('#mhl-e');
-    function go(){unlock(p.value).then(function(ok){if(ok){lockEl.remove();lockEl=null}else{p.value='';var c=cfg();e.textContent=c?('Wrong PIN. '+(MAXFAIL-(c.fails||0))+' tries left'):'';}})}
+    function go(){var typed=p.value;unlock(typed).then(function(ok){if(ok){lockEl.remove();lockEl=null;offerBio(typed)}else{p.value='';var c=cfg();e.textContent=c?('Wrong PIN. '+(MAXFAIL-(c.fails||0))+' tries left'):'';}})}
     lockEl.querySelector('#mhl-go').onclick=go;
     p.onkeydown=function(ev){if(ev.key==='Enter')go()};
     lockEl.querySelector('#mhl-fg').onclick=function(){if(confirm('This signs you out and erases the saved copy on this phone. Continue?'))fullWipe()};
+    if(bioOn()){
+      var fb=document.createElement('button');fb.id='mhl-bio';fb.className='ghost';fb.textContent='Use fingerprint';
+      lockEl.querySelector('#mhl-fg').parentNode.insertBefore(fb,lockEl.querySelector('#mhl-fg'));
+      var tryBio=function(){bioUnlock().then(function(ok){if(ok&&lockEl){lockEl.remove();lockEl=null}else if(!ok&&lockEl){e.textContent='Fingerprint did not open. Use your PIN.'}})};
+      fb.onclick=tryBio;setTimeout(tryBio,300);
+    }
     setTimeout(function(){p.focus()},100);
   });
 }
@@ -311,7 +343,7 @@ async function unlock(pin){
   }
 }
 async function fullWipe(){
-  await wipeLocal();
+  await wipeLocal();await bioOff();
   try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k))localStorage.removeItem(k)}}catch(e){}
   location.reload();
 }
@@ -333,7 +365,7 @@ function offerSetup(){
     var a=o.querySelector('#mhs-a').value,b=o.querySelector('#mhs-b').value,e=o.querySelector('#mhs-e');
     if(!/^\d{4,6}$/.test(a)){e.textContent='PIN must be 4 to 6 digits';return}
     if(a!==b){e.textContent='The two PINs do not match';return}
-    await setPin(a);o.remove();location.reload();
+    await setPin(a);o.remove();await offerBio(a);location.reload();
   };
 }
 
