@@ -31,7 +31,7 @@ async function flow(kind){
    <div class="mhroff-err" id="sp_e"></div>
    <button id="sp_go" disabled>${needSelfie?L('Take selfie and Punch','सेल्फ़ी लें और पंच करें'):L('Punch','पंच करें')}</button><button id="sp_x" class="ghost">${L('Cancel','रद्द करें')}</button></div>`;
   document.body.appendChild(o);
-  const $=s=>o.querySelector(s);let stream=null,coords=null,far=false,gpsErr='',ask=false,mode='t',photoDone=null;
+  const $=s=>o.querySelector(s);let stream=null,coords=null,far=false,gpsErr='',ask=false,mode='t',photoDone=null,reqSent=false;
   const close=()=>{try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}o.remove()};
   $('#sp_x').onclick=close;
   const offline=navigator.onLine===false;
@@ -41,7 +41,7 @@ async function flow(kind){
     $('#sp_loc').textContent='📍 '+L('Location captured','लोकेशन ली गई')}
   catch(e){gpsErr=e&&e.code===1?L('Location is not allowed. Allow Location for Mirror-HR in phone Settings › Apps.','लोकेशन की अनुमति नहीं है। फ़ोन Settings › Apps में Mirror-HR को Location की अनुमति दें।'):L('Could not get location. Turn on GPS and try again.','लोकेशन नहीं मिली। GPS चालू करके दोबारा कोशिश करें।');$('#sp_loc').innerHTML='<span style="color:#a12">📍 '+gpsErr+'</span>'}
   /* with a branch point set, GPS is needed (except when offline: the phone keeps the punch and the server checks later) */
-  const gpsOk=!!coords||!br||offline;
+  const gpsOk=!!coords||offline;
   $('#sp_go').disabled=!(camOk&&gpsOk);
   const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
   const showAsk=msg=>{ask=true;const box=$('#sp_rs');box.style.display='block';
@@ -69,11 +69,11 @@ async function flow(kind){
       }
       const args={lat_:coords?coords.latitude:null,lng_:coords?coords.longitude:null,acc_:coords?coords.accuracy:null,photo:photo,reason:reason||null,offline:navigator.onLine===false};
       if(args.offline)args.ts=new Date().toISOString();
-      if(ask&&kind==='in'&&coords&&window.PLOC&&navigator.onLine!==false)await window.PLOC.request({name:pname,lat:coords.latitude,lng:coords.longitude,from:from,to:to,reason:reason});
+      if(ask&&kind==='in'&&coords&&window.PLOC&&navigator.onLine!==false)await window.PLOC.request({name:pname,lat:coords.latitude,lng:coords.longitude,from:from,to:to,reason:reason}),reqSent=true;
       window.__geoPunch=Date.now();
       const r=await rpc('punch_geo',args);
       if(kind==='in')TODAY[me()]={in:nowStr(),src:'GPS selfie'};else state.checkedOut=nowStr();
-      close();toast(args.offline||r==='offline'?L('Saved. It will be sent when internet is back','सेव हुआ। इंटरनेट आने पर भेजा जाएगा'):(kind==='in'?t('toast_in'):t('toast_out')));render();
+      close();toast(args.offline||r==='offline'?L('Saved. It will be sent when internet is back','सेव हुआ। इंटरनेट आने पर भेजा जाएगा'):(reqSent?L('Punched in. Your location request has gone to your Reporting Manager, then HR.','पंच हो गया। आपकी लोकेशन की माँग रिपोर्टिंग मैनेजर, फिर HR को भेज दी गई है।'):kind==='in'?t('toast_in'):t('toast_out')));render();
     }catch(e){window.__geoPunch=0;const m=String(e.message||e);if(/^OUTSIDE/.test(m)){showAsk(m.replace(/^OUTSIDE:\s*/,''));$('#sp_e').textContent=''}else $('#sp_e').textContent=m;btn.disabled=false}
   };
 }

@@ -2,7 +2,7 @@
    - Sits in front of the network (fetch) BEFORE live.js creates the Supabase client.
    - Saves a copy of what the server sent (encrypted with the user's PIN) and shows it when there is no internet.
    - Keeps changes made offline in a "Waiting to send" list and sends them in order when internet is back.
-   - PIN lock: asked on every app start and after 5 minutes in background. 5 wrong PINs wipe the local copy and sign out.
+   - PIN lock: asked on every app start and after 8 hours in background. 5 wrong PINs wipe the local copy and sign out.
    Only active inside the Android app (or an installed PWA). The normal website is not touched. */
 (function(){
 'use strict';
@@ -18,7 +18,7 @@ var origFetch=window.fetch.bind(window);
 var PINCFG='mhr_pin_cfg', LASTSEEN='mhr_off_seen';
 var KEY=null, unlockWaiters=[], offline=false, lastUpdated=0, flushing=false, synthRefresh=false, waiting=0, failed=0;
 var enc=new TextEncoder(), dec=new TextDecoder();
-var MAXCACHE=500, LOCKAFTER=5*60*1000, MAXFAIL=5;
+var MAXCACHE=500, LOCKAFTER=8*60*60*1000, MAXFAIL=5;
 
 /* ---------- small helpers ---------- */
 function b64(buf){var s='',a=new Uint8Array(buf);for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
