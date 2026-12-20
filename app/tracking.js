@@ -21,17 +21,29 @@ async function load(){
 NEWT.trk=['Tracking (GPS)','ट्रैकिंग (GPS)'];
 {const g=SGR.find(x=>x.id==='access');if(g&&!g.tabs.includes('trk'))g.tabs.push('trk')}
 const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='trk')return state.role==='admin';return _sto(k)};
+function statusPill(c,id){
+    const last=c.last?new Date(c.last).getTime():0,ago=last?Math.round((Date.now()-last)/60000):null,st=c.status||{};
+  let inS,wo=false;
+  if(c.mode==='24h')inS=true;
+  else{try{const d=today(),a=asgFor(id,d),sh=a&&shiftFor(id,d),m=(()=>{const n=new Date(Date.now()+19800000);return n.getUTCHours()*60+n.getUTCMinutes()})();
+    wo=!!(a&&a.wo!=null&&a.wo===new Date(d+'T00:00:00Z').getUTCDay());
+    inS=sh?(!wo&&(sh.end>sh.start?m>=sh.start&&m<=sh.end:m>=sh.start||m<=sh.end)):inShift({on:true,mode:'shift',from:TRK.set.shift_from,to:TRK.set.shift_to})}catch(e){inS=inShift({on:true,mode:'shift',from:TRK.set.shift_from,to:TRK.set.shift_to})}}
+  const why=!c.dev?L('App not opened yet','ऐप अभी खोला नहीं'):!st.bg?L('Location "all the time" is off','लोकेशन "हमेशा" बंद'):st.gps===false?L('GPS is off','GPS बंद'):'';
+  const warn=c.dev&&st.batt===false?` <span class="pill p-warn" title="${L('Battery restricted: phone may stop tracking','बैटरी रोक: फ़ोन ट्रैकिंग बंद कर सकता है')}">${L('Battery restricted','बैटरी रोक')}</span>`:'';
+  if(ago!=null&&ago<=15)return `<span class="pill p-ok">${L('Signal','सिग्नल')} · ${ago} min</span>${warn}`;
+  if(!inS)return `<span class="pill p-gray">${wo?L('Off today','आज छुट्टी'):last?L('Last','आख़िरी')+' '+ft(last):L('Off shift','शिफ़्ट बाहर')}</span>${warn}`;
+  return `<span class="pill p-bad" style="background:#fbe3e3;color:#a12">${L('No signal','सिग्नल नहीं')}${why?' · '+why:''}</span>${warn}`}
 window.trkTab=function(){
   if(!sbc()||!LIVE.on)return `<div class="card">${L('Tracking works only with the live database.','ट्रैकिंग सिर्फ़ लाइव डेटाबेस के साथ चलती है।')}</div>`;
   if(!TRK.loaded&&!TRK.loading)load();
   if(!TRK.loaded)return `<div class="card">${TRK.err?esc(TRK.err):L('Loading…','लोड हो रहा है…')}</div>`;
   const rows=emps().map(e=>{const c=TRK.cfg[uu(e.id)]||{};const on=!!c.on;
-    return `<tr><td><input type="checkbox" data-trksel="${e.id}" ${TRK.sel[e.id]?'checked':''}></td><td><b>${esc(e.name)}</b> <small>${esc(e.code||'')}</small></td><td>${on?`<span class="pill p-ok">${L('On','चालू')}</span>`:`<span class="pill p-gray">${L('Off','बंद')}</span>`}</td><td>${on?(c.mode==='24h'?L('24 hours','24 घंटे'):L('Shift hours','शिफ़्ट के घंटे')):'—'}</td><td>${on?`<button class="btn btn-o btn-s" data-trkday="${e.id}">${L('Day report','दिन की रिपोर्ट')}</button>`:''}</td></tr>`}).join('');
+    return `<tr><td><input type="checkbox" data-trksel="${e.id}" ${TRK.sel[e.id]?'checked':''}></td><td><b>${esc(e.name)}</b> <small>${esc(e.code||'')}</small></td><td>${on?`<span class="pill p-ok">${L('On','चालू')}</span>`:`<span class="pill p-gray">${L('Off','बंद')}</span>`}</td><td>${on?(c.mode==='24h'?L('24 hours','24 घंटे'):L('Shift hours','शिफ़्ट के घंटे')):'—'}</td><td>${on?statusPill(c,e.id):''}</td><td>${on?(c.block?`<span class="pill p-warn">${L('Blocks punch-in','पंच-इन रोकता')}</span>`:'<small>—</small>'):''}</td><td>${on?`<button class="btn btn-o btn-s" data-trkday="${e.id}">${L('Day report','दिन की रिपोर्ट')}</button>`:''}</td></tr>`}).join('');
   const s=TRK.set;
   return `<div class="card" style="margin-bottom:12px"><b>${L('Who is tracked','किसे ट्रैक करना है')}</b>
    <p class="rule" style="font-size:12.5px">${L('Tracking runs only in the Android app, only for people switched On here, and the person is asked for consent. Employees cannot see anyone else. Only the people ticked under "Who can see" can open the map and reports; every view is logged.','ट्रैकिंग सिर्फ़ Android ऐप में चलती है, सिर्फ़ उनकी जिन्हें यहाँ चालू किया गया है, और कर्मचारी से सहमति ली जाती है। कर्मचारी किसी और को नहीं देख सकता। मैप और रिपोर्ट सिर्फ़ "कौन देख सकता है" में चुने लोग खोल सकते हैं; हर बार देखना दर्ज होता है।')}</p>
-   <div style="margin:8px 0"><button class="btn btn-p btn-s" data-trkon="shift">${L('Turn On (shift hours)','चालू (शिफ़्ट के घंटे)')}</button> <button class="btn btn-o btn-s" data-trkon="24h">${L('Turn On (24 hours)','चालू (24 घंटे)')}</button> <button class="btn btn-o btn-s" data-trkoff>${L('Turn Off','बंद करें')}</button> <button class="btn btn-o btn-s" data-trkall>${L('Select all','सब चुनें')}</button></div>
-   <div style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th></th><th>${L('Employee','कर्मचारी')}</th><th>${L('Tracking','ट्रैकिंग')}</th><th>${L('When','कब')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
+   <div style="margin:8px 0"><button class="btn btn-p btn-s" data-trkon="shift">${L('Turn On (shift hours)','चालू (शिफ़्ट के घंटे)')}</button> <button class="btn btn-o btn-s" data-trkon="24h">${L('Turn On (24 hours)','चालू (24 घंटे)')}</button> <button class="btn btn-o btn-s" data-trkoff>${L('Turn Off','बंद करें')}</button> <button class="btn btn-o btn-s" data-trkblock="1">${L('Block punch-in if tracking is off','ट्रैकिंग बंद हो तो पंच-इन रोकें')}</button> <button class="btn btn-o btn-s" data-trkblock="0">${L('Do not block','न रोकें')}</button> <button class="btn btn-o btn-s" data-trkall>${L('Select all','सब चुनें')}</button></div>
+   <div style="max-height:360px;overflow:auto"><table class="tbl"><thead><tr><th></th><th>${L('Employee','कर्मचारी')}</th><th>${L('Tracking','ट्रैकिंग')}</th><th>${L('When','कब')}</th><th>${L('Status now','अभी की स्थिति')}</th><th>${L('Punch-in block','पंच-इन ब्लॉक')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>
   <div class="card" style="margin-bottom:12px"><b>${L('Settings','सेटिंग')}</b>
    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">
    <label>${L('Point every (minutes)','हर कितने मिनट')}<input class="inp" id="trk_min" type="number" min="1" max="30" value="${s.every_min}"></label>
@@ -97,7 +109,7 @@ async function dayReport(num,date){
 }
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 document.addEventListener('click',async ev=>{
-  const t_=ev.target.closest&&ev.target.closest('[data-trksel],[data-trkon],[data-trkoff],[data-trkall],[data-trksave],[data-trkvsave],[data-trklive],[data-trkday],[data-trkgo],[data-trkwho]');if(!t_)return;
+  const t_=ev.target.closest&&ev.target.closest('[data-trksel],[data-trkon],[data-trkoff],[data-trkall],[data-trksave],[data-trkvsave],[data-trklive],[data-trkday],[data-trkgo],[data-trkwho],[data-trkblock]');if(!t_)return;
   const d=t_.dataset;
   try{
     if(d.trksel!==undefined){TRK.sel[d.trksel]=t_.checked;return}
@@ -105,6 +117,8 @@ document.addEventListener('click',async ev=>{
     if(d.trkall!==undefined){const all=emps().every(e=>TRK.sel[e.id]);emps().forEach(e=>TRK.sel[e.id]=!all);render();return}
     if(d.trkon!==undefined||d.trkoff!==undefined){const a=ids();if(!a.length){toast(L('Select people first','पहले लोग चुनें'));return}
       const on=d.trkon!==undefined;await rpc('track_set',{emps:a,on_:on,mode_:on?d.trkon:'shift'});TRK.sel={};TRK.loaded=false;toast(L('Saved','सेव हुआ'));load();return}
+    if(d.trkblock!==undefined){const a=ids();if(!a.length){toast(L('Select people first','पहले लोग चुनें'));return}
+      await rpc('track_set_block',{emps:a,on_:d.trkblock==='1'});TRK.sel={};TRK.loaded=false;toast(L('Saved','सेव हुआ'));load();return}
     if(d.trksave!==undefined){const v=i=>document.getElementById(i).value;
       await rpc('track_set_settings',{every_min_:+v('trk_min'),every_m_:+v('trk_m'),stop_min_:+v('trk_stop'),keep_days_:+v('trk_keep'),from_:v('trk_from'),to_:v('trk_to')});toast(L('Saved','सेव हुआ'));TRK.loaded=false;load();return}
     if(d.trklive!==undefined){const rows=await rpc('track_live');const pts=rows.map(r=>{const e=DATA.emps.find(x=>x.id===nn(r.emp));return {lat:r.lat,lng:r.lng,label:(e?e.name:'?')+' · '+ft(r.t)}});
@@ -182,9 +196,61 @@ async function tick(){
   try{
     if(navigator.onLine!==false){cfg=await rpc('track_my_cfg');localStorage.setItem(CFGK,JSON.stringify(cfg))}else cfg=jget(CFGK,null);
   }catch(e){cfg=jget(CFGK,null)}
+  if(await nativeTick(cfg))return;
   if(cfg&&inShift(cfg))await startRec(cfg);else await stopRec();
   flush();
 }
+/* ---------- native service (new APK): records with the app closed ---------- */
+const NTK='mhr_trk_dev';
+let NT=null;
+function nat(){if(NT)return NT;try{if(isApp()&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('MhrTrack'))NT=Capacitor.registerPlugin('MhrTrack')}catch(e){}return NT}
+async function nativeTick(c){
+  const P=nat();if(!P)return false;
+  try{
+    if(recOn)await stopRec();            /* old recorder off, the service takes over */
+    if(!c||!c.on){await P.setCfg({on:false});await P.stop();sign(false);return true}
+    if(!(await consent())){await P.stop();return true}
+    const me=LIVE.profile&&LIVE.profile.user_id;let d=jget(NTK,null);
+    if((!d||d.u!==me||!d.t)&&navigator.onLine!==false){const tok=await rpc('track_device_register');d={u:me,t:tok};localStorage.setItem(NTK,JSON.stringify(d))}
+    if(!d||!d.t)return true;
+    await P.configure({url:'https://okhikmjugdytahgnddjm.supabase.co',key:'sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0',token:d.t});
+    await P.setCfg(c);
+    const st=await P.getStatus();
+    if(inShift(c)){
+      if(!st.fine||!st.act){try{await P.requestPerms()}catch(e){}}
+      await P.start();sign(true);
+    }else{await P.stop();sign(false)}
+    try{await P.uploadNow()}catch(e){}
+  }catch(e){}
+  return true;
+}
+/* ---------- punch-in gate: for people Admin marked "Block punch-in", tracking must be able to run ---------- */
+window.TRKGATE={
+  async missing(){
+    const P=nat();let c=jget(CFGK,null);
+    if(navigator.onLine!==false&&sbc()&&LIVE.on){try{c=await rpc('track_my_cfg');localStorage.setItem(CFGK,JSON.stringify(c))}catch(e){}}
+    if(!P||!c||!c.on||!c.block)return [];
+    const st=await P.getStatus(),m=[];
+    if(!st.bg)m.push({k:'bg',need:1,t:L('Location: Allow all the time','लोकेशन: हमेशा अनुमति दें'),d:L('In Settings › Permissions › Location choose "Allow all the time".','Settings › Permissions › Location में "हमेशा अनुमति दें" चुनें।'),b:L('Open permission setting','परमिशन सेटिंग खोलें'),a:st.fine?'app':'perm'});
+    if(!st.gps)m.push({k:'gps',need:1,t:L('GPS is On','GPS चालू करें'),d:L('Turn on Location (GPS) on the phone.','फ़ोन में लोकेशन (GPS) चालू करें।'),b:L('Open Location setting','लोकेशन सेटिंग खोलें'),a:'location'});
+    if(!st.batt)m.push({k:'batt',need:0,t:L('Battery: Unrestricted (advised)','बैटरी: Unrestricted (सुझाव)'),d:L('Does not stop punch-in, but some phones switch tracking off without it. On Xiaomi / Oppo / Vivo also turn on Autostart.','पंच-इन नहीं रोकता, पर कुछ फ़ोन इसके बिना ट्रैकिंग बंद कर देते हैं। Xiaomi / Oppo / Vivo में Autostart भी चालू करें।'),b:L('Open Battery setting','बैटरी सेटिंग खोलें'),a:'battery'});
+    return m;
+  },
+  /* resolves true when the person may punch in */
+  async check(){
+    let m;try{m=await this.missing()}catch(e){return true}
+    if(!m.some(x=>x.need))return true;
+    const P=nat();
+    return new Promise(res=>{
+      const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483200;background:#0b3b36;overflow:auto;padding:16px;font-family:system-ui';
+      const draw=()=>{o.innerHTML='<div style="background:#fff;border-radius:16px;padding:18px;max-width:380px;margin:20px auto"><h2 style="margin:0 0 6px;font-size:18px">'+L('Tracking must be on for your shift','आपकी शिफ़्ट के लिए ट्रैकिंग चालू होनी चाहिए')+'</h2><p style="font-size:13px;color:#4b5b5a;margin:0 0 10px">'+L('Admin has asked that tracking stays on while you are on duty. Fix these, then punch in.','Admin ने कहा है कि ड्यूटी में ट्रैकिंग चालू रहे। इन्हें ठीक करें, फिर पंच इन करें।')+'</p>'+m.map((x,i)=>'<div style="border:1px solid #dfe7e6;border-radius:12px;padding:10px;margin-bottom:8px"><b style="font-size:14px">'+x.t+'</b> <span style="font-size:11px;color:'+(x.need?'#a12':'#8a5a00')+'">'+(x.need?L('Not done','बाकी'):L('Advised','सुझाव'))+'</span><br><small style="color:#4b5b5a">'+x.d+'</small><button data-i="'+i+'" style="display:block;width:100%;margin-top:6px;padding:9px;border:0;border-radius:9px;background:#0b3b36;color:#fff;font-weight:600">'+x.b+'</button></div>').join('')+'<button id="tg_re" style="width:100%;padding:12px;border:0;border-radius:10px;background:#0f766e;color:#fff;font-weight:600;font-size:15px">'+L('I fixed it, check again','मैंने ठीक कर दिया, फिर जाँचें')+'</button><button id="tg_x" style="width:100%;padding:10px;border:0;background:none;color:#0b3b36;margin-top:4px">'+L('Cancel','रद्द करें')+'</button></div>';
+        o.querySelectorAll('[data-i]').forEach(b=>b.onclick=async()=>{const x=m[+b.dataset.i];try{if(x.a==='perm')await P.requestPerms();else await P.openSettings({type:x.a})}catch(e){}});
+        o.querySelector('#tg_re').onclick=async()=>{try{m=await TRKGATE.missing()}catch(e){m=[]}if(!m.some(x=>x.need)){o.remove();tick();res(true)}else draw()};
+        o.querySelector('#tg_x').onclick=()=>{o.remove();res(false)}};
+      draw();document.body.appendChild(o);
+    });
+  }
+};
 setInterval(tick,5*60*1000);setInterval(()=>{if(recOn)flush()},2*60*1000);
 const _wait=setInterval(()=>{if(window.LIVE&&LIVE.on&&LIVE.profile){clearInterval(_wait);tick()}},3000);
 window.addEventListener('online',()=>setTimeout(()=>{tick()},1500));
