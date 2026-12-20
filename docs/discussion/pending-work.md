@@ -181,3 +181,7 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
   - Names: Late-entry window (was Month close in Rules), Close PMS month, Holiday names, Holiday calendar. Workforce › Organization structure has a link to Core Setting › Organization.
   - Bug fixed: PMS/Engagement "+ New survey" did nothing because System maintenance used the same button name (data-svnew → data-smnew).
 - No old users yet, so no links are kept at the old places.
+
+
+## Native tracking (done 20 Dec 2026)
+App-closed tracking built (Java service MhrTrack, SQL docs/sql/tracking_native.sql, Admin status + Block punch-in). Needs real-phone test: minimised, screen off, swiped away; OEM battery killers show as No signal. Server does not enforce the punch block; the app gate does.
