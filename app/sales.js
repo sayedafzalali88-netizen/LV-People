@@ -365,7 +365,7 @@ function qDoc(l,x,draft){const T=qtSet(), R=l.req||{tot:qGuards(l),m:l.m,f:l.f,s
   const sh=[(R.sh||l.sh||8)+' h',(+R.day||+R.night)?[(+R.day?L('day','दिन')+' '+R.day:''),(+R.night?L('night','रात')+' '+R.night:'')].filter(Boolean).join(', '):''].filter(Boolean).join(' · ');
   const m=+R.m||0, fe=+R.f||0, rows=m+fe===tot&&(m||fe)?[[L('Security guard (male)','सिक्योरिटी गार्ड (पुरुष)'),m],[L('Lady security guard','महिला सिक्योरिटी गार्ड'),fe]].filter(r=>r[1]):[[L('Security guard','सिक्योरिटी गार्ड'),tot]];
   const td='border:1px solid #cfdcdc;padding:6px 8px', r_=td+';text-align:right';
-  let head='';try{head=ltHeadHTML()}catch(e){head=`<div style="font-size:20px;font-weight:700">${ex(orgName())}</div>`}
+  let head='';try{head=ltHeadHTML()}catch(e){head=`<div style="font-size:20px;font-weight:700">${ex(orgName())}</div>`}try{if(window.VM)head+=VM.about()}catch(e){}
   const terms=String(T.terms||'').split('\n').map(z=>z.trim()).filter(Boolean);
   return `${draft?`<div style="background:#fff4e6;color:#7a3e00;border:1px solid #e9b98a;padding:5px 10px;border-radius:4px;margin-bottom:10px;font-weight:700">DRAFT · ${L('approval pending, not for the client','अप्रूवल बाकी, क्लाइंट के लिए नहीं')}</div><div style="position:absolute;left:0;right:0;top:38%;text-align:center;font-size:110px;font-weight:800;color:rgba(224,122,31,.12);transform:rotate(-20deg);pointer-events:none">DRAFT</div>`:''}${head}
   <div style="display:flex;justify-content:space-between;gap:10px;margin-top:14px"><span><b>${L('Quotation No','कोटेशन नंबर')}:</b> ${ex(qNo(l))} · V${x.v}</span><span><b>${L('Date','तारीख़')}:</b> ${fd(d)} · <b>${L('Valid till','कब तक मान्य')}:</b> ${fd(ad(d,+T.days||30))}</span></div>
@@ -490,7 +490,7 @@ function editModal(l){openModal(`<h3 style="margin-top:0">${L('Change details','
   (f,close)=>{const v=Object.fromEntries(new FormData(f)), e=needErr(v);if(e){const x=f.querySelector('#slE');if(x)x.textContent=e;return}readDetail(v,l);audit('New Clients','Details',l.co,'');close();toast(t_('saved'));render()});
   setTimeout(()=>{const m=document.querySelector('.modal');if(m){m.classList.add('slmodal');m.dataset.sllead=l.id}},0)}
 function agreementDoc(l,noPrint){const r=l.req||{}, q=lastQ(l)||{}, org=orgName(), ex=e=>esc(e==null?'':String(e)), tot=+r.tot||qGuards(l), rate=+q.rate||0, gst=q.gst!==false, mon=tot*rate*(gst?1.18:1);
-  let O={};try{O=ORGS||{}}catch(e){}let head='';try{head=ltHeadHTML()}catch(e){head=`<div style="font-size:20px;font-weight:700">${ex(org)}</div>`}
+  let O={};try{O=ORGS||{}}catch(e){}let head='';try{head=ltHeadHTML()}catch(e){head=`<div style="font-size:20px;font-weight:700">${ex(org)}</div>`}try{if(window.VM)head+=VM.about()}catch(e){}
   const dt=T0(), start=l.dep||'', fo=empOf(l.fo)||{}, cl=`<b>${ex(l.co)}</b>, ${ex([l.addr||l.area,l.pin].filter(Boolean).join(' '))}${l.gst?', GSTIN '+ex(l.gst):''}`;
   const V={start:start?fd(start):'the date agreed',rate:rs(rate),gst:gst?', plus GST at 18%':'',monthly:rs(mon),guards:String(tot)};
   const C=String(qtSet().agr||'').split('\n').map(z=>z.trim()).filter(Boolean).map(z=>{z=z.replace(/\{(start|rate|gst|monthly|guards)\}/g,(m,k)=>V[k]);const k=z.indexOf(': ');return k>0&&k<60?[z.slice(0,k),z.slice(k+2)]:['',z]});
