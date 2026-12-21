@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+.it{border:1px solid #dfe7e6;border-radius:12px;padding:9px 10px;margin:6px 8px;background:#fff}.it b{font-size:13px}.it small{display:block;color:#4b5b5a;margin:2px 0 6px}.bt{background:#0b3b36;color:#fff;text-align:center;border-radius:9px;padding:8px;font-weight:600;font-size:13px}
+.ok{display:inline-block;background:#dcf5e8;color:#11683f;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600}.ad{display:inline-block;background:#fff4d6;color:#8a5a00;border-radius:20px;padding:1px 8px;font-size:11px;font-weight:600}
+</style></head><body><div style="width:1000px">
+<h1>Permission pop-up when the app opens (mockup for approval)</h1>
+<p class="s">Every time the employee opens the app, the app checks the phone permissions. If anything is missing, this screen comes up. Nothing missing: no pop-up.</p>
+<div class="g3">
+<div><p class="lbl">1. Opening the app, something missing</p><div class="ph"><div class="sc" style="background:#0b3b36;padding-top:14px"><div style="background:#fff;border-radius:16px;margin:8px;padding:12px 4px">
+<div style="padding:0 10px"><b style="font-size:16px">Allow these for Mirror-HR</b><br><small style="color:#4b5b5a">Punch-in and your work need them. It takes a minute.</small></div>
+<div class="it"><b>Location</b> <span class="ad">Not allowed</span><small>To punch in from the right place.</small><div class="bt">Allow</div></div>
+<div class="it"><b>Camera</b> <span class="ad">Not allowed</span><small>For the selfie at punch-in.</small><div class="bt">Allow</div></div>
+<div class="it"><b>Notifications</b> <span class="ok">Allowed</span></div>
+<div class="it"><b>Location: Allow all the time</b> <span class="ad">Not allowed</span><small>Only for people Admin switched tracking On for. Open Settings › Permissions › Location.</small><div class="bt">Open setting</div></div>
+<div class="bt" style="background:#0f766e;margin:8px 10px">I did it, check again</div><div style="text-align:center;color:#0b3b36;font-size:12.5px;padding-bottom:6px">Later</div></div></div></div></div>
+<div><p class="lbl">2. Everything allowed</p><div class="ph"><div class="sc"><div class="tb">Dashboard</div><div class="cd">No pop-up. The app opens as usual.</div></div></div></div>
+<div style="width:340px"><p class="lbl">How it works</p><div class="card"><ol style="margin:0 0 0 16px;padding:0">
+<li>Checked <b>every time the app opens</b> (and when it comes back to the front), only inside the Android app.</li>
+<li>Shows <b>only what is missing</b>. Each item has its own button: it asks the phone, or opens the right Settings page.</li>
+<li><b>Always asked:</b> Location, Camera, Notifications.<br><b>Only if Admin switched tracking On for the person:</b> Location "all the time", Physical activity, Battery Unrestricted (advised).</li>
+<li><b>Later</b> closes it for now; it comes back the next time the app opens. Punch-in is not blocked by this screen (the separate "Block punch-in" setting still works as before).</li>
+<li>Needs a <b>new APK</b> (camera and notification checks are native) and no SQL.</li></ol></div></div>
+</div></div></body></html>
