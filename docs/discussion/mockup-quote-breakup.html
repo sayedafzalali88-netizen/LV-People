@@ -19,59 +19,63 @@ small{color:#778}
 .bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
 .g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
 .pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
-.tg{display:inline-flex;border:1px solid #cfd8dc;border-radius:20px;overflow:hidden;font-size:12px;font-weight:600}.tg span{padding:3px 12px;background:#fff;color:#667}.tg .a{background:#0f766e;color:#fff}
 .inp{border:1px solid #ccd;border-radius:6px;padding:4px 8px;background:#fff;display:inline-block;min-width:70px;text-align:right}.sub td{font-weight:700;background:#f3f7f7}.gt td{font-weight:800;background:#d8f0ee}
+.tg{display:inline-flex;border:1px solid #cfd8dc;border-radius:20px;overflow:hidden;font-size:12px;font-weight:600}.tg span{padding:3px 12px;background:#fff;color:#667}.tg .a{background:#0f766e;color:#fff}
 .q{background:#fff;border:1px solid #333;padding:14px 18px;width:560px;font-size:12px}.q table{border-collapse:collapse;width:100%}.q td,.q th{border:1px solid #333;padding:2px 5px}.q .y{background:#ff0}.nt{background:#fff4d6;color:#8a5a00;border-radius:8px;padding:8px 10px;font-size:12.5px}
+.lg{width:46px;height:46px;border-radius:8px;background:#0f766e;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.menu{background:#0b3b36;color:#fff;border-radius:10px;padding:10px 14px;width:230px;font-size:12.5px;line-height:1.9}.menu b{color:#7fe0d0}
 </style></head><body><div style="width:1180px">
-<h1>Quotation with a wage breakup (mockup for approval)</h1>
-<p class="s">Same layout as the Click Management sheet. The heads are set once in Core Setting and can be changed any time.</p>
-<div class="cap">1. Core Setting › New Clients setup › Quotation heads (new tab)</div>
-<div class="card"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span><b>Grades (columns):</b> <span class="pill t">Security Guard</span> <span class="pill t">Security Supervisor</span> <span class="btn bo">+ Add grade</span></span><span class="btn bp">+ Add head</span></div>
-<table><thead><tr><th>#</th><th>Head</th><th>How it is worked out</th><th>Value</th><th>On quotation</th><th></th></tr></thead><tbody>
-<tr><td>1</td><td><b>Basic</b></td><td>Typed in each quotation (per grade)</td><td></td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr><td>2</td><td><b>Variable DA</b></td><td>Typed in each quotation (per grade)</td><td></td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr class="sub"><td>3</td><td>Total (Basic + VDA)</td><td>Subtotal of 1 + 2</td><td></td><td><span class="pill g">Yes</span></td><td></td></tr>
-<tr><td>4</td><td><b>4 hours extra</b></td><td>% of head 3</td><td>50 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr class="sub"><td>5</td><td>Total amount</td><td>Subtotal of 3 + 4</td><td></td><td><span class="pill g">Yes</span></td><td></td></tr>
-<tr><td>6</td><td><b>PF</b></td><td>% of head 3</td><td>12 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr><td>7</td><td><b>ESIC</b></td><td>% of head 5</td><td>3.25 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr><td>8</td><td><b>National Holiday</b></td><td>% of head 3</td><td>1.25 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr><td>9</td><td><b>Uniform Washing Allowance</b></td><td>Fixed ₹ per guard</td><td>₹ 200</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr><td>10</td><td><b>Bonus</b></td><td>% of head 3</td><td>8.33 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr class="sub"><td>11</td><td>Total</td><td>Subtotal of 5 to 10</td><td></td><td><span class="pill g">Yes</span></td><td></td></tr>
-<tr><td>12</td><td><b>Relever Charges</b></td><td>% of … <span class="pill y">please tell me</span></td><td>16.67 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr class="sub"><td>13</td><td>Sub Total</td><td>Subtotal of 11 + 12</td><td></td><td><span class="pill g">Yes</span></td><td></td></tr>
-<tr><td>14</td><td><b>Service Charge</b></td><td>% of head 13</td><td>10 %</td><td><span class="pill g">Yes</span></td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
-<tr class="gt"><td>15</td><td>Grand Total Monthly</td><td>Sub Total + Service Charge</td><td></td><td><span class="pill g">Yes</span></td><td></td></tr></tbody></table>
-<small>"+ Add head" asks: name, kind (typed per quotation / fixed ₹ / % of other heads / subtotal), where it sits, and whether it prints. Any head can be edited or removed later. The rates above are the defaults; each quotation can change them.</small></div>
-<div class="row"><div style="flex:1"><div class="cap">2. Making a quotation (client screen)</div>
+<h1>Quotation with wage breakup, version 2 (mockup for approval)</h1>
+<p class="s">Same layout as the Click Management sheet. Company name, logo and details come from Company details. The setting belongs to the Clients &amp; Sites module.</p>
+<div class="row"><div><div class="cap">1. Who sees the setting</div><div class="menu">Core Setting<br>▸ Users and access<br>▸ Company<br><b>▾ Clients &amp; Sites</b><br>&nbsp;&nbsp;&nbsp;Quotation terms<br>&nbsp;&nbsp;&nbsp;<b>Quotation heads (new)</b><br>&nbsp;&nbsp;&nbsp;Sites setup</div>
+<div class="nt" style="margin-top:8px;width:230px">The "Clients &amp; Sites" group and its tabs show only to a login that has the Clients &amp; Sites module in its Access Profile. Others do not see it at all.</div></div>
+<div style="flex:1"><div class="cap">2. Core Setting › Clients &amp; Sites › Quotation heads</div>
+<div class="card"><div style="display:flex;gap:18px;flex-wrap:wrap;margin-bottom:8px;align-items:center"><span><b>Default working hours:</b> <span class="tg"><span>8 hr</span><span class="a">12 hr</span></span></span><span><b>Default working days:</b> <span class="tg"><span>26</span><span>30</span><span class="a">31</span></span></span><span><b>Grades:</b> <span class="pill t">Security Guard</span> <span class="pill t">Security Supervisor</span> <span class="btn bo">+ Add grade</span></span><span style="flex:1"></span><span class="btn bp">+ Add head</span></div>
+<table><thead><tr><th>#</th><th>Head</th><th>How it is worked out</th><th>Value</th><th>Used when</th><th>Prints</th><th></th></tr></thead><tbody>
+<tr><td>1</td><td><b>Basic</b></td><td>Typed in each quotation</td><td></td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr><td>2</td><td><b>Variable DA</b></td><td>Typed in each quotation</td><td></td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr class="sub"><td>3</td><td>Total (Basic + VDA)</td><td>Subtotal 1 + 2</td><td></td><td>Always</td><td>Yes</td><td></td></tr>
+<tr><td>4</td><td><b>Extra hours</b></td><td>(extra hrs ÷ 8) × head 3. 12 hr gives 4 hrs = 50%</td><td>auto</td><td>Only 12 hr</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr class="sub"><td>5</td><td>Total amount</td><td>Subtotal 3 + 4</td><td></td><td>Always</td><td>Yes</td><td></td></tr>
+<tr><td>6</td><td><b>PF</b></td><td>% of head 3</td><td>12 %</td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr><td>7</td><td><b>ESIC</b></td><td>% of head 5</td><td>3.25 %</td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr><td>8</td><td><b>National Holiday</b></td><td>% of head 3</td><td>1.25 %</td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr><td>9</td><td><b>Uniform Washing Allowance</b></td><td>Fixed ₹</td><td>₹ 200</td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr><td>10</td><td><b>Bonus</b></td><td>% of head 3</td><td>8.33 %</td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr class="sub"><td>11</td><td>Total</td><td>Subtotal 5 to 10</td><td></td><td>Always</td><td>Yes</td><td></td></tr>
+<tr><td>12</td><td><b>Relever Charges</b></td><td>% of head 5 (Total amount)</td><td>16.67 %</td><td>Only 30 / 31 days</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr class="sub"><td>13</td><td>Sub Total</td><td>Subtotal 11 + 12</td><td></td><td>Always</td><td>Yes</td><td></td></tr>
+<tr><td>14</td><td><b>Service Charge</b></td><td>% of head 13</td><td>10 %</td><td>Always</td><td>Yes</td><td class="r"><small>↑ ↓ ✎ 🗑</small></td></tr>
+<tr class="gt"><td>15</td><td>Grand Total Monthly</td><td>Sub Total + Service Charge</td><td></td><td>Always</td><td>Yes</td><td></td></tr></tbody></table>
+<small>"Used when" can be Always, Only 12 hr, or Only 30 / 31 days, so the same list serves 8 hr, 12 hr, 26, 30 and 31 day quotations. "+ Add head" asks: name, kind (typed / fixed ₹ / % of other heads / subtotal), position, when used, and whether it prints.</small></div></div></div>
+<div class="row"><div style="flex:1"><div class="cap">3. Making a quotation (client screen)</div>
 <div class="card"><div class="tg"><span>One rate per guard (as today)</span><span class="a">Wage breakup</span></div>
-<div style="margin:10px 0;display:flex;gap:10px;flex-wrap:wrap"><div class="f" style="width:300px"><label>Title line</label><div style="border:1px solid #ccd;border-radius:6px;padding:5px">Minimum Wages State Govt. (01 Oct 26 to 31 Mar 27)</div></div><div class="f" style="width:150px"><label>Zone</label><div style="border:1px solid #ccd;border-radius:6px;padding:5px">Zone-A</div></div><div class="f" style="width:230px"><label>Duty line</label><div style="border:1px solid #ccd;border-radius:6px;padding:5px">12 Hrs for 30/31 Days Duty</div></div></div>
-<table><thead><tr><th>Head</th><th>%</th><th class="r">Security Guard</th><th class="r">Security Supervisor</th></tr></thead><tbody>
-<tr><td>Basic</td><td></td><td class="r"><span class="inp">8970.00</span></td><td class="r"><span class="inp">9750.00</span></td></tr>
-<tr><td>Variable DA</td><td></td><td class="r"><span class="inp">3214.38</span></td><td class="r"><span class="inp">3214.38</span></td></tr>
-<tr class="sub"><td>Total (Basic+VDA)</td><td></td><td class="r">12184.38</td><td class="r">12964.38</td></tr>
-<tr><td>4 hours extra</td><td><span class="inp" style="min-width:40px">50%</span></td><td class="r">6092.19</td><td class="r">6482.19</td></tr>
-<tr><td>PF</td><td><span class="inp" style="min-width:40px">12%</span></td><td class="r">1462.13</td><td class="r">1555.73</td></tr>
-<tr><td colspan="4"><small>… every head in the order set in Core Setting …</small></td></tr>
-<tr class="sub"><td>Sub Total</td><td></td><td class="r">25123.33</td><td class="r">26706.02</td></tr>
-<tr><td>Service Charge</td><td><span class="inp" style="min-width:40px">10%</span></td><td class="r">2512.33</td><td class="r">2670.60</td></tr>
-<tr class="gt"><td>Grand Total Monthly</td><td></td><td class="r">27635.66</td><td class="r">29376.63</td></tr>
+<div style="margin:10px 0;display:flex;gap:16px;flex-wrap:wrap;align-items:center"><span><b>Working hours:</b> <span class="tg"><span>8 hr</span><span class="a">12 hr</span></span></span><span><b>Working days:</b> <span class="tg"><span>26</span><span>30</span><span class="a">31</span></span></span><span class="f" style="width:130px;margin:0"><label>Zone</label><div style="border:1px solid #ccd;border-radius:6px;padding:5px">Zone-A</div></span></div>
+<div class="f"><label>Title line</label><div style="border:1px solid #ccd;border-radius:6px;padding:5px;width:420px">Minimum Wages State Govt. (01 Oct 26 to 31 Mar 27)</div></div>
+<small>The duty line "12 Hrs for 30/31 Days Duty." is written by itself from the two choices above.</small>
+<table style="margin-top:8px"><thead><tr><th>Head</th><th>%</th><th class="r">Security Guard</th><th class="r">Security Supervisor</th></tr></thead><tbody>
+<tr><td>Basic</td><td></td><td class="r"><span class="inp">8970.00</span></td><td class="r"><span class="inp">9750.00</span></td></tr><tr><td>Variable DA</td><td></td><td class="r"><span class="inp">3214.38</span></td><td class="r"><span class="inp">3214.38</span></td></tr>
+<tr class="sub"><td>Total (Basic+VDA)</td><td></td><td class="r">12184.38</td><td class="r">12964.38</td></tr><tr><td>Extra hours (4)</td><td>50%</td><td class="r">6092.19</td><td class="r">6482.19</td></tr>
+<tr><td colspan="4"><small>… every head in Core Setting order, worked out live …</small></td></tr>
+<tr><td>Relever Charges</td><td><span class="inp" style="min-width:40px">16.67%</span></td><td class="r">3046.70</td><td class="r">3241.69</td></tr>
+<tr class="gt"><td>Grand Total Monthly</td><td></td><td class="r">…</td><td class="r">…</td></tr>
 <tr><td>Number of persons</td><td></td><td class="r"><span class="inp">10</span></td><td class="r"><span class="inp">1</span></td></tr></tbody></table>
-<div class="nt" style="margin-top:8px">The numbers work out on their own while you type. Percentages come from Core Setting and can be changed for this one quotation. The Security Guard Grand Total becomes the quotation rate that goes for approval, as it does today (GST stays extra, as today).</div>
-<span class="btn bp" style="margin-top:8px">Send for approval</span></div></div>
-<div style="width:590px"><div class="cap">3. The PDF (same look as your sheet)</div><div class="q"><div style="text-align:right;font-weight:700">Zone-A</div><div class="y" style="border:2px solid #000;font-weight:700;padding:2px 6px;margin-top:2px">Minimum Wages State Govt. (01 October_26 to 31 Mar_27)</div>
-<div style="text-align:center;font-weight:700;border:1px solid #333;border-top:0">CLICK MANAGEMENT SOLUTION<br><small>12 Hrs for 30/31 Days Duty. · Security Services</small></div>
+<div class="nt" style="margin-top:8px">Percentages come from Core Setting and can be changed for this one quotation. The Security Guard Grand Total becomes the quotation rate that goes for approval, as today. GST stays extra, as today.</div></div></div>
+<div style="width:590px"><div class="cap">4. The PDF page (your sheet's format)</div><div class="q">
+<div style="display:flex;gap:10px;align-items:center;margin-bottom:6px"><div class="lg">M</div><div><b style="font-size:14px">Your Company Name</b><br><small>Address line · City · GSTIN 24XXXXX · Phone · Email</small></div><span style="flex:1"></span><b>Zone-A</b></div>
+<div class="y" style="border:2px solid #000;font-weight:700;padding:2px 6px">Minimum Wages State Govt. (01 October_26 to 31 Mar_27)</div>
+<div style="text-align:center;font-weight:700;border:1px solid #333;border-top:0">YOUR COMPANY NAME<br><small>12 Hrs for 30/31 Days Duty. · Security Services</small></div>
 <table><tr><th>SL</th><th>Description</th><th>%</th><th>Security Guard</th><th>Security Supervisor</th></tr>
 <tr><td>1</td><td>Basic</td><td></td><td style="text-align:right">8970.00</td><td style="text-align:right">9750.00</td></tr><tr><td>2</td><td>Variable DA</td><td></td><td style="text-align:right">3214.38</td><td style="text-align:right">3214.38</td></tr>
-<tr><td>…</td><td colspan="4" style="text-align:center">all the heads marked "On quotation"</td></tr>
-<tr><td>14</td><td>Service Charge</td><td class="y">10.00%</td><td style="text-align:right">2512.33</td><td style="text-align:right">2670.60</td></tr><tr style="font-weight:800;background:#eee"><td>15</td><td>Grand Total Monthly</td><td></td><td style="text-align:right">27635.66</td><td style="text-align:right">29376.63</td></tr></table>
-<div style="margin-top:8px"><b>Sign &amp; Seal</b><br><i>Thanking You. Yours Faithfully</i><br><i>For Click Management Solution</i></div></div>
-<small>It goes inside the normal quotation PDF (letterhead, terms, agreement as today), as an extra page.</small></div></div>
-<div class="cap">One question</div><div class="card" style="border:1px solid #e9b98a"><b>Relever Charges 16.67%</b>: in your sheet it comes to ₹3423.38 for the guard. That is 16.67% of ₹20,536.4, which is not any total shown in the sheet (Total is 21,699.95, Total amount is 18,276.57). On which amount is it worked out? If I get this wrong the grand total will not match your sheet, so please tell me the base (for example "Total amount + PF + ESIC") or the Excel formula.</div>
+<tr><td>…</td><td colspan="4" style="text-align:center">all heads marked "Prints", numbered in order</td></tr>
+<tr><td>14</td><td>Service Charge</td><td class="y">10.00%</td><td style="text-align:right">…</td><td style="text-align:right">…</td></tr><tr style="font-weight:800;background:#eee"><td>15</td><td>Grand Total Monthly</td><td></td><td style="text-align:right">…</td><td style="text-align:right">…</td></tr></table>
+<div style="margin-top:8px"><b>Sign &amp; Seal</b><br><i>Thanking You. Yours Faithfully</i><br><i>For Your Company Name</i></div></div>
+<small>Name, logo, address and GSTIN come from Company details (the same letterhead as letters and quotations), not typed again. It goes as an extra page in the normal quotation PDF.</small></div></div>
+<div class="cap">Please check one number</div><div class="card" style="border:1px solid #e9b98a">You said Relever is worked out on <b>Total amount</b> (head 5). That gives <b>₹3046.70</b> for the guard, but your sheet shows <b>₹3423.38</b>. So the sheet's Relever must be on a slightly bigger amount. If the sheet is the truth, tell me the Excel formula and I will set that base. If "Total amount" is right, the grand total will be about ₹376 lower per guard than the sheet. The base can always be changed later in Core Setting.</div>
 <div class="cap">What changes</div><div class="card"><ol style="margin:0 0 0 16px;padding:0">
-<li>New Core Setting tab <b>Quotation heads</b>: add, edit, delete, reorder heads and grades. Each head is typed per quotation, a fixed amount, a % of other heads, or a subtotal.</li>
-<li>In a quotation you can choose <b>Wage breakup</b>; the table is worked out live and the Grand Total feeds the existing rate and approval flow.</li>
-<li>The PDF gets the breakup page in the same format. "One rate per guard" quotations stay exactly as they are.</li>
-<li>No database change expected (heads are saved with the other Core Setting values; the breakup is saved inside the quotation).</li></ol></div>
+<li>New Core Setting tab <b>Quotation heads</b> inside a <b>Clients &amp; Sites</b> group, visible only to logins that have that module.</li>
+<li>Heads and grades: add, edit, delete, reorder. Each head: typed, fixed ₹, % of other heads, or subtotal; used Always / only 12 hr / only 30-31 days.</li>
+<li>Working hours (8 or 12) and working days (26, 30, 31) are chosen in Core Setting as defaults and again in each quotation. They switch the matching heads on or off (for example extra hours only for 12 hr, relever only for 30/31 days) and write the duty line.</li>
+<li>The PDF page copies your sheet, with the company name, logo, address and GSTIN taken from Company details.</li>
+<li>"One rate per guard" quotations stay as they are. No database change expected.</li></ol></div>
 </div></body></html>
