@@ -11,7 +11,9 @@ const uu=n=>LIVE.map.emps[n];
 const P={rows:[],loaded:false,loading:false,err:'',last:0};
 
 /* the approval steps (editable in Core Setting > Approvals > Approval steps) */
-if(!WF_TYPES.includes('Punch Location'))WF_TYPES.push('Punch Location');if(!WFD.some(w=>w.id==='WF-033'))WFD.push({id:'WF-033',name:'Employee punch location: Reporting Manager, then HR Manager',type:'Punch Location',st:'Active',steps:[{k:'rm',role:'',multi:''},{k:'role',role:'ROL-001',multi:'first'}]});
+/* the live database loads its own list of approval steps after this script ran and can drop this one: put it back whenever it is needed */
+function ensureWf(){if(!WF_TYPES.includes('Punch Location'))WF_TYPES.push('Punch Location');if(!WFD.some(w=>w.id==='WF-033'))WFD.push({id:'WF-033',name:'Employee punch location: Reporting Manager, then HR Manager',type:'Punch Location',st:'Active',steps:[{k:'rm',role:'',multi:''},{k:'role',role:'ROL-001',multi:'first'}]})}
+ensureWf();
 WF_ACTIONS.pl={
   approved:i=>{if(!live())return;rpc('punch_loc_decide',{pl:i.payload.pl,ok:true}).then(()=>{audit('Punch location','Approved',i.title,'');load(true)}).catch(e=>toast(e.message))},
   rejected:i=>{if(!live())return;rpc('punch_loc_decide',{pl:i.payload.pl,ok:false,note_:''}).then(()=>load(true)).catch(e=>toast(e.message))}
@@ -26,6 +28,7 @@ async function load(force){
 /* a pending place without a workflow gets one: from the employee's own browser (their request) or an HR/Admin browser */
 const started=new Set();
 function startFlows(){
+  ensureWf();
   P.rows.filter(r=>r.status==='pending'&&(isHR()||num(r.emp)===me())).forEach(r=>{
     if(started.has(r.id)||WFI.some(i=>i.payload&&i.payload.pl===r.id))return;
     const n=num(r.emp),e=empById(n);if(!e||!e.active)return;started.add(r.id);
