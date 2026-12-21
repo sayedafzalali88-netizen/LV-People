@@ -1,0 +1,57 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+.k{display:flex;gap:10px;margin-bottom:10px}.k div{flex:1;background:#fff;border-radius:10px;padding:10px 14px;box-shadow:0 1px 3px #0001}.k b{font-size:24px;display:block}.k small{font-size:12px}
+.chip{display:inline-block;border:1px solid #cfd8dc;border-radius:20px;padding:4px 12px;font-size:12px;margin-right:6px;background:#fff}.chip.a{background:#0f766e;color:#fff;border-color:#0f766e}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.dg{background:#1faa6b}.dr{background:#d33}.dy{background:#e0a100}.dx{background:#9aa5ab}
+.map{height:210px;background:linear-gradient(135deg,#dfece8,#cfe3de);border-radius:10px;position:relative;font-size:12px;color:#456}.map i{position:absolute;width:10px;height:10px;border-radius:50%;background:#0f766e;border:2px solid #fff}
+.tl div{padding:5px 0;border-bottom:1px solid #eef1f3;font-size:12.5px}.tl span{color:#667;display:inline-block;width:88px}
+.side{width:380px;background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px #0001;font-size:13px}.hint{background:#fff4d6;color:#8a5a00;border-radius:8px;padding:8px 10px;font-size:12px;margin:8px 0}
+</style></head><body><div style="width:1260px">
+<h1>Tracking monitor: a simple page for Admin (mockup for approval)</h1>
+<p class="s">Today the setup, settings and monitoring are all in one long Core Setting tab. Proposal: a separate <b>Tracking</b> page (Admin only) for watching; Core Setting keeps only the setup (who is tracked, settings, block punch-in).</p>
+<div class="row">
+<div style="flex:1"><div class="cap">1. Tracking page · today at a glance</div>
+<div class="k"><div><b style="color:#11683f">12</b><small>On duty · signal OK</small></div><div><b style="color:#d33">3</b><small>No signal (needs a call)</small></div><div><b style="color:#8a5a00">2</b><small>Phone not set up</small></div><div><b style="color:#667">5</b><small>Off shift / off today</small></div></div>
+<div class="card"><span class="chip a">Needs attention (5)</span><span class="chip">On duty (12)</span><span class="chip">All tracked (22)</span><span class="chip">Search name…</span>
+<table style="margin-top:8px"><thead><tr><th>Employee</th><th>Shift</th><th>Status</th><th>Last seen</th><th>What to do</th><th></th></tr></thead><tbody>
+<tr><td><b>Kabir Malik</b><br><small>Field Officer · Surat</small></td><td>10:00–19:00</td><td><span class="dot dy"></span>Phone not set up</td><td>—</td><td>Ask to install the latest app and tap I agree</td><td><span class="btn bo">Details</span></td></tr>
+<tr><td><b>Sana Ali</b><br><small>Guard · Site A</small></td><td>09:00–18:00</td><td><span class="dot dr"></span>No signal 48 min</td><td>09:42 · Adajan</td><td>Location "all the time" is off: call her</td><td><span class="btn bo">Details</span></td></tr>
+<tr><td><b>Rohit Das</b><br><small>Guard · Site B</small></td><td>09:00–18:00</td><td><span class="dot dr"></span>No signal 20 min</td><td>10:05 · Varachha</td><td>GPS is off: call him</td><td><span class="btn bo">Details</span></td></tr>
+<tr><td><b>Neha Jain</b><br><small>Supervisor</small></td><td>10:00–19:00</td><td><span class="dot dg"></span>On duty</td><td>2 min · Piplod</td><td>Battery restricted (may stop)</td><td><span class="btn bo">Details</span></td></tr>
+<tr><td><b>Amit Khan</b><br><small>Manager</small></td><td>Weekly off</td><td><span class="dot dx"></span>Off today</td><td>—</td><td>—</td><td><span class="btn bo">Details</span></td></tr></tbody></table></div>
+<div class="card"><b>Live map</b> · everyone on duty, tap a pin for the name <div class="map" style="margin-top:6px"><i style="left:22%;top:40%"></i><i style="left:48%;top:30%"></i><i style="left:61%;top:62%"></i><i style="left:35%;top:72%"></i><span style="position:absolute;left:10px;top:8px">12 on the map</span></div></div></div>
+<div><div class="cap">2. Tap Details: one person, one day</div><div class="side">
+<b style="font-size:15px">Sana Ali</b> · Guard · Site A<br><small>Date <b>21 Dec 2026</b> · <span class="btn bo" style="padding:2px 8px">◀</span> <span class="btn bo" style="padding:2px 8px">▶</span></small>
+<div class="k" style="margin:10px 0 6px"><div style="padding:6px 10px"><b style="font-size:17px">6.4 km</b><small>Distance</small></div><div style="padding:6px 10px"><b style="font-size:17px">8,420</b><small>Steps</small></div><div style="padding:6px 10px"><b style="font-size:17px">3</b><small>Stops</small></div></div>
+<div class="map" style="height:150px"><i style="left:20%;top:70%"></i><i style="left:40%;top:45%"></i><i style="left:65%;top:35%"></i><span style="position:absolute;left:10px;top:8px">Route: 09:02 → 09:42</span></div>
+<div class="tl" style="margin-top:8px"><div><span>09:02</span>Started · Adajan gate</div><div><span>09:15–09:40</span>Stopped 25 min · Site A</div><div><span style="color:#d33">09:42 →</span><b style="color:#d33">No signal 48 min</b></div></div>
+<div class="hint">Why no signal: Location "Allow all the time" is off on her phone.</div>
+<span class="btn bp">Call Sana</span><span class="btn bo">Who viewed this</span></div>
+<div class="cap">3. Core Setting › Tracking (setup only)</div><div class="card"><small>Who is tracked · Shift or 24 hours · Block punch-in · Point interval · Keep days. No map, no reports here.</small></div></div>
+</div>
+<div class="cap">What changes</div><div class="card"><ol style="margin:0 0 0 16px;padding:0">
+<li><b>New "Tracking" page</b> (Admin only) in the left menu. Four numbers on top; the list starts on <b>Needs attention</b> so Admin sees problems first.</li>
+<li><b>Each row says what to do</b> in plain words (call the person, install the app, turn GPS on), not only a status.</li>
+<li><b>Details panel</b> shows one person, one day: map, km, steps, stops, and the no-signal gaps with the reason. Previous / next day buttons.</li>
+<li><b>One live map</b> of everyone on duty on the same page.</li>
+<li>Setup stays in Core Setting. The rules do not change: only Admin sees tracking, every view is logged, 90-day clean-up. No SQL change needed.</li></ol></div>
+</div></body></html>
