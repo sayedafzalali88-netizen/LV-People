@@ -185,3 +185,5 @@ This list comes from the whole chat and the docs (`points-to-discuss.md`, `GO-LI
 
 ## Native tracking (done 20 Dec 2026)
 App-closed tracking built (Java service MhrTrack, SQL docs/sql/tracking_native.sql, Admin status + Block punch-in). Needs real-phone test: minimised, screen off, swiped away; OEM battery killers show as No signal. Server does not enforce the punch block; the app gate does.
+
+Tracking page (Admin only, trkmon.js): KPI cards, Needs attention list with what-to-do, details per person/day, live map. Setup stays in Core Setting > Tracking (GPS).
