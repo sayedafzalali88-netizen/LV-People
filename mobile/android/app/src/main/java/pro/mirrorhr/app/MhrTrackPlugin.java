@@ -29,6 +29,10 @@ public class MhrTrackPlugin extends Plugin {
             boolean act = Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(c, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
             PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
             boolean batt = pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName());
+            boolean cam = ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            boolean notif = Build.VERSION.SDK_INT >= 33 ? ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                    : androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled();
+            o.put("cam", cam).put("notif", notif);
             o.put("fine", fine).put("bg", bg).put("gps", gps).put("act", act).put("batt", batt).put("svc", TrackService.running);
         } catch (Exception e) { }
         return o;
@@ -74,14 +78,19 @@ public class MhrTrackPlugin extends Plugin {
         } catch (Exception e) { call.reject(e.getMessage()); }
     }
 
-    /** Ask for the normal permissions. "Allow all the time" is a separate Android screen: openSettings('app'). */
+    /** requestPerms({which:['loc','cam','act','notif']}) – ask the phone for these (default: all). "Allow all the time" is a separate Android screen: openSettings('app'). */
     @PluginMethod public void requestPerms(PluginCall call) {
+        java.util.List<String> want = new java.util.ArrayList<>();
+        try { com.getcapacitor.JSArray w = call.getArray("which"); if (w != null) for (int i = 0; i < w.length(); i++) want.add(w.getString(i)); } catch (Exception e) { }
+        boolean all = want.isEmpty();
         java.util.ArrayList<String> need = new java.util.ArrayList<>();
-        String[] all = {Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION,
-                Build.VERSION.SDK_INT >= 29 ? Manifest.permission.ACTIVITY_RECOGNITION : null,
-                Build.VERSION.SDK_INT >= 33 ? Manifest.permission.POST_NOTIFICATIONS : null};
-        for (String p : all) if (p != null && ContextCompat.checkSelfPermission(getContext(), p) != PackageManager.PERMISSION_GRANTED) need.add(p);
-        if (Build.VERSION.SDK_INT == 29 && need.isEmpty() && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED)
+        java.util.ArrayList<String> all_ = new java.util.ArrayList<>();
+        if (all || want.contains("loc")) { all_.add(Manifest.permission.ACCESS_FINE_LOCATION); all_.add(Manifest.permission.ACCESS_COARSE_LOCATION); }
+        if (all || want.contains("cam")) all_.add(Manifest.permission.CAMERA);
+        if ((all || want.contains("act")) && Build.VERSION.SDK_INT >= 29) all_.add(Manifest.permission.ACTIVITY_RECOGNITION);
+        if ((all || want.contains("notif")) && Build.VERSION.SDK_INT >= 33) all_.add(Manifest.permission.POST_NOTIFICATIONS);
+        for (String p : all_) if (ContextCompat.checkSelfPermission(getContext(), p) != PackageManager.PERMISSION_GRANTED) need.add(p);
+        if (Build.VERSION.SDK_INT == 29 && want.contains("bg") && ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_BACKGROUND_LOCATION) != PackageManager.PERMISSION_GRANTED)
             need.add(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
         if (!need.isEmpty()) androidx.core.app.ActivityCompat.requestPermissions(getActivity(), need.toArray(new String[0]), 4401);
         call.resolve();
