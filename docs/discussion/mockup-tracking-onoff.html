@@ -1,0 +1,37 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+.tg{display:inline-flex;border:1px solid #cfd8dc;border-radius:20px;overflow:hidden;font-size:12px;font-weight:600}.tg span{padding:3px 12px;background:#fff;color:#667}.tg .a{background:#0f766e;color:#fff}.tg .o{background:#eceff3;color:#334}
+.fl{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.fl div{border:1px solid #ccd;border-radius:6px;padding:6px 10px;background:#fff;font-size:12.5px;color:#556}.nt{background:#d8f0ee;color:#0f766e;border-radius:8px;padding:8px 10px;font-size:12.5px;margin-bottom:10px}.cut{text-decoration:line-through;color:#a12}
+</style></head><body><div style="width:1100px">
+<h1>Tracking (GPS) setup: one row per employee, On / Off (mockup for approval)</h1>
+<p class="s">Core Setting › Users and access › Tracking (GPS). Same style as the Selfie page. Admin only.</p>
+<div class="card"><div class="nt">Tracking runs only in the Android app, only for people switched On here, and the person is asked for consent. Only Admin can see tracking.</div>
+<div class="fl"><div style="width:220px">🔍 Search name or code…</div><div>Branch: All ▾</div><div>Department: All ▾</div><div>Designation: All ▾</div><div>Tracking: All ▾</div><span style="flex:1"></span><span class="btn bo">Set all shown: On</span><span class="btn bo">Off</span></div>
+<table><thead><tr><th>Employee</th><th>Branch</th><th>Designation</th><th>Tracking</th><th>When</th><th>Block punch-in if tracking is off</th></tr></thead><tbody>
+<tr><td><b>Rahul Sharma</b> <small>E001</small></td><td>Head Office</td><td>Director</td><td><span class="tg"><span>On</span><span class="o">Off</span></span></td><td>—</td><td>—</td></tr>
+<tr><td><b>Vikram Rao</b> <small>E007</small></td><td>Surat Branch</td><td>Branch Manager</td><td><span class="tg"><span class="a">On</span><span>Off</span></span></td><td><span class="tg"><span class="a">Shift hours</span><span>24 hours</span></span></td><td><span class="tg"><span>Yes</span><span class="o">No</span></span></td></tr>
+<tr><td><b>Kabir Malik</b> <small>E018</small></td><td>Surat Branch</td><td>Field Officer</td><td><span class="tg"><span class="a">On</span><span>Off</span></span></td><td><span class="tg"><span>Shift hours</span><span class="a">24 hours</span></span></td><td><span class="tg"><span class="a">Yes</span><span>No</span></span></td></tr>
+<tr><td><b>Anjali Rao</b> <small>E019</small></td><td>Indore Branch</td><td>Accountant</td><td><span class="tg"><span>On</span><span class="o">Off</span></span></td><td>—</td><td>—</td></tr></tbody></table>
+<small>When and Block appear only for a person who is On. Each tap saves at once. "Set all shown" applies to everyone the search and filters show (for example Surat Branch, Field Officer).</small></div>
+<div class="card"><b>Settings</b> (point every minutes, metres, stop time, keep days, shift hours) and <b>Open Tracking page</b> stay below, as today.</div>
+<div class="cap">What changes</div><div class="card"><ol style="margin:0 0 0 16px;padding:0"><li>No more ticking rows and pressing the buttons above. Each employee has an <b>On / Off</b> button on the row.</li><li>Search and Branch / Department / Designation / Tracking filters, and "Set all shown" for many at once.</li><li>When (Shift hours or 24 hours) and the punch-in block are small On/Off choices on the same row.</li><li>Needs no database change: the same functions are used.</li></ol></div>
+</div></body></html>
