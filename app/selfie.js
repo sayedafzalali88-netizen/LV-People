@@ -101,7 +101,7 @@ const S={loaded:false,loading:false,err:'',cfg:{},branches:[],sel:{},log:null,lo
 async function load(){if(S.loading)return;S.loading=true;try{const d=await rpc('punch_cfg_get');S.cfg={};(d.cfg||[]).forEach(c=>S.cfg[c.emp]=c);S.branches=d.branches||[];S.loaded=true;S.err=''}catch(e){S.err=e.message}S.loading=false;render()}
 NEWT.spun=['Selfie and location punch','सेल्फ़ी और लोकेशन पंच'];
 {const g=SGR.find(x=>x.id==='access');if(g&&!g.tabs.includes('spun'))g.tabs.push('spun')}
-const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='spun')return ['admin','hr'].includes(state.role);return _sto(k)};
+const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='spun')return ['admin','hr'].includes(state.role)&&(()=>{try{return curSG().tabs.includes('spun')}catch(e){return true}})();return _sto(k)};
 const uu=n=>LIVE.map.emps[n];
 const selfieOn=e=>{const c=S.cfg[uu(e.id)];return !(c&&c.selfie===false)};
 const empName=u=>{const n=LIVE.rev&&LIVE.rev.emps?+LIVE.rev.emps[u]:0,e=(DATA.emps||[]).find(x=>x.id===n);return e?e.name:''};

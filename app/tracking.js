@@ -20,7 +20,7 @@ async function load(){
 /* ---------- Core Setting > Tracking ---------- */
 NEWT.trk=['Tracking (GPS)','ट्रैकिंग (GPS)'];
 {const g=SGR.find(x=>x.id==='access');if(g&&!g.tabs.includes('trk'))g.tabs.push('trk')}
-const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='trk')return state.role==='admin';return _sto(k)};
+const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='trk')return state.role==='admin'&&(()=>{try{return curSG().tabs.includes('trk')}catch(e){return true}})();return _sto(k)};
 /* one place that works out where a tracked person stands now (used by the Tracking page) */
 function statusOf(c,id){
   const last=c.last?new Date(c.last).getTime():0,ago=last?Math.round((Date.now()-last)/60000):null,st=c.status||{};
