@@ -1,0 +1,91 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{font-family:system-ui,Arial;background:#eef2f5;margin:0;padding:22px;color:#1f2d3a;width:1260px}
+h1{font-size:19px;margin:0 0 4px}p.s{color:#667;margin:0 0 14px;font-size:13px}
+.cap{font-size:12px;font-weight:700;color:#0f766e;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+.card{background:#fff;border-radius:10px;padding:12px 14px;box-shadow:0 1px 3px #0001;margin-bottom:10px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th{text-align:left;color:#667;font-weight:600;border-bottom:1px solid #e3e7ea;padding:6px}td{border-bottom:1px solid #eef1f3;padding:7px 6px}.r{text-align:right}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}.y{background:#fff4d6;color:#8a5a00}.g{background:#dcf5e8;color:#11683f}.t{background:#d8f0ee;color:#0f766e}.gr{background:#eceff3;color:#667}.rd{background:#fde2e2;color:#a12}
+.btn{display:inline-block;padding:5px 10px;border-radius:6px;font-size:12px;font-weight:600;margin-right:4px}.bp{background:#0f766e;color:#fff}.bo{border:1px solid #bbb}
+.row{display:flex;gap:14px;align-items:flex-start}.modal{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:14px;font-size:13px;width:360px}
+.f{margin:6px 0}.f label{display:block;font-size:11.5px;color:#667}.f div{border:1px solid #ccd;border-radius:6px;padding:6px;margin-top:2px}
+small{color:#778}
+
+.mod{background:#fff;border-radius:12px;box-shadow:0 8px 30px #0003;padding:16px;font-size:13px;width:1100px}.r{text-align:right}
+.chk{width:14px;height:14px;border:1.5px solid #0f766e;border-radius:3px;display:inline-block;vertical-align:middle}.on{background:#0f766e}
+.ph{width:300px;background:#0e1718;border-radius:26px;padding:10px;box-shadow:0 6px 24px #0004}.sc{background:#f5f7f7;border-radius:18px;min-height:540px;overflow:hidden;font-size:12.5px;position:relative}
+.tb{background:#0b3b36;color:#fff;padding:10px 12px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.off{background:#fff4d6;color:#8a5a00;padding:7px 12px;font-size:12px;font-weight:600}.on{background:#dcf5e8;color:#11683f;padding:7px 12px;font-size:12px;font-weight:600}
+.cd{background:#fff;margin:8px;border-radius:12px;padding:10px;box-shadow:0 1px 3px #0001}.big{background:#0f766e;color:#fff;text-align:center;border-radius:12px;padding:14px;margin:8px;font-weight:700;font-size:15px}
+.bn{position:absolute;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:8px 0;font-size:11px;color:#667;border-top:1px solid #e3e7ea}.bn b{color:#0f766e}
+.g3{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}.lbl{font-size:12px;font-weight:700;color:#0f766e;margin:0 0 6px;text-transform:uppercase}
+.pin{text-align:center;padding:30px 20px}.pin i{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #0f766e;margin:0 5px}.pin i.f{background:#0f766e}
+body{width:1180px}.step{display:flex;gap:10px;align-items:center;margin:0 0 8px}.step i{width:26px;height:26px;border-radius:50%;background:#0f766e;color:#fff;font-style:normal;font-weight:700;display:grid;place-items:center;font-size:13px}
+.step b{font-size:14px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.chk2{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid #eef1f3;font-size:12.5px}
+.yn{margin-left:auto;display:flex;gap:4px}.yn span{border:1px solid #ccd;border-radius:6px;padding:1px 9px;font-size:11.5px}.yn .y{background:#dcf5e8;border-color:#7fcfa0;color:#11683f;font-weight:700}.yn .n{background:#fde4e4;border-color:#eba;color:#a42626;font-weight:700}
+.ph2{width:150px;height:96px;border:2px dashed #0f766e;border-radius:10px;display:grid;place-items:center;text-align:center;font-size:11.5px;color:#0f766e;background:#f2fbf9}.ph2.got{background:linear-gradient(135deg,#cfe3e0,#e9f2f0);border-style:solid}
+.row2{display:flex;gap:10px;flex-wrap:wrap}.pt{display:flex;gap:8px;align-items:center;margin:4px 0}.pt i{width:22px;color:#0f766e;font-weight:700;font-style:normal}.pt div{flex:1;border:1px solid #ccd;border-radius:6px;padding:6px;font-size:12.5px}
+.nt{background:#fff4d6;border-radius:8px;padding:8px 10px;font-size:12px;margin-top:8px}.gp{background:#dcf5e8;color:#11683f;border-radius:8px;padding:8px 10px;font-size:12.5px}
+</style></head><body>
+<h1>Field Officer: Site visit (poora flow)</h1><p class="s">Daily Surveillance › Site visit. "+ Visit shuru" dabate hi naya page khulta hai. Neeche ke saare hisse ek hi page par, upar se neeche bharte jaao aur aakhir me Submit.</p>
+
+<div class="cap">0. Pehle: visit ki list</div>
+<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><b>Site visit · is hafte 3 / 4</b><span class="btn bp">+ Visit shuru karo</span></div>
+<table style="margin-top:6px"><tr><th>Tareekh</th><th>Client · site</th><th>Kis se mile</th><th>Guards</th><th>Rating</th><th>Khule action points</th></tr>
+<tr><td>20/12 11:10</td><td>Jindal Steel · Main gate</td><td>Mr. Verma (Plant head)</td><td>6 / 6</td><td>★★★★☆</td><td>2</td></tr>
+<tr><td>18/12 16:40</td><td>Raipur Mall · Gate 2</td><td>Mrs. Shah (Manager)</td><td>4 / 5</td><td>★★★☆☆</td><td>1</td></tr></table></div>
+
+<div class="cap">Naya visit (ek page, 7 hisse)</div>
+<div class="two">
+<div>
+<div class="card"><div class="step"><i>1</i><b>Aap kahan ho (GPS)</b></div><div class="gp">📍 Page khulte hi lokation li gayi: 21.2433, 81.6709 · Samay 11:42<br><small>Visit shuru: 11:42 · Submit karte samay bhi lokation aur samay lagega, taaki kitni der ruke pata chale.</small></div></div>
+
+<div class="card"><div class="step"><i>2</i><b>Kis client ke yahan</b></div>
+<div class="f"><label>Client *</label><div>Jindal Steel ▾ (sirf mere clients)</div></div><div class="f"><label>Site *</label><div>Main gate site ▾</div></div>
+<div class="gp">✓ Site ke GPS se 40 m door: sahi jagah. <small>(Agar 200 m se zyada door ho to laal chetavni dikhegi aur report par "door se bhari gayi" ka nishan lagega.)</small></div></div>
+
+<div class="card"><div class="step"><i>3</i><b>Client se mulakat</b></div>
+<div class="chk2">Client se mile? <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="two"><div class="f"><label>Kis se mile (naam) *</label><div>Mr. Rakesh Verma</div></div><div class="f"><label>Pad</label><div>Plant head</div></div><div class="f"><label>Mobile</label><div>98xxxxxx12</div></div><div class="f"><label>Mulakat ka samay</label><div>11:55 – 12:20</div></div></div>
+<div class="f"><label>Kya baat hui *</label><div style="min-height:46px">Guards ki sankhya badhane ki baat, gate par naya register chahiye, shikayat: raat ki shift me ek guard late aata hai.</div></div>
+<div class="f"><label>Client ki shikayat / maang</label><div>Raat ki shift ka guard time par chahiye</div></div>
+<div class="f"><label>Agla kadam / follow-up tareekh</label><div>Guard badalna · 24/12</div></div></div>
+
+<div class="card"><div class="step"><i>4</i><b>Guards ke saath photo (camera se hi)</b></div>
+<div class="row2"><div class="ph2 got">📷<br>Sab guards ke saath group photo ✓</div><div class="ph2">+ Aur photo<br><small>register / gate / kuch kharab (option, 4 tak)</small></div></div>
+<small style="color:#667">Gallery se photo nahi chalegi, sirf abhi camera se kheenchi hui. Photo surakshit jagah jati hai (selfie jaisi), sirf Admin, HR aur FO ke manager dekhenge.</small></div>
+</div>
+
+<div>
+<div class="card"><div class="step"><i>5</i><b>Guards: kaun kaun mila</b></div>
+<div class="chk2"><span class="chk on"></span> Ramesh Yadav (E101) <small>Duty par</small><div class="yn"><span class="y">Uniform ✓</span><span class="y">ID ✓</span><span class="y">Alert ✓</span></div></div>
+<div class="chk2"><span class="chk on"></span> Suresh Patel (E102) <div class="yn"><span class="y">Uniform ✓</span><span class="n">ID ✗</span><span class="y">Alert ✓</span></div></div>
+<div class="chk2"><span class="chk"></span> Mahesh Kumar (E103) <small>Nahi mila (off / chhutti)</small></div>
+<small style="color:#667">Site par mapped guards ki list apne aap aati hai. Jo nahi mila uske saamne karan.</small></div>
+
+<div class="card"><div class="step"><i>6</i><b>Site ki jaanch (FO ka checklist)</b></div>
+<div class="chk2">Attendance register aaj ka bhara hai <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">Gate / visitor register update hai <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">Round / patrol ke checkpoint scan ho rahe hain <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">Duty roster aur emergency numbers lage hain <div class="yn"><span>Haan</span><span class="n">Nahi</span></div></div>
+<div class="chk2">Torch, lathi, whistle, wireless, barsati theek <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">Guard ko post orders / aag-chori me kya karna hai pata hai <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">Guard ko baithne ki jagah, paani, toilet (client ki zimmedari) <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">CCTV / alarm / fire extinguisher kaam kar rahe hain <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<div class="chk2">Guard se poocha: salary / PF / chhutti ki koi dikkat <div class="yn"><span>Haan</span><span class="y">Nahi</span></div></div>
+<div class="chk2">Pichli visit ke action points band hue <div class="yn"><span class="y">Haan</span><span>Nahi</span></div></div>
+<small style="color:#667">Ye list Core Setting › Clients &amp; Sites › Daily Surveillance me Admin badal sakta hai.</small></div>
+
+<div class="card"><div class="step"><i>7</i><b>Guards ko di gayi instruction (point-to-point)</b></div>
+<div class="pt"><i>1</i><div>Raat 10 baje ke baad har ghante round, QR scan zaroor</div></div>
+<div class="pt"><i>2</i><div>Bina ID wale ko andar nahi jaane dena, register me entry</div></div>
+<div class="pt"><i>3</i><div>Ramesh ko turant ID banwa kar pehni jaye</div></div>
+<span class="btn bo">+ Point jodo</span></div>
+
+<div class="card"><div class="step"><i>8</i><b>Nishkarsh aur action points</b></div>
+<div class="f"><label>Jo kami mili (agar koi)</label><div>Suresh ki ID nahi, roster nahi laga</div></div>
+<div class="f"><label>Kisko kya karna hai, kab tak</label><div>Supervisor: roster lagaye · 22/12 &nbsp;|&nbsp; HR: Suresh ki ID · 24/12</div></div>
+<div class="f"><label>Site ki rating</label><div>★★★★☆ (4 / 5)</div></div></div>
+</div></div>
+<div style="text-align:right;margin-top:8px"><span class="btn bo">Draft rakho</span><span class="btn bp">Submit visit</span></div>
+<div class="nt" style="width:1130px"><b>Submit ke baad kya hoga:</b> visit "Site visit" list me aa jayegi (samay, lokation, kitni der rukey). Action points us insaan ke Inbox me jayenge (supervisor, HR ya manager). Khule action points agli visit ke checklist me "pichli visit ke action points band hue?" me dikhenge. Jo guard ne ID, uniform ya alert me ✗ paya, uska record us guard ke profile me bhi dikhega. Monthly client report me visit ka saar aayega. <b>Draft:</b> agar network chala jaye to visit phone me save rahegi aur network aane par apne aap jayegi.</div>
+</body></html>
