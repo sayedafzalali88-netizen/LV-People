@@ -3,12 +3,17 @@
 (function(){try{
 const O=()=>(typeof ORGS!=='undefined'&&ORGS)||{};
 const has=()=>{const o=O();return !!(o.vision||o.mission||o.values)};
-const vals=()=>String(O().values||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const i=x.indexOf(':');return i>0?[x.slice(0,i).trim(),x.slice(i+1).trim()]:[x,'']});
+const vals=()=>String(O().values||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^(.{2,45}?)\s*[:\-–—]\s+(.*)$/);return m?[m[1].trim(),m[2].trim()]:[x,'']});
+const ICON=[[/client|customer|ग्राहक/i,'🤝'],[/service|excell|quality/i,'⭐'],[/collab|team|together|respons/i,'🧩'],[/learn|grow|skill/i,'📚'],[/integrity|trust|honest/i,'🛡️'],[/safe|secur/i,'🔒'],[/innov|idea/i,'💡'],[/discipl|time|punct/i,'⏱️'],[/care|people|respect/i,'💚']],CYC=['🌟','🎯','🚀','🏅','🔆','🌿'];
+const icon=(n,i)=>{const h=ICON.find(x=>x[0].test(n));return h?h[1]:CYC[i%CYC.length]};
 const e=s=>esc(String(s==null?'':s));
-function card(){const o=O();if(!has()||o.vmHome===false)return '';
- return `<div class="card" style="margin-bottom:14px;background:linear-gradient(135deg,#0b3b36,#0f766e);color:#fff"><div style="font-size:12px;letter-spacing:.5px;text-transform:uppercase;opacity:.85;margin-bottom:6px">${L('Our company','हमारी कंपनी')}</div>
-  ${o.vision?`<p style="margin:0 0 6px"><b>Vision:</b> ${e(o.vision)}</p>`:''}${o.mission?`<p style="margin:0 0 8px"><b>Mission:</b> ${e(o.mission)}</p>`:''}
-  ${vals().length?`<div style="display:flex;gap:6px;flex-wrap:wrap">${vals().map(v=>`<span data-vmv="${e(v[0])}" title="${e(v[1])}" style="background:#ffffff26;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:600;cursor:pointer">${e(v[0])}</span>`).join('')}</div>`:''}</div>`}
+function card(){const o=O();if(!has()||o.vmHome===false)return '';const V=vals();
+ const tile=(ic,ti,tx,c)=>`<div style="flex:1 1 300px;position:relative;background:linear-gradient(135deg,${c[0]},${c[1]});border-radius:14px;padding:16px 18px 16px 62px;min-height:84px"><div style="position:absolute;left:14px;top:14px;width:36px;height:36px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:19px;box-shadow:0 2px 6px #0002">${ic}</div><div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:${c[2]}">${ti}</div><div style="font-size:15px;font-weight:600;line-height:1.45;margin-top:3px;color:#17302e">${e(tx)}</div></div>`;
+ return `<div class="card" style="margin-bottom:14px;padding:0;overflow:hidden;border:0;box-shadow:0 4px 18px #0f766e22"><div style="height:5px;background:linear-gradient(90deg,#C9A227,#F7D774 40%,#0f766e)"></div><div style="padding:16px 18px 18px">
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="font-size:18px">🏢</span><b style="font-size:13px;letter-spacing:1.4px;text-transform:uppercase;color:var(--teal)">${L('Our company','हमारी कंपनी')}</b><span style="flex:1;height:1px;background:linear-gradient(90deg,var(--line,#dde),transparent)"></span></div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">${o.vision?tile('🔭','Vision',o.vision,['#e6f6f3','#d3efe9','#0f766e']):''}${o.mission?tile('🎯','Mission',o.mission,['#fff6dd','#fdecb4','#8a6a00']):''}</div>
+  ${V.length?`<div style="font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">${L('Our core values','हमारी कोर वैल्यूज़')}</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:10px">${V.map((v,i)=>`<div style="display:flex;gap:10px;align-items:flex-start;background:var(--card,#fff);border:1px solid var(--line,#e3e9e8);border-left:4px solid ${i%2?'#C9A227':'#0f766e'};border-radius:12px;padding:10px 12px"><div style="flex:none;width:34px;height:34px;border-radius:10px;background:${i%2?'#fff4d6':'#e1f4f1'};display:grid;place-items:center;font-size:18px">${icon(v[0],i)}</div><div><div style="font-weight:700;font-size:13.5px">${e(v[0])}</div>${v[1]?`<div style="font-size:12px;color:var(--muted);line-height:1.4;margin-top:2px">${e(v[1])}</div>`:''}</div></div>`).join('')}</div>`:''}
+ </div></div>`}
 const _d=dashboard;dashboard=function(){const h=_d.apply(this,arguments);try{const c=card();if(!c||typeof h!=='string')return h;const i=h.indexOf('</p></div></div>');return i<0?h:h.slice(0,i+16)+c+h.slice(i+16)}catch(x){return h}};
 /* tap a value to read its meaning */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-vmv]');if(!b)return;const t=b.getAttribute('title');if(t)toast(b.dataset.vmv+': '+t)});
