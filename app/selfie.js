@@ -97,27 +97,48 @@ async function askPerms(){
 const w=setInterval(()=>{if(live()){clearInterval(w);setTimeout(askPerms,2500)}},3000);
 
 /* ---- Core Setting: branch points, who needs a selfie, punch log ---- */
-const S={loaded:false,loading:false,err:'',cfg:{},branches:[],sel:{},log:null,logDate:''};
-async function load(){if(S.loading)return;S.loading=true;try{const d=await rpc('punch_cfg_get');S.cfg={};(d.cfg||[]).forEach(c=>S.cfg[c.emp]=c.selfie);S.branches=d.branches||[];S.loaded=true;S.err=''}catch(e){S.err=e.message}S.loading=false;render()}
+const S={loaded:false,loading:false,err:'',cfg:{},branches:[],sel:{},log:null,logDate:'',q:'',fb:'',fd:'',fg:'',fs:''};
+async function load(){if(S.loading)return;S.loading=true;try{const d=await rpc('punch_cfg_get');S.cfg={};(d.cfg||[]).forEach(c=>S.cfg[c.emp]=c);S.branches=d.branches||[];S.loaded=true;S.err=''}catch(e){S.err=e.message}S.loading=false;render()}
 NEWT.spun=['Selfie and location punch','सेल्फ़ी और लोकेशन पंच'];
 {const g=SGR.find(x=>x.id==='access');if(g&&!g.tabs.includes('spun'))g.tabs.push('spun')}
-const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='spun')return state.role==='admin';return _sto(k)};
+const _sto=settingsTabOn;settingsTabOn=function(k){if(k==='spun')return ['admin','hr'].includes(state.role);return _sto(k)};
 const uu=n=>LIVE.map.emps[n];
+const selfieOn=e=>{const c=S.cfg[uu(e.id)];return !(c&&c.selfie===false)};
+const empName=u=>{const n=LIVE.rev&&LIVE.rev.emps?+LIVE.rev.emps[u]:0,e=(DATA.emps||[]).find(x=>x.id===n);return e?e.name:''};
+const spShown=()=>(DATA.emps||[]).filter(e=>e.active&&uu(e.id)&&(!S.fb||String(e.branch)===S.fb)&&(!S.fd||String(e.dept)===S.fd)&&(!S.fg||String(e.desig)===S.fg)&&(!S.fs||(S.fs==='on')===selfieOn(e)));
 window.spunTab=function(){
   if(!live())return `<div class="card">${L('Works only with the live database.','सिर्फ़ लाइव डेटाबेस के साथ चलता है।')}</div>`;
   if(!S.loaded&&!S.loading)load();
   if(!S.loaded)return `<div class="card">${S.err?esc(S.err):L('Loading…','लोड हो रहा है…')}</div>`;
-  const br=S.branches.map(b=>`<tr><td><b>${esc(b.name)}</b></td><td><input class="inp" style="width:110px" data-bl="${b.id}" data-f="lat" value="${b.lat==null?'':b.lat}" placeholder="lat"></td><td><input class="inp" style="width:110px" data-bl="${b.id}" data-f="lng" value="${b.lng==null?'':b.lng}" placeholder="lng"></td><td><input class="inp" style="width:70px" data-bl="${b.id}" data-f="radius" value="${b.radius||200}"></td><td><button class="btn btn-o btn-s" data-spgps="${b.id}">${L('Use my location','मेरी लोकेशन')}</button> <button class="btn btn-p btn-s" data-spsave="${b.id}">${L('Save','सेव')}</button></td></tr>`).join('');
-  const em=(DATA.emps||[]).filter(e=>e.active&&uu(e.id)).map(e=>`<label style="display:block;margin:3px 0"><input type="checkbox" data-spsel="${e.id}" ${S.sel[e.id]?'checked':''}> ${esc(e.name)} <small>${esc(e.code||'')}</small> ${S.cfg[uu(e.id)]?`<span class="pill p-ok">${L('Selfie on','सेल्फ़ी चालू')}</span>`:''}</label>`).join('');
-  return `<div class="card" style="margin-bottom:12px"><b>${L('Branch location and range','ब्रांच की लोकेशन और दायरा')}</b>
-   <p class="rule" style="font-size:12.5px">${L('Stand at the branch with your phone and tap "Use my location", then Save. Outside this range an employee can still punch but must write a reason, and HR sees it.','फ़ोन लेकर ब्रांच पर खड़े हों, "मेरी लोकेशन" दबाएँ, फिर सेव करें। इस दायरे के बाहर कर्मचारी पंच कर सकता है पर कारण लिखना होगा, और HR को दिखेगा।')}</p>
-   <div style="overflow:auto"><table class="tbl nocard"><thead><tr><th>${L('Branch','ब्रांच')}</th><th>Lat</th><th>Lng</th><th>${L('Range (m)','दायरा (मी)')}</th><th></th></tr></thead><tbody>${br}</tbody></table></div></div>
-  <div class="card" style="margin-bottom:12px"><b>${L('Who must take a selfie','किसे सेल्फ़ी लेनी है')}</b>
-   <div style="margin:8px 0"><button class="btn btn-p btn-s" data-spon="1">${L('Selfie On','सेल्फ़ी चालू')}</button> <button class="btn btn-o btn-s" data-spon="0">${L('Selfie Off','सेल्फ़ी बंद')}</button></div>
-   <div style="max-height:260px;overflow:auto">${em}</div></div>
+  const all=(DATA.emps||[]).filter(e=>e.active&&uu(e.id));
+  const opts=(k,tbl,cur)=>`<option value="">${L('All','सभी')}</option>`+[...new Set(all.map(e=>String(e[k])).filter(x=>x&&x!=='undefined'&&x!=='null'))].map(v=>`<option value="${esc(v)}" ${cur===v?'selected':''}>${esc(nm(tbl,+v)||v)}</option>`).join('');
+  const rows=spShown().map(e=>{const on=selfieOn(e),c=S.cfg[uu(e.id)]||{};
+    return `<tr data-spq="${esc((e.name+' '+(e.code||'')).toLowerCase())}"><td><b>${esc(e.name)}</b> <small>${esc(e.code||'')}</small></td><td>${esc(nm('branches',e.branch)||'')}</td><td>${esc(nm('desigs',e.desig)||'')}</td>
+     <td style="white-space:nowrap"><button class="btn ${on?'btn-p':'btn-o'} btn-s" data-spset="${e.id}|1">${L('On','चालू')}</button> <button class="btn ${on?'btn-o':'btn-p'} btn-s" ${on?'':'style="background:#c0392b;border-color:#c0392b"'} data-spset="${e.id}|0">${L('Off','बंद')}</button></td>
+     <td><small>${on?'':esc(L('Off by','बंद किया'))+' '+esc(empName(c.by))+' · '+(c.at?new Date(c.at).toLocaleDateString('en-IN'):'')+(c.reason?' · "'+esc(c.reason)+'"':'')}</small></td></tr>`}).join('');
+  return `<div class="card" style="margin-bottom:12px"><b>${L('Who must take a selfie','किसे सेल्फ़ी लेनी है')}</b>
+   <div class="rule" style="font-size:12.5px;margin:6px 0">${L('Selfie is On for everyone by default, new employees too. Turn it Off only for a special request: a short reason is saved with who did it and when.','सेल्फ़ी सबके लिए डिफ़ॉल्ट चालू है, नए कर्मचारी के लिए भी। बंद सिर्फ़ ख़ास रिक्वेस्ट पर करें: छोटा कारण, किसने और कब, सेव होता है।')}</div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0"><input class="inp" id="selq" placeholder="${L('Search name or code…','नाम या कोड खोजें…')}" value="${esc(S.q)}" style="width:210px">
+    <select class="inp" data-spf="fb">${opts('branch','branches',S.fb)}</select><select class="inp" data-spf="fd">${opts('dept','depts',S.fd)}</select><select class="inp" data-spf="fg">${opts('desig','desigs',S.fg)}</select>
+    <select class="inp" data-spf="fs"><option value="">${L('Selfie: All','सेल्फ़ी: सभी')}</option><option value="on" ${S.fs==='on'?'selected':''}>${L('On','चालू')}</option><option value="off" ${S.fs==='off'?'selected':''}>${L('Off','बंद')}</option></select>
+    <span style="flex:1"></span><button class="btn btn-o btn-s" data-spall="1">${L('Set all shown: On','दिखे सब: चालू')}</button> <button class="btn btn-o btn-s" data-spall="0">${L('Set all shown: Off','दिखे सब: बंद')}</button></div>
+   <div style="max-height:460px;overflow:auto"><table class="tbl nocard"><thead><tr><th>${L('Employee','कर्मचारी')}</th><th>${L('Branch','ब्रांच')}</th><th>${L('Designation','पद')}</th><th>${L('Selfie','सेल्फ़ी')}</th><th>${L('Note','नोट')}</th></tr></thead><tbody>${rows||`<tr><td colspan="5"><small>${L('Nobody matches.','कोई नहीं मिला।')}</small></td></tr>`}</tbody></table></div></div>
   <div class="card"><b>${L('Punch log with selfie and place','सेल्फ़ी और जगह के साथ पंच लॉग')}</b>
    <div style="margin:8px 0"><input type="date" class="inp" id="splogd" value="${S.logDate||new Date(Date.now()+19800000).toISOString().slice(0,10)}"> <button class="btn btn-o btn-s" data-splog>${L('Show','दिखाएँ')}</button></div><div id="splog">${S.log||''}</div></div>`;
 };
+/* Off asks for a short reason */
+function askReason(n){return new Promise(res=>{
+  const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483100;background:#0008;display:grid;place-items:center;padding:16px';
+  o.innerHTML='<div style="background:#fff;border-radius:14px;padding:16px;max-width:360px;width:100%"><b>'+L('Turn selfie Off for ','सेल्फ़ी बंद करें: ')+n+'</b><p style="font-size:12.5px;color:#556;margin:6px 0">'+L('Write the reason (saved with your name and the date).','कारण लिखें (आपके नाम और तारीख़ के साथ सेव होगा)।')+'</p><input id="sr_t" class="inp" style="width:100%" maxlength="120"><div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end"><button class="btn btn-o btn-s" id="sr_x">'+L('Cancel','रद्द')+'</button><button class="btn btn-p btn-s" id="sr_ok">'+L('Turn Off','बंद करें')+'</button></div></div>';
+  document.body.appendChild(o);const t=o.querySelector('#sr_t');t.focus();
+  o.querySelector('#sr_x').onclick=()=>{o.remove();res(null)};
+  o.querySelector('#sr_ok').onclick=()=>{const v=t.value.trim();if(v.length<3){t.style.borderColor='#c0392b';return}o.remove();res(v)}})}
+async function spApply(ids,on){
+  if(!ids.length)return;let reason=null;
+  if(!on){reason=await askReason(ids.length===1?(((DATA.emps||[]).find(e=>uu(e.id)===ids[0])||{}).name||''):ids.length+' '+L('people','लोग'));if(!reason)return}
+  await rpc('punch_cfg_set',{emps:ids,selfie_:on,reason_:reason});S.loaded=false;toast(L('Saved','सेव हुआ'));load()}
+document.addEventListener('input',ev=>{const q=ev.target&&ev.target.id==='selq'?ev.target:null;if(!q)return;S.q=q.value;const v=q.value.toLowerCase();document.querySelectorAll('[data-spq]').forEach(r=>{r.style.display=r.dataset.spq.includes(v)?'':'none'})});
+document.addEventListener('change',ev=>{const f=ev.target&&ev.target.dataset&&ev.target.dataset.spf;if(!f)return;S[f]=ev.target.value;render()});
 async function showLog(){
   const d=document.getElementById('splogd').value;S.logDate=d;const box=document.getElementById('splog');box.textContent='…';
   try{const rows=await rpc('punch_log',{d});
@@ -128,12 +149,10 @@ async function showLog(){
   }catch(e){box.textContent=e.message}
 }
 document.addEventListener('click',async ev=>{
-  const b=ev.target.closest&&ev.target.closest('[data-spsel],[data-spon],[data-spsave],[data-spgps],[data-splog]');if(!b)return;const d=b.dataset;
+  const b=ev.target.closest&&ev.target.closest('[data-spset],[data-spall],[data-splog]');if(!b)return;const d=b.dataset;
   try{
-    if(d.spsel!==undefined){S.sel[d.spsel]=b.checked;return}
-    if(d.spon!==undefined){const a=Object.keys(S.sel).filter(k=>S.sel[k]).map(k=>uu(+k));if(!a.length){toast(L('Select people first','पहले लोग चुनें'));return}await rpc('punch_cfg_set',{emps:a,selfie_:d.spon==='1'});S.sel={};S.loaded=false;toast(L('Saved','सेव हुआ'));load();return}
-    if(d.spgps!==undefined){const p=await pos();document.querySelector(`[data-bl="${d.spgps}"][data-f=lat]`).value=p.latitude.toFixed(6);document.querySelector(`[data-bl="${d.spgps}"][data-f=lng]`).value=p.longitude.toFixed(6);return}
-    if(d.spsave!==undefined){const g=f=>document.querySelector(`[data-bl="${d.spsave}"][data-f=${f}]`).value;await rpc('branch_geo_set',{b:d.spsave,lat_:+g('lat'),lng_:+g('lng'),radius_:+g('radius')});toast(L('Saved','सेव हुआ'));S.loaded=false;load();return}
+    if(d.spset!==undefined){const [id,v]=d.spset.split('|');const e=(DATA.emps||[]).find(x=>x.id===+id);if(e&&selfieOn(e)===(v==='1'))return;await spApply([uu(+id)],v==='1');return}
+    if(d.spall!==undefined){const ids=spShown().filter(e=>selfieOn(e)!==(d.spall==='1')).map(e=>uu(e.id));if(!ids.length){toast(L('Nothing to change','बदलने को कुछ नहीं'));return}await spApply(ids,d.spall==='1');return}
     if(d.splog!==undefined){showLog();return}
   }catch(err){toast(err.message||'Error')}
 });
