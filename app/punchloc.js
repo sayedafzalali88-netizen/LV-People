@@ -4,7 +4,7 @@
 (function(){
 'use strict';
 const live=()=>!!(window.LIVE&&LIVE.on&&LIVE.profile&&LIVE.sb);
-const isHR=()=>['admin','hr'].includes(LIVE&&LIVE.profile&&LIVE.profile.role);
+const isHR=()=>['admin','hr'].includes(window.LIVE&&LIVE.profile&&LIVE.profile.role);
 async function rpc(n,a){const r=await LIVE.sb.rpc(n,a||{});if(r.error)throw new Error(r.error.message);return r.data}
 const num=u=>LIVE.rev&&LIVE.rev.emps?+LIVE.rev.emps[u]:0;
 const uu=n=>LIVE.map.emps[n];

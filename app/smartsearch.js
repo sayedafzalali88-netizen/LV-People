@@ -66,6 +66,7 @@ const EA=[
  VIEW('perf','Performance','परफ़ॉर्मेंस',['performance','kpi','score','rating','परफ़ॉर्मेंस','परफॉर्मेंस'],'perf','ck_perf'),
  {id:'exitrec',en:'Record an exit (resignation)',hi:'एक्ज़िट दर्ज करें (इस्तीफ़ा)',kw:['exit','resign','resignation','relieve','istifa','इस्तीफ़ा','इस्तीफा'],ok:()=>actOk('recexit'),run:e=>{ckRun(ACTS.find(a=>a.id==='recexit'));prefill(e)}},
  VIEW('exit','Exit status','एक्ज़िट की स्थिति',['exit','fnf','settlement','एक्ज़िट'],'exit','ck_exit'),
+ {id:'ploc',en:'Punch location (places and delete)',hi:'पंच लोकेशन (जगहें और हटाना)',kw:['punch','location','locations','place','places','geo','पंच','लोकेशन','जगह'],ok:()=>['admin','hr'].includes(state.role)&&can('cockpit','V'),run:e=>open360(e,'ploc')},
  VIEW('hist','History','इतिहास',['history','itihas','log','इतिहास'],'hist','ck_hist')];
 
 /* ---------- reading what was typed ---------- */
@@ -134,6 +135,51 @@ sbPalette=function(){if(document.getElementById('sbPal'))return;const bg=documen
   inp.oninput=()=>{sel=0;draw()};
   inp.onkeydown=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowDown'){sel=Math.min(rows.length-1,sel+1);draw();e.preventDefault()}else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}else if(e.key==='Enter'){e.preventDefault();go(sel)}};
   bg.onclick=e=>{if(e.target===bg)close()};draw();inp.focus()};
+/* ---------- the two-box search for HR, Admin and managers: Employee + What to see (+ month) + a separate page box ---------- */
+{const _old=sbPalette;sbPalette=function(){
+  if(!may())return _old.apply(this,arguments);
+  if(document.getElementById('sbPal'))return;
+  const bg=document.createElement('div');bg.id='sbPal';bg.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:80;display:flex;justify-content:center;align-items:flex-start;padding-top:10vh';
+  const fld='width:100%;box-sizing:border-box;border:1.5px solid var(--line,#ccd);border-radius:8px;padding:9px 10px;font-size:14px;outline:0;background:var(--card,#fff);color:inherit';
+  const lab='display:block;font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;margin-bottom:3px';
+  bg.innerHTML=`<div style="background:var(--card,#fff);color:var(--text,#173);width:min(640px,94vw);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden">
+   <div style="display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+    <div style="flex:1;min-width:200px"><label style="${lab}">${L('Employee (code or name)','कर्मचारी (कोड या नाम)')}</label><input id="sbE" type="search" autocomplete="off" placeholder="E018 / Kabir" style="${fld}"></div>
+    <div style="flex:1;min-width:200px"><label style="${lab}">${L('What to see','क्या देखना है')}</label><input id="sbT" type="search" autocomplete="off" placeholder="${esc(L('Choose or type: salary, attendance…','चुनें या लिखें: salary, attendance…'))}" style="${fld}"></div>
+    <div id="sbMw" style="display:none;min-width:130px"><label style="${lab}">${L('Month','महीना')}</label><input id="sbM" type="month" style="${fld}"></div></div>
+   <div id="sbL" style="max-height:46vh;overflow:auto;padding:6px 0"></div>
+   <div style="padding:10px 16px;border-top:1px solid var(--line)"><label style="${lab}">${L('Open a page','पेज खोलें')}</label><input id="sbP" type="search" autocomplete="off" placeholder="${esc(L('payslip, reports, guard m…','payslip, reports, guard m…'))}" style="${fld}"></div>
+   <div style="padding:8px 16px;font-size:11px;color:var(--muted);border-top:1px solid var(--line)">↑ ↓ ${L('to move','चलने के लिए')} · Enter ${L('to choose','चुनने के लिए')} · Esc ${L('to close','बंद करने के लिए')}</div></div>`;
+  document.body.appendChild(bg);
+  const E=bg.querySelector('#sbE'),T=bg.querySelector('#sbT'),M=bg.querySelector('#sbM'),MW=bg.querySelector('#sbMw'),PG=bg.querySelector('#sbP'),list=bg.querySelector('#sbL');
+  let emp=null,act=null,foc='e',rows=[],sel=0;
+  const close=()=>bg.remove();
+  const nE=e=>`${e.name} · ${e.code}`;
+  const draw=()=>{
+    if(foc==='e'){const q=low(E.value);const ps=people().filter(e=>e.active!==false);const h=(q&&!emp?ps.filter(e=>low(e.code).includes(q)||low(e.name).split(/\s+/).some(w=>w.startsWith(q))||low(e.name).includes(q)):emp?[emp]:ps).slice(0,10);
+      rows=h.map(e=>({label:`👤 ${nE(e)}`,sub:nm('desigs',e.desig)+' · '+nm('branches',e.branch),run:()=>{emp=e;E.value=nE(e);foc='t';T.focus();sel=0;draw()}}))}
+    else if(foc==='t'){const q=low(T.value);const as=EA.filter(a=>a.ok()).filter(a=>!q||low(L(a.en,a.hi)).includes(q)||low(a.en).includes(q)||a.kw.some(k=>k.startsWith(q)||q.split(/\s+/).includes(k)));
+      rows=as.map(a=>({label:L(a.en,a.hi),sub:a.month?L('asks the month','महीना पूछेगा'):'',run:()=>{act=a;T.value=L(a.en,a.hi);MW.style.display=a.month?'':'none';if(a.month&&!M.value){const c=curMk();M.value=c}if(!emp){foc='e';E.focus();E.select();draw();return}if(a.month){M.focus();return}go()}}))}
+    else{const q=PG.value;rows=q.trim().length>=1?(()=>{const o=[];try{sbRows(q).forEach(r=>o.push({label:(r.kind==='act'?'⚡ ':'')+r.label,sub:r.kind==='act'?L('Task','काम'):r.mod,run:()=>{close();sbGo(r.p,r.tk,r.tv)}}))}catch(e){}
+      const s=low(q);if(s.length>=2&&can('settings','V'))SGR.forEach(g=>g.tabs.forEach(k=>{const lb=String(stLabel(k)).replace(/\s*\(\d+\)\s*$/,'');if((low(lb)+' '+low(L(g.en,g.hi))).includes(s))o.push({label:'⚙ '+lb,sub:'Core Setting › '+L(g.en,g.hi),run:()=>{close();state.page='settings';state.sgrp=g.id;state.stab=k;render()}})}));return o.slice(0,20)})():[]}
+    sel=Math.min(sel,Math.max(0,rows.length-1));
+    list.innerHTML=rows.length?rows.map((x,i)=>`<div data-i="${i}" style="padding:9px 18px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;${i===sel?'background:var(--teal-l,#e6f3f0)':''}"><span>${esc(x.label)}</span><span style="color:var(--muted);font-size:12px">${esc(x.sub||'')}</span></div>`).join(''):`<div style="padding:12px 18px;color:var(--muted);font-size:13px">${foc==='e'?L('No employee found.','कोई कर्मचारी नहीं मिला।'):foc==='t'?L('Nothing you may do here.','यहाँ आपके लिए कुछ नहीं।'):L('Type a page name.','पेज का नाम लिखें।')}</div>`;
+    list.querySelectorAll('[data-i]').forEach(d=>d.onmousedown=ev=>{ev.preventDefault();rows[+d.dataset.i].run()});
+    const sv=list.querySelector(`[data-i="${sel}"]`);if(sv&&sv.scrollIntoView)sv.scrollIntoView({block:'nearest'})};
+  const go=()=>{if(!emp)return;close();try{audit('Search','Open',(act?act.en:'360')+' · '+emp.code,'')}catch(e){}
+    const mk=act&&act.month?(M.value||''):'';if(act)act.run(emp.id,mk,[]);else open360(emp.id,'ov')};
+  E.oninput=()=>{emp=null;foc='e';sel=0;draw()};T.oninput=()=>{act=null;MW.style.display='none';foc='t';sel=0;draw()};PG.oninput=()=>{foc='p';sel=0;draw()};
+  E.onfocus=()=>{foc='e';sel=0;draw()};T.onfocus=()=>{foc='t';sel=0;draw()};PG.onfocus=()=>{foc='p';sel=0;draw()};
+  M.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}};
+  bg.onkeydown=e=>{if(e.key==='Escape'){close();return}
+    if(e.target===M)return;
+    if(e.key==='ArrowDown'){sel=Math.min(rows.length-1,sel+1);draw();e.preventDefault()}
+    else if(e.key==='ArrowUp'){sel=Math.max(0,sel-1);draw();e.preventDefault()}
+    else if(e.key==='Enter'){e.preventDefault();
+      if(foc==='t'&&!T.value.trim()&&emp){go();return}
+      if(rows[sel])rows[sel].run();else if(emp&&foc==='e')go()}};
+  bg.onclick=e=>{if(e.target===bg)close()};
+  draw();E.focus()}}
 window.ssParse=parse;window.ssRows=rowsFor;
 /* the search box at the top of the side menu opens the same box */
 {const _rss=render;render=function(){const r=_rss.apply(this,arguments);try{const i=document.querySelector('#sbSearch input');if(i&&!i.dataset.ss){i.dataset.ss=1;i.setAttribute('readonly','');i.style.cursor='pointer';
