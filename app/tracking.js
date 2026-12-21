@@ -28,7 +28,7 @@ function statusPill(c,id){
   else{try{const d=today(),a=asgFor(id,d),sh=a&&shiftFor(id,d),m=(()=>{const n=new Date(Date.now()+19800000);return n.getUTCHours()*60+n.getUTCMinutes()})();
     wo=!!(a&&a.wo!=null&&a.wo===new Date(d+'T00:00:00Z').getUTCDay());
     inS=sh?(!wo&&(sh.end>sh.start?m>=sh.start&&m<=sh.end:m>=sh.start||m<=sh.end)):inShift({on:true,mode:'shift',from:TRK.set.shift_from,to:TRK.set.shift_to})}catch(e){inS=inShift({on:true,mode:'shift',from:TRK.set.shift_from,to:TRK.set.shift_to})}}
-  const why=!c.dev?L('App not opened yet','ऐप अभी खोला नहीं'):!st.bg?L('Location "all the time" is off','लोकेशन "हमेशा" बंद'):st.gps===false?L('GPS is off','GPS बंद'):'';
+  const why=!c.dev?L('Phone not set up: install the latest app, open it, tap I agree','फ़ोन सेट नहीं हुआ: नया ऐप डालें, खोलें, मैं सहमत हूँ दबाएँ'):!st.bg?L('Location "all the time" is off','लोकेशन "हमेशा" बंद'):st.gps===false?L('GPS is off','GPS बंद'):'';
   const warn=c.dev&&st.batt===false?` <span class="pill p-warn" title="${L('Battery restricted: phone may stop tracking','बैटरी रोक: फ़ोन ट्रैकिंग बंद कर सकता है')}">${L('Battery restricted','बैटरी रोक')}</span>`:'';
   if(ago!=null&&ago<=15)return `<span class="pill p-ok">${L('Signal','सिग्नल')} · ${ago} min</span>${warn}`;
   if(!inS)return `<span class="pill p-gray">${wo?L('Off today','आज छुट्टी'):last?L('Last','आख़िरी')+' '+ft(last):L('Off shift','शिफ़्ट बाहर')}</span>${warn}`;
