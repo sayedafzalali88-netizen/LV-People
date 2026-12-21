@@ -65,7 +65,8 @@ const iso=d=>d?String(d).slice(0,10):'';
 const period=r=>r.use_branch?'':!r.vf?L('Permanent','हमेशा'):(r.vf===r.vt?iso(r.vf):iso(r.vf)+' → '+iso(r.vt));
 window.PLOC={async request(o){
   const id=await rpc('punch_loc_request',{name_:o.name,lat_:o.lat,lng_:o.lng,from_:o.from||null,to_:o.to||null,reason_:o.reason||null});
-  try{await load(true)}catch(e){}return id}};
+  /* a load that was already running may have read the list before this request existed: wait for it, then reload and start the approval flow now */
+  try{for(let i=0;i<25&&P.loading;i++)await new Promise(r=>setTimeout(r,200));P.last=0;await load(true);startFlows();try{render()}catch(e){}}catch(e){}return id}};
 
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest&&ev.target.closest('[data-plgps],[data-pladd]');if(!b)return;
