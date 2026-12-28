@@ -260,8 +260,8 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="offline.js?v=20261219u"></script>
-<script src="kpis.js?v=20261219u"></script>
+<script src="offline.js?v=20261219v"></script>
+<script src="kpis.js?v=20261219v"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -13497,20 +13497,24 @@ const mgrWfEnsure=()=>{if(!WF_TYPES.includes('Manager Change'))WF_TYPES.push('Ma
 mgrWfEnsure();
 /* would this person end up above himself? walk up from the new manager */
 const mgrLoop=(emp,newMgr)=>{let x=empById(+newMgr),n=0;while(x&&n++<50){if(x.id===+emp)return true;x=x.mgr?empById(+x.mgr):null}return false};
+/* pending items the old manager holds for this employee (leave, attendance and other approvals) go to the new manager; returns the task numbers */
+function mgrMoveTasks(id,oldM,newM){const moved=[];if(!oldM||!newM||oldM===newM)return moved;
+ TASKS.filter(tk=>tk.status==='Pending'&&tk.kind!=='notice'&&tk.subject===id&&(tk.to||[]).includes(oldM)).forEach(tk=>{tk.to=[...new Set(tk.to.map(h=>h===oldM?newM:h))];tk.log.push({at:TODAY_S,by:'System',act:`${L('Moved from','से लिया गया')} ${nm_(oldM)} ${L('to','को')} ${nm_(newM)}`});
+  const w=WFI.find(x=>x.id===tk.inst);if(w&&w.steps[tk.step])w.steps[tk.step].holders=w.steps[tk.step].holders.map(h=>h===oldM?newM:h);moved.push(tk.no)});
+ if(moved.length)notify([newM],`${moved.length} ${L('pending item(s) of the earlier manager are now with you','पहले मैनेजर के पास लंबित काम अब आपके पास हैं')}`,{page:'inbox'},'mgrmv'+id+'|'+newM+'|'+Date.now());
+ return moved}
 function mgrApply(p,inst){const rep=[], moved=[];
  p.emps.forEach(id=>{const e=empById(id);if(!e)return;const oldM=e.mgr?+e.mgr:0, oldF=e.fm?+e.fm:0;
   if(p.setMgr&&p.mgr&&(+p.mgr===id||mgrLoop(id,p.mgr))){rep.push(`${e.code} ${e.name}: ${L('would report to himself','अपने ही नीचे आ जाता')}`);return}
   if(p.setMgr&&p.mgr&&+p.mgr!==oldM){e.mgr=String(p.mgr);
-   /* what the old manager still holds for this employee goes to the new manager */
-   TASKS.filter(tk=>tk.status==='Pending'&&tk.kind!=='notice'&&tk.subject===id&&(tk.to||[]).includes(oldM)).forEach(tk=>{tk.to=[...new Set(tk.to.map(h=>h===oldM?+p.mgr:h))];tk.log.push({at:TODAY_S,by:'System',act:`${L('Moved from','से लिया गया')} ${nm_(oldM)} ${L('to','को')} ${nm_(p.mgr)}`});
-    const w=WFI.find(x=>x.id===tk.inst);if(w&&w.steps[tk.step])w.steps[tk.step].holders=w.steps[tk.step].holders.map(h=>h===oldM?+p.mgr:h);moved.push(tk.no)})}
+   /* what the old manager still holds for this employee goes to the new manager (unless it was left unticked) */
+   if(p.moveTasks!==false)mgrMoveTasks(id,oldM,+p.mgr).forEach(n=>moved.push(n))}
   if(p.setFm&&String(p.fm||'')!==String(e.fm||''))e.fm=p.fm?String(p.fm):'';
   rep.push(`${e.code} ${e.name}: ${[p.setMgr&&p.mgr?`${L('Reporting','रिपोर्टिंग')} ${oldM?nm_(oldM):'—'} → ${nm_(p.mgr)}`:'',p.setFm?`${L('Functional','फ़ंक्शनल')} ${oldF?nm_(oldF):'—'} → ${p.fm?nm_(p.fm):'—'}`:''].filter(Boolean).join(' · ')}`);
   notify([id,oldM,+p.mgr,+p.fm].filter(Boolean),`${L('Manager changed for','मैनेजर बदला:')} ${e.name}`,{page:'employees'},'mgrchg'+inst.id+'|'+id)});
- if(moved.length)notify([+p.mgr].filter(Boolean),`${moved.length} ${L('pending item(s) of the earlier manager are now with you','पहले मैनेजर के पास लंबित काम अब आपके पास हैं')}`,{page:'inbox'},'mgrmv'+inst.id);
  audit('Manager change','Applied',inst.no,`${p.emps.length} employee(s), ${moved.length} pending item(s) moved`);inst.report=rep;inst.moved=moved.length}
 WF_ACTIONS.mgrchg={approved:inst=>mgrApply(inst.payload,inst),rejected:()=>{}};
-function bulkMgrModal(){const picked=new Set();
+function bulkMgrModal(pre){const picked=new Set(/^\d+$/.test(String(pre))?[+pre]:[]);
  const opt=(k,key)=>`<select class="inp" data-bf="${key}"><option value="">${L('All','सभी')}</option>${DATA[k].filter(x=>!x.off).map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`;
  const emps=DATA.emps.filter(e=>e.active), pick=n=>`<select class="inp" name="${n}"><option value="">—</option>${emps.map(e=>`<option value="${e.id}">${esc(e.name)} (${e.code})</option>`).join('')}</select>`;
  const bg=openModal(`<h3>${L('Bulk change of manager','मैनेजर एक साथ बदलें')}</h3>
@@ -13521,6 +13525,7 @@ function bulkMgrModal(){const picked=new Set();
   <div id="mgList" class="card tw" style="padding:6px 10px;max-height:170px;overflow:auto"></div>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="setMgr" checked> ${L('Change the reporting manager','रिपोर्टिंग मैनेजर बदलें')}</label>${pick('mgr')}
   <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="setFm"> ${L('Change the functional manager (leave empty to remove)','फ़ंक्शनल मैनेजर बदलें (खाली छोड़ें तो हट जाएगा)')}</label>${pick('fm')}
+  <label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" name="moveTasks" checked> ${L('Also move the pending work the old manager holds for these employees to the new manager','पुराने मैनेजर के पास इन कर्मचारियों का लंबित काम भी नए मैनेजर को दें')}</label>
   <label>${L('Reason','कारण')}</label><input class="inp" name="why">
   <p class="rule" style="font-size:12px;margin:8px 0">${L('This goes through the approval workflow WF-030. When it is approved, what the earlier manager still holds for these employees moves to the new manager.','यह अप्रूवल वर्कफ़्लो WF-030 से जाएगा। मंज़ूर होने पर पहले मैनेजर के पास इन कर्मचारियों का जो काम लंबित है वह नए मैनेजर को चला जाएगा।')}</p>
   <div id="me" style="color:var(--bad);font-size:12px"></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t('cancel')}</button><button class="btn btn-p">${L('Send for approval','अप्रूवल के लिए भेजें')}</button></div>`,
@@ -13535,7 +13540,7 @@ function bulkMgrModal(){const picked=new Set();
   /* one request for each division, so the Division Manager of that division approves */
   const by={};ok.forEach(id=>(by[empById(id).division]=by[empById(id).division]||[]).push(id));let sent=0;
   Object.keys(by).forEach(dv=>{const list=by[dv], first=list[0];
-   const i=wfStart({wf:'WF-030',type:'Manager Change',subject:first,title:`${L('Manager change','मैनेजर बदलाव')}: ${list.length} ${L('employee(s)','कर्मचारी')}${setMgr?' → '+nm_(+v.mgr):''} (${nm('divisions',+dv)}) · ${v.why.trim()}`,payload:{emps:list,setMgr,mgr:setMgr?+v.mgr:0,setFm,fm:setFm&&v.fm?+v.fm:0,why:v.why.trim()},action:'mgrchg',by:me(),opener:{page:'employees'}});
+   const i=wfStart({wf:'WF-030',type:'Manager Change',subject:first,title:`${L('Manager change','मैनेजर बदलाव')}: ${list.length} ${L('employee(s)','कर्मचारी')}${setMgr?' → '+nm_(+v.mgr):''} (${nm('divisions',+dv)}) · ${v.why.trim()}`,payload:{emps:list,moveTasks:!!v.moveTasks,setMgr,mgr:setMgr?+v.mgr:0,setFm,fm:setFm&&v.fm?+v.fm:0,why:v.why.trim()},action:'mgrchg',by:me(),opener:{page:'employees'}});
    if(i)sent++});
   close();toast(sent?L('Sent for approval','अप्रूवल के लिए भेजा'):L('The approval workflow WF-030 is not active','अप्रूवल वर्कफ़्लो WF-030 चालू नहीं'));
   if(skip.length)listModal(`${L('Not included','शामिल नहीं')}: ${skip.length}`,skip.map(esc));render()});
@@ -16522,11 +16527,11 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261219u"></script><script src="guide/g1.js?v=20261219u"></script><script src="guide/g2.js?v=20261219u"></script><script src="guide/g3.js?v=20261219u"></script><script src="guide/g4.js?v=20261219u"></script><script src="guide/g5.js?v=20261219u"></script><script src="guide/g6.js?v=20261219u"></script><script src="guide/g7.js?v=20261219u"></script><script src="guide/g8.js?v=20261219u"></script><script src="guide/g9.js?v=20261219u"></script>
-<script src="live.js?v=20261219u"></script>
-<script src="kpiguide.js?v=20261219u"></script><script src="policy.js?v=20261219u"></script><script src="orgimport.js?v=20261219u"></script><script src="paygroup.js?v=20261219u"></script><script src="salary.js?v=20261219u"></script><script src="setupmove.js?v=20261219u"></script><script src="smartsearch.js?v=20261219u"></script><script src="counsel.js?v=20261219u"></script><script src="advsetup.js?v=20261219u"></script><script src="shift2.js?v=20261219u"></script><script src="empfmt.js?v=20261219u"></script><script src="clientlive.js?v=20261219u"></script><script src="sitebill.js?v=20261219u"></script><script src="cpcore.js?v=20261219u"></script><script src="cportal.js?v=20261219u"></script><script src="sales.js?v=20261219u"></script><script src="quotebk.js?v=20261219u"></script>
-<script src="vision.js?v=20261219u"></script><script src="manualmark.js?v=20261219u"></script><script src="surveil.js?v=20261219u"></script><script src="openpos.js?v=20261219u"></script><script src="simplify.js?v=20261219u"></script><script src="platbill.js?v=20261219u"></script><script src="compoff.js?v=20261219u"></script><script src="inboxreq.js?v=20261219u"></script><script src="inboxins.js?v=20261219u"></script><script src="bankinbox.js?v=20261219u"></script><script src="recruit2.js?v=20261219u"></script><script src="onboard2.js?v=20261219u"></script><script src="uniform2.js?v=20261219u"></script><script src="sitedash.js?v=20261219u"></script><script src="exits2.js?v=20261219u"></script><script src="empreport.js?v=20261219u"></script><script src="mpgate.js?v=20261219u"></script><script src="pslip.js?v=20261219u"></script><script src="modnames.js?v=20261219u"></script><script src="pwa.js?v=20261219u"></script><script src="tracking.js?v=20261219u"></script><script src="trkmon.js?v=20261219u"></script><script src="perms.js?v=20261219u"></script><script src="appui.js?v=20261219u"></script><script src="selfie.js?v=20261219u"></script><script src="punchloc.js?v=20261219u"></script><script src="arwf.js?v=20261219u"></script>
-<script src="myspace.js?v=20261219u"></script><script src="nav2.js?v=20261219u"></script><script src="myself.js?v=20261219u"></script>
+<script src="guide/g0.js?v=20261219v"></script><script src="guide/g1.js?v=20261219v"></script><script src="guide/g2.js?v=20261219v"></script><script src="guide/g3.js?v=20261219v"></script><script src="guide/g4.js?v=20261219v"></script><script src="guide/g5.js?v=20261219v"></script><script src="guide/g6.js?v=20261219v"></script><script src="guide/g7.js?v=20261219v"></script><script src="guide/g8.js?v=20261219v"></script><script src="guide/g9.js?v=20261219v"></script>
+<script src="live.js?v=20261219v"></script>
+<script src="kpiguide.js?v=20261219v"></script><script src="policy.js?v=20261219v"></script><script src="orgimport.js?v=20261219v"></script><script src="paygroup.js?v=20261219v"></script><script src="salary.js?v=20261219v"></script><script src="setupmove.js?v=20261219v"></script><script src="smartsearch.js?v=20261219v"></script><script src="counsel.js?v=20261219v"></script><script src="advsetup.js?v=20261219v"></script><script src="shift2.js?v=20261219v"></script><script src="empfmt.js?v=20261219v"></script><script src="clientlive.js?v=20261219v"></script><script src="sitebill.js?v=20261219v"></script><script src="cpcore.js?v=20261219v"></script><script src="cportal.js?v=20261219v"></script><script src="sales.js?v=20261219v"></script><script src="quotebk.js?v=20261219v"></script>
+<script src="vision.js?v=20261219v"></script><script src="manualmark.js?v=20261219v"></script><script src="mgrmove.js?v=20261219v"></script><script src="surveil.js?v=20261219v"></script><script src="openpos.js?v=20261219v"></script><script src="simplify.js?v=20261219v"></script><script src="platbill.js?v=20261219v"></script><script src="compoff.js?v=20261219v"></script><script src="inboxreq.js?v=20261219v"></script><script src="inboxins.js?v=20261219v"></script><script src="bankinbox.js?v=20261219v"></script><script src="recruit2.js?v=20261219v"></script><script src="onboard2.js?v=20261219v"></script><script src="uniform2.js?v=20261219v"></script><script src="sitedash.js?v=20261219v"></script><script src="exits2.js?v=20261219v"></script><script src="empreport.js?v=20261219v"></script><script src="mpgate.js?v=20261219v"></script><script src="pslip.js?v=20261219v"></script><script src="modnames.js?v=20261219v"></script><script src="pwa.js?v=20261219v"></script><script src="tracking.js?v=20261219v"></script><script src="trkmon.js?v=20261219v"></script><script src="perms.js?v=20261219v"></script><script src="appui.js?v=20261219v"></script><script src="selfie.js?v=20261219v"></script><script src="punchloc.js?v=20261219v"></script><script src="arwf.js?v=20261219v"></script>
+<script src="myspace.js?v=20261219v"></script><script src="nav2.js?v=20261219v"></script><script src="myself.js?v=20261219v"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>

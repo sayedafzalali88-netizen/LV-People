@@ -42,6 +42,7 @@ const EA=[
  {id:'letter',en:'Issue a letter',hi:'पत्र जारी करें',kw:['letter','letters','issue','warning','notice','show','cause','appointment','experience','relieving','confirmation','पत्र','लेटर'],ok:()=>actOk('letter')&&can('eg_let','A'),
   run:(e,mk,words)=>{ckRun(ACTS.find(a=>a.id==='letter'));prefill(e,(words||[]).filter(w=>w.length>=4&&!['letter','letters','issue','पत्र','लेटर'].includes(w)))}},
  VIEW('let','Letters given','दिए गए पत्र',['letters','letter','पत्र'],'let','ck_letter'),
+ {id:'mgrchg',en:'Change manager (goes for approval; old pending work can move to the new manager)',hi:'मैनेजर बदलें (अप्रूवल से जाएगा; पुराने मैनेजर का लंबित काम नए को जा सकता है)',kw:['manager','mgr','change','reporting','boss','functional','transfer','badlo','मैनेजर','बदलें','बदलाव'],ok:()=>can('employees','E')&&typeof bulkMgrModal==='function',run:e=>bulkMgrModal(e)},
  {id:'edit',en:'Transfer or edit employee (manager, branch, designation, status)',hi:'ट्रांसफ़र या कर्मचारी बदलें (मैनेजर, ब्रांच, पद, स्टेटस)',kw:['edit','update','manager','branch','transfer','tabadla','status','designation','promotion','एडिट','ट्रांसफर','तबादला'],ok:()=>actOk('editemp'),run:e=>ckRun(ACTS.find(a=>a.id==='editemp'),e)},
 
  {id:'task',en:'Give a task',hi:'टास्क दें',kw:['task','tasks','kaam','work','todo','assign','टास्क','काम'],ok:()=>typeof asgNewModal==='function'&&(canManage()||state.role==='manager'),run:e=>{asgNewModal();prefill(e)}},
