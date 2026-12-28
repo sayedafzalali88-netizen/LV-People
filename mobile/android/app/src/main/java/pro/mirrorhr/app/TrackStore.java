@@ -22,7 +22,7 @@ class TrackStore {
     }
 
     /** Today in India as yyyy-MM-dd (same form the app sends in "off"). */
-    static String istDay() {
+    static String istDayPad() {
         Calendar k = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata"));
         return String.format(java.util.Locale.US, "%04d-%02d-%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH));
     }
@@ -34,7 +34,7 @@ class TrackStore {
         /* weekly off, holiday or leave: the app sends these dates in "off", nothing is recorded on them */
         try {
             JSONArray off = new JSONArray(s.getString("off", "[]"));
-            String d = istDay();
+            String d = istDayPad();
             for (int i = 0; i < off.length(); i++) if (d.equals(off.getString(i))) return false;
         } catch (Exception e) { }
         if ("24h".equals(s.getString("mode", "shift"))) return true;
