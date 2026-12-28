@@ -21,10 +21,22 @@ class TrackStore {
         return k.get(Calendar.YEAR) + "-" + (k.get(Calendar.MONTH) + 1) + "-" + k.get(Calendar.DAY_OF_MONTH);
     }
 
+    /** Today in India as yyyy-MM-dd (same form the app sends in "off"). */
+    static String istDay() {
+        Calendar k = Calendar.getInstance(TimeZone.getTimeZone("Asia/Kolkata"));
+        return String.format(java.util.Locale.US, "%04d-%02d-%02d", k.get(Calendar.YEAR), k.get(Calendar.MONTH) + 1, k.get(Calendar.DAY_OF_MONTH));
+    }
+
     /** Is tracking switched On for this person and is it inside a shift window now? */
     static boolean inShift(Context c) {
         SharedPreferences s = p(c);
         if (s.getString("token", "").isEmpty() || !s.getBoolean("on", false)) return false;
+        /* weekly off, holiday or leave: the app sends these dates in "off", nothing is recorded on them */
+        try {
+            JSONArray off = new JSONArray(s.getString("off", "[]"));
+            String d = istDay();
+            for (int i = 0; i < off.length(); i++) if (d.equals(off.getString(i))) return false;
+        } catch (Exception e) { }
         if ("24h".equals(s.getString("mode", "shift"))) return true;
         int m = istMinutes();
         try {
@@ -45,6 +57,7 @@ class TrackStore {
         e.putBoolean("on", r.optBoolean("on", false));
         e.putString("mode", r.optString("mode", "shift"));
         if (r.has("wins")) e.putString("wins", r.optJSONArray("wins").toString());
+        e.putString("off", r.optJSONArray("off") != null ? r.optJSONArray("off").toString() : "[]");
         e.putInt("every_min", Math.max(1, r.optInt("every_min", 2)));
         e.putInt("every_m", Math.max(10, r.optInt("every_m", 50)));
         e.apply();

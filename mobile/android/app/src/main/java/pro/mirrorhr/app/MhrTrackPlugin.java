@@ -32,7 +32,7 @@ public class MhrTrackPlugin extends Plugin {
             boolean cam = ContextCompat.checkSelfPermission(c, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
             boolean notif = Build.VERSION.SDK_INT >= 33 ? ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                     : androidx.core.app.NotificationManagerCompat.from(c).areNotificationsEnabled();
-            o.put("cam", cam).put("notif", notif);
+            o.put("cam", cam).put("notif", notif).put("auto", autoPages().length > 0);
             o.put("fine", fine).put("bg", bg).put("gps", gps).put("act", act).put("batt", batt).put("svc", TrackService.running);
         } catch (Exception e) { }
         return o;
@@ -96,19 +96,47 @@ public class MhrTrackPlugin extends Plugin {
         call.resolve();
     }
 
-    /** openSettings({type}) – type: 'app' (permissions page), 'location', 'battery'. */
+    /** openSettings({type}) – type: 'app' (permissions page), 'location', 'battery' (one Allow box), 'autostart' (the maker's Auto-start page: Oppo, Realme, Xiaomi, Vivo, Huawei). */
     @PluginMethod public void openSettings(PluginCall call) {
         String t = call.getString("type", "app");
-        Intent i;
+        Context c = getContext();
+        Intent i = null;
         if ("location".equals(t)) i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
         else if ("battery".equals(t)) {
-            i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
-        } else i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            if (Build.VERSION.SDK_INT >= 23) i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + c.getPackageName()));
+            else i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+        } else if ("autostart".equals(t)) {
+            for (String[] cn : autoPages()) {
+                Intent x = new Intent().setComponent(new android.content.ComponentName(cn[0], cn[1])).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { c.startActivity(x); call.resolve(); return; } catch (Exception e) { /* this page is not on this phone: try the next */ }
+            }
+        }
+        if (i == null) i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + c.getPackageName()));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { getContext().startActivity(i); } catch (Exception e) {
-            try { getContext().startActivity(new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception e2) { }
+        try { c.startActivity(i); } catch (Exception e) {
+            try { Intent j = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); if (!"battery".equals(t)) j = new Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); c.startActivity(j); } catch (Exception e2) { }
         }
         call.resolve();
+    }
+
+    /** The maker's Auto-start pages. Android has no standard one, so each maker has its own screen. */
+    static String[][] autoPages() {
+        String m = (Build.MANUFACTURER == null ? "" : Build.MANUFACTURER).toLowerCase();
+        if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) return new String[][]{
+            {"com.coloros.safecenter", "com.coloros.safecenter.permission.startup.StartupAppListActivity"},
+            {"com.coloros.safecenter", "com.coloros.safecenter.startupapp.StartupAppListActivity"},
+            {"com.oppo.safe", "com.oppo.safe.permission.startup.StartupAppListActivity"},
+            {"com.oplus.battery", "com.oplus.powermanager.fuelgaue.PowerUsageModelActivity"}};
+        if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) return new String[][]{
+            {"com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"}};
+        if (m.contains("vivo") || m.contains("iqoo")) return new String[][]{
+            {"com.vivo.permissionmanager", "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"},
+            {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity"},
+            {"com.iqoo.secure", "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager"}};
+        if (m.contains("huawei") || m.contains("honor")) return new String[][]{
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"},
+            {"com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"}};
+        return new String[0][];
     }
 
     /** uploadNow() – push saved points and refresh the settings (used before punch-in checks). */

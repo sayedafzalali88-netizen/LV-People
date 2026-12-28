@@ -158,21 +158,20 @@ const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){re
 const buf=()=>jget(BUF,[]);
 const saveBuf=a=>{try{localStorage.setItem(BUF,JSON.stringify(a.slice(-3000)))}catch(e){}};
 let watcher=null,lastPt=null,cfg=null,BG=null,recOn=false;
-function inShift(c){if(!c||!c.on)return false;if(c.mode==='24h')return true;const n=new Date(Date.now()+19800000),m=n.getUTCHours()*60+n.getUTCMinutes();
+/* weekly off, holiday and approved leave (the same rules as attendance): tracking is off on these days */
+function offReason(s,id){try{
+  if(typeof onLeave==='function'&&onLeave(id,s)){const l=LEAVES.find(x=>x.emp===id&&x.st==='approved'&&x.from<=s&&s<=x.to),n=l&&LT[l.type]&&(LT[l.type].name||(LT[l.type].k&&t(LT[l.type].k)));return L('On leave','छुट्टी पर')+(n?': '+n:'')}
+  if(isHoli(s,id))return L('Holiday','छुट्टी का दिन');
+  if(isWO(id,s))return L('Weekly off','साप्ताहिक अवकाश')}catch(e){}return ''}
+function myEmp(){try{return +MYEMP[state.role]||0}catch(e){return 0}}
+function offList(){const id=myEmp(),out=[];if(!id)return out;try{for(let i=0;i<10;i++){const s=addD(TODAY_S,i);if(offReason(s,id))out.push(s)}}catch(e){}return out}
+function offToday(){const id=myEmp();return id?offReason(TODAY_S,id):''}
+function inShift(c){if(!c||!c.on)return false;if(offToday())return false;if(c.mode==='24h')return true;const n=new Date(Date.now()+19800000),m=n.getUTCHours()*60+n.getUTCMinutes();
   /* the employee's own Time Office shift (wins), else the company window */
   if(Array.isArray(c.wins))return c.wins.some(w=>m>=w.from&&m<=w.to);
   const f=String(c.from).split(':'),t=String(c.to).split(':');return m>=+f[0]*60+ +f[1]&&m<=+t[0]*60+ +t[1]}
-function consent(){
-  return new Promise(res=>{
-    if(localStorage.getItem(CONSENT)==='1')return res(true);
-    if(localStorage.getItem(CONSENT)==='0'&&Date.now()-(+localStorage.getItem(CONSENT+'_t')||0)<86400000)return res(false);
-    const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;z-index:2147483100;background:#0b3b36;display:grid;place-items:center;padding:20px;font-family:system-ui';
-    o.innerHTML='<div style="background:#fff;border-radius:16px;padding:22px;max-width:340px;text-align:center"><h2 style="margin:0 0 8px;font-size:19px">'+L('Your location is recorded during duty','ड्यूटी में आपकी लोकेशन दर्ज होती है')+'</h2><p style="font-size:13px;color:#4b5b5a">'+L('Mirror-HR records where you go during your shift hours so your field visits and rounds are counted. Outside shift hours nothing is recorded. Only the people your company allows can see it.','Mirror-HR आपके शिफ़्ट के घंटों में आप कहाँ जाते हैं यह दर्ज करता है, ताकि आपकी फ़ील्ड विज़िट और राउंड गिने जाएँ। शिफ़्ट के बाद कुछ दर्ज नहीं होता। सिर्फ़ वही लोग देख सकते हैं जिन्हें कंपनी ने अनुमति दी है।')+'</p><button id="trkyes" style="width:100%;padding:12px;border:0;border-radius:10px;background:#0b3b36;color:#fff;font-weight:600;font-size:15px">'+L('I agree','मैं सहमत हूँ')+'</button><button id="trkno" style="width:100%;padding:10px;border:0;background:none;color:#0b3b36;margin-top:4px">'+L('Not now','अभी नहीं')+'</button></div>';
-    document.body.appendChild(o);
-    o.querySelector('#trkyes').onclick=()=>{localStorage.setItem(CONSENT,'1');o.remove();res(true)};
-    o.querySelector('#trkno').onclick=()=>{localStorage.setItem(CONSENT,'0');localStorage.setItem(CONSENT+'_t',String(Date.now()));o.remove();res(false)};
-  });
-}
+/* no Yes / No screen any more: the one-time permission screen (perms.js) and the banner on the first screen say it clearly */
+function consent(){return Promise.resolve(true)}
 function sign(on){let b=document.getElementById('trksign');if(!on){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='trksign';b.style.cssText='position:fixed;right:8px;bottom:8px;z-index:2147482400;background:#0b3b36;color:#fff;font:600 11px system-ui;padding:4px 9px;border-radius:12px;opacity:.9';document.body.appendChild(b)}
   b.textContent='● '+L('Tracking On','ट्रैकिंग चालू')}
@@ -218,6 +217,7 @@ async function tick(){
   try{
     if(navigator.onLine!==false){cfg=await rpc('track_my_cfg');localStorage.setItem(CFGK,JSON.stringify(cfg))}else cfg=jget(CFGK,null);
   }catch(e){cfg=jget(CFGK,null)}
+  try{window.TRKBAR&&TRKBAR()}catch(e){}
   if(await nativeTick(cfg))return;
   if(cfg&&inShift(cfg))await startRec(cfg);else await stopRec();
   flush();
@@ -236,7 +236,7 @@ async function nativeTick(c){
     if((!d||d.u!==me||!d.t)&&navigator.onLine!==false){const tok=await rpc('track_device_register');d={u:me,t:tok};localStorage.setItem(NTK,JSON.stringify(d))}
     if(!d||!d.t)return true;
     await P.configure({url:'https://okhikmjugdytahgnddjm.supabase.co',key:'sb_publishable_2rSs43HfAzKoTbqw5_AQkA_7XzAxMv0',token:d.t});
-    await P.setCfg(c);
+    await P.setCfg(Object.assign({},c,{off:offList()}));
     const st=await P.getStatus();
     if(inShift(c)){
       if(!st.fine||!st.act){try{await P.requestPerms()}catch(e){}}
@@ -246,6 +246,16 @@ async function nativeTick(c){
   }catch(e){}
   return true;
 }
+/* ---------- the line on the first screen: under tracking, or off today ---------- */
+const hh=m=>{m=((m%1440)+1440)%1440;const h=Math.floor(m/60),x=m%60,ap=h<12?'am':'pm';return (h%12||12)+':'+String(x).padStart(2,'0')+' '+ap};
+function barHTML(){
+  const c=cfg||jget(CFGK,null);if(!isApp()||!c||!c.on)return '';
+  const why=offToday();
+  if(why)return `<div id="trkbar" style="background:#eef0f2;color:#556;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13px;font-weight:600">○ ${esc(L('Tracking is off today','आज ट्रैकिंग बंद है'))} (${esc(why)})</div>`;
+  let hrs='';if(c.mode==='24h')hrs=L('all day','पूरे दिन');else{const w=Array.isArray(c.wins)&&c.wins[0];const f=String(c.from||'09:00').split(':'),t2=String(c.to||'18:00').split(':');hrs=w?hh(w.from)+' – '+hh(w.to):hh(+f[0]*60+ +f[1])+' – '+hh(+t2[0]*60+ +t2[1])}
+  return `<div id="trkbar" style="background:#dcf5e8;color:#11683f;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13px;font-weight:600">● ${esc(L('You are under tracking during duty hours','आप ड्यूटी के घंटों में ट्रैकिंग में हैं'))} (${esc(hrs)})</div>`}
+window.TRKBAR=function(){const m=document.getElementById('main');if(!m||state.page!=='dashboard'||!isApp())return;const o=m.querySelector('#trkbar'),h=barHTML();if(o)o.remove();if(h)m.insertAdjacentHTML('afterbegin',h)};
+try{const _rb=render;render=function(){const r=_rb.apply(this,arguments);try{const m=document.getElementById('main');if(m&&state.page==='dashboard'&&isApp()){const o=m.querySelector('#trkbar');if(o)o.remove();const h=barHTML();if(h)m.insertAdjacentHTML('afterbegin',h)}}catch(e){}return r}}catch(e){}
 /* ---------- punch-in gate: for people Admin marked "Block punch-in", tracking must be able to run ---------- */
 window.TRKGATE={
   async missing(){
@@ -276,6 +286,7 @@ window.TRKGATE={
 setInterval(tick,5*60*1000);setInterval(()=>{if(recOn)flush()},2*60*1000);
 const _wait=setInterval(()=>{if(window.LIVE&&LIVE.on&&LIVE.profile){clearInterval(_wait);tick()}},3000);
 window.addEventListener('online',()=>setTimeout(()=>{tick()},1500));
+window.TRKTICK=tick;
 window.TRKX={statusOf:statusOf,get TRK(){return TRK},load:load,rpc:rpc,showMap:showMap,ft:ft,today:today,uu:uu,nn:nn,emps:emps};
 document.addEventListener('input',ev=>{const q=ev.target&&ev.target.id==='trkq'?ev.target:null;if(!q)return;(TRK.f=TRK.f||{}).q=q.value;const v=q.value.toLowerCase();document.querySelectorAll('[data-trkq]').forEach(r=>{r.style.display=r.dataset.trkq.includes(v)?'':'none'})});
 document.addEventListener('change',ev=>{const f=ev.target&&ev.target.dataset&&ev.target.dataset.trkf;if(!f)return;(TRK.f=TRK.f||{})[f]=ev.target.value;render()});
