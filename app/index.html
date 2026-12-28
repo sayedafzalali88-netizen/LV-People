@@ -260,8 +260,8 @@ main{padding:24px;max-width:1200px}
 <div id="toast" class="toast hidden"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="offline.js?v=20261219v"></script>
-<script src="kpis.js?v=20261219v"></script>
+<script src="offline.js?v=20261219w"></script>
+<script src="kpis.js?v=20261219w"></script>
 <script>
 /* ---------- i18n ---------- */
 const T = {
@@ -5975,7 +5975,13 @@ function wfStart(o){
   const w=WFD.find(x=>x.id===o.wf&&x.st==='Active')||(o.steps?{id:o.wf||'ADHOC',name:o.wfName||'Chosen approvers',steps:o.steps}:null);if(!w)return null;
   const inst={id:++seq,no:'WFI-'+pad4(WFI.reduce((m,x)=>Math.max(m,+((/(\d+)$/.exec(x.no||'')||[])[1]||0)),+NO_FLOOR['WFI-']||0)+1),wf:w.id,wfName:w.name,type:o.type,subject:o.subject,title:o.title,payload:o.payload,action:o.action,by:o.by,at:TODAY_S,step:-1,status:'Running',opener:o.opener||null,
    steps:(o.steps||w.steps).map(s=>({kind:s.k,role:s.role,multi:s.multi,emps:s.emps||null,emp:s.emp||0,holders:[],decision:'',by:0,at:'',comment:'',task:0,fallback:false})),log:[{at:TODAY_S,by:nm_(o.by),act:'Started'}]};
-  WFI.push(inst);audit('Workflow','Started',inst.no,`${w.id} ${o.title}`);wfNext(inst);return inst}
+  WFI.push(inst);audit('Workflow','Started',inst.no,`${w.id} ${o.title}`);
+  /* Admin starting something for another person: no one needs to approve it, it is approved and applied at once. Admin's own request (subject is Admin) still goes the normal way. */
+  if(state.role==='admin'&&o.by===me()&&o.subject&&o.subject!==o.by){
+   inst.steps.forEach(s=>{Object.assign(s,{decision:'Auto',by:o.by,at:TODAY_S,comment:'Auto-approved (Admin)'})});inst.step=inst.steps.length;
+   inst.log.push({at:TODAY_S,by:nm_(o.by),act:'Auto-approved (Admin)'});inst.status='Approved';inst.auto=true;audit('Workflow','Auto-approved (Admin)',inst.no,`${w.id} ${o.title}`);
+   const a=WF_ACTIONS[inst.action];if(a&&a.approved)a.approved(inst);return inst}
+  wfNext(inst);return inst}
 function wfNext(inst){
   const subj=empById(inst.subject);inst.step++;
   while(inst.step<inst.steps.length){
@@ -13542,7 +13548,7 @@ function bulkMgrModal(pre){const picked=new Set(/^\d+$/.test(String(pre))?[+pre]
   Object.keys(by).forEach(dv=>{const list=by[dv], first=list[0];
    const i=wfStart({wf:'WF-030',type:'Manager Change',subject:first,title:`${L('Manager change','मैनेजर बदलाव')}: ${list.length} ${L('employee(s)','कर्मचारी')}${setMgr?' → '+nm_(+v.mgr):''} (${nm('divisions',+dv)}) · ${v.why.trim()}`,payload:{emps:list,moveTasks:!!v.moveTasks,setMgr,mgr:setMgr?+v.mgr:0,setFm,fm:setFm&&v.fm?+v.fm:0,why:v.why.trim()},action:'mgrchg',by:me(),opener:{page:'employees'}});
    if(i)sent++});
-  close();toast(sent?L('Sent for approval','अप्रूवल के लिए भेजा'):L('The approval workflow WF-030 is not active','अप्रूवल वर्कफ़्लो WF-030 चालू नहीं'));
+  close();toast(sent?(WFI.slice(-sent).every(x=>x.auto)?L('Done: approved by Admin and applied','हो गया: Admin से मंज़ूर होकर लागू'):L('Sent for approval','अप्रूवल के लिए भेजा')):L('The approval workflow WF-030 is not active','अप्रूवल वर्कफ़्लो WF-030 चालू नहीं'));
   if(skip.length)listModal(`${L('Not included','शामिल नहीं')}: ${skip.length}`,skip.map(esc));render()});
  const $$=s=>bg.querySelector(s), codesEl=$$('[name=codes]');
  const shown=()=>{const f={};bg.querySelectorAll('[data-bf]').forEach(s=>f[s.dataset.bf]=s.value);
@@ -16527,11 +16533,11 @@ function hrCatchUp(){if(!ltAll())return;try{
  const _rSp=render;render=function(){if(!depth)MEMO.clear();depth++;try{return _rSp.apply(this,arguments)}finally{if(!--depth)MEMO.clear()}}}
 /*SPEED-END*/
 </script>
-<script src="guide/g0.js?v=20261219v"></script><script src="guide/g1.js?v=20261219v"></script><script src="guide/g2.js?v=20261219v"></script><script src="guide/g3.js?v=20261219v"></script><script src="guide/g4.js?v=20261219v"></script><script src="guide/g5.js?v=20261219v"></script><script src="guide/g6.js?v=20261219v"></script><script src="guide/g7.js?v=20261219v"></script><script src="guide/g8.js?v=20261219v"></script><script src="guide/g9.js?v=20261219v"></script>
-<script src="live.js?v=20261219v"></script>
-<script src="kpiguide.js?v=20261219v"></script><script src="policy.js?v=20261219v"></script><script src="orgimport.js?v=20261219v"></script><script src="paygroup.js?v=20261219v"></script><script src="salary.js?v=20261219v"></script><script src="setupmove.js?v=20261219v"></script><script src="smartsearch.js?v=20261219v"></script><script src="counsel.js?v=20261219v"></script><script src="advsetup.js?v=20261219v"></script><script src="shift2.js?v=20261219v"></script><script src="empfmt.js?v=20261219v"></script><script src="clientlive.js?v=20261219v"></script><script src="sitebill.js?v=20261219v"></script><script src="cpcore.js?v=20261219v"></script><script src="cportal.js?v=20261219v"></script><script src="sales.js?v=20261219v"></script><script src="quotebk.js?v=20261219v"></script>
-<script src="vision.js?v=20261219v"></script><script src="manualmark.js?v=20261219v"></script><script src="mgrmove.js?v=20261219v"></script><script src="surveil.js?v=20261219v"></script><script src="openpos.js?v=20261219v"></script><script src="simplify.js?v=20261219v"></script><script src="platbill.js?v=20261219v"></script><script src="compoff.js?v=20261219v"></script><script src="inboxreq.js?v=20261219v"></script><script src="inboxins.js?v=20261219v"></script><script src="bankinbox.js?v=20261219v"></script><script src="recruit2.js?v=20261219v"></script><script src="onboard2.js?v=20261219v"></script><script src="uniform2.js?v=20261219v"></script><script src="sitedash.js?v=20261219v"></script><script src="exits2.js?v=20261219v"></script><script src="empreport.js?v=20261219v"></script><script src="mpgate.js?v=20261219v"></script><script src="pslip.js?v=20261219v"></script><script src="modnames.js?v=20261219v"></script><script src="pwa.js?v=20261219v"></script><script src="tracking.js?v=20261219v"></script><script src="trkmon.js?v=20261219v"></script><script src="perms.js?v=20261219v"></script><script src="appui.js?v=20261219v"></script><script src="selfie.js?v=20261219v"></script><script src="punchloc.js?v=20261219v"></script><script src="arwf.js?v=20261219v"></script>
-<script src="myspace.js?v=20261219v"></script><script src="nav2.js?v=20261219v"></script><script src="myself.js?v=20261219v"></script>
+<script src="guide/g0.js?v=20261219w"></script><script src="guide/g1.js?v=20261219w"></script><script src="guide/g2.js?v=20261219w"></script><script src="guide/g3.js?v=20261219w"></script><script src="guide/g4.js?v=20261219w"></script><script src="guide/g5.js?v=20261219w"></script><script src="guide/g6.js?v=20261219w"></script><script src="guide/g7.js?v=20261219w"></script><script src="guide/g8.js?v=20261219w"></script><script src="guide/g9.js?v=20261219w"></script>
+<script src="live.js?v=20261219w"></script>
+<script src="kpiguide.js?v=20261219w"></script><script src="policy.js?v=20261219w"></script><script src="orgimport.js?v=20261219w"></script><script src="paygroup.js?v=20261219w"></script><script src="salary.js?v=20261219w"></script><script src="setupmove.js?v=20261219w"></script><script src="smartsearch.js?v=20261219w"></script><script src="counsel.js?v=20261219w"></script><script src="advsetup.js?v=20261219w"></script><script src="shift2.js?v=20261219w"></script><script src="empfmt.js?v=20261219w"></script><script src="clientlive.js?v=20261219w"></script><script src="sitebill.js?v=20261219w"></script><script src="cpcore.js?v=20261219w"></script><script src="cportal.js?v=20261219w"></script><script src="sales.js?v=20261219w"></script><script src="quotebk.js?v=20261219w"></script>
+<script src="vision.js?v=20261219w"></script><script src="manualmark.js?v=20261219w"></script><script src="mgrmove.js?v=20261219w"></script><script src="surveil.js?v=20261219w"></script><script src="openpos.js?v=20261219w"></script><script src="simplify.js?v=20261219w"></script><script src="platbill.js?v=20261219w"></script><script src="compoff.js?v=20261219w"></script><script src="inboxreq.js?v=20261219w"></script><script src="inboxins.js?v=20261219w"></script><script src="bankinbox.js?v=20261219w"></script><script src="recruit2.js?v=20261219w"></script><script src="onboard2.js?v=20261219w"></script><script src="uniform2.js?v=20261219w"></script><script src="sitedash.js?v=20261219w"></script><script src="exits2.js?v=20261219w"></script><script src="empreport.js?v=20261219w"></script><script src="mpgate.js?v=20261219w"></script><script src="pslip.js?v=20261219w"></script><script src="modnames.js?v=20261219w"></script><script src="pwa.js?v=20261219w"></script><script src="tracking.js?v=20261219w"></script><script src="trkmon.js?v=20261219w"></script><script src="perms.js?v=20261219w"></script><script src="appui.js?v=20261219w"></script><script src="selfie.js?v=20261219w"></script><script src="punchloc.js?v=20261219w"></script><script src="arwf.js?v=20261219w"></script>
+<script src="myspace.js?v=20261219w"></script><script src="nav2.js?v=20261219w"></script><script src="myself.js?v=20261219w"></script>
 <script>/* all parts are in: only now the screen shows (no old menu while the last files load) */document.body.classList.add('jsok')</script>
 </body>
 </html>
