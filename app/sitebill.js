@@ -211,6 +211,7 @@ function monthRows(c,ms,H,al){const start=String(c.start||c.from||'').slice(0,7)
     const cap=mon&&mon.cap?`<span class="pill p-ok">${L('Approved','मंज़ूर')} · ${e_(mon.cap.by||'')}</span>`:mon&&mon.capOff?`<span class="pill">${e_(mon.capOff.note||L('Outside the portal','पोर्टल के बाहर'))}</span>`:st==='sub'?`<span class="pill p-warn">${L('Waiting for client','क्लाइंट की प्रतीक्षा')}</span>`:'—';
     const act=[ready&&H?`<button class="btn btn-p btn-s" data-clbgen="${mk}">${L('Generate bill','बिल बनाएँ')}</button>`:'',
       ...done.map(b=>`<button class="btn btn-o btn-s" data-clbpdf="${b.id}">${L('Bill PDF','बिल PDF')}${done.length>1?' · '+e_(b.calc.siteName||unitName(c,b.site)||''):''}</button>`),
+      window.SVR?`<button class="btn btn-o btn-s" data-clsvr="${mk}">📋 ${L('Surveillance report','सर्विलांस रिपोर्ट')}</button>`:'',
       st!=='open'?`<button class="btn btn-o btn-s" data-clattpdf="${mk}">${L('Attendance PDF','अटेंडेंस PDF')}</button>`:'',
       done.length||bs.length?`<button class="btn btn-o btn-s" data-clbgo="${mk}">${L('View','देखें')}</button>`:''].join(' ');
     return `<tr><td><b>${mkName(mk)}</b></td><td>${stPill(st)}</td><td>${cap}</td><td>${done.map(b=>e_(b.no)+(b.ver>1?' v'+b.ver:'')).join(', ')||'—'}</td><td style="text-align:right">${amt?rs(amt):prev?rs(prev)+` <small style="color:var(--muted)">(${L('preview','अनुमान')})</small>`:'—'}</td><td><span class="pill ${s[2]}">${s[1]}</span></td><td style="white-space:nowrap">${act}</td></tr>`}).join('')||`<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">${L('No month yet','अभी कोई महीना नहीं')}</td></tr>`}</tbody></table></div>`}
@@ -334,6 +335,30 @@ function annexDoc(b,c){const s0=b.snap||{rows:[],relief:[],extraRows:[]}, x=b.ca
   <tr><td colspan="3" class="r">Short duties</td><td class="r">${s.short}</td><td></td></tr><tr><td colspan="3" class="r">Extra duties</td><td class="r">${s.extra}</td><td></td></tr></tbody></table>
   ${s0.cap?`<p style="margin-top:14px;padding:10px;border:1px solid #9bc9b4;border-radius:8px;font-size:12.5px"><b>Attendance approved by the client</b> on the client portal: ${e_(s0.cap.by||'')} · ${e_(String(s0.cap.at||'').replace('T',' '))}. The client confirmed that the attendance is correct and the services were received.</p>`:s0.capOff?`<p style="margin-top:14px;font-size:12.5px" class="mut">Attendance approved by the client: ${e_(s0.capOff.note||'')}</p>`:''}</body></html>`}
 
+/* ---------- monthly Surveillance report for the client (no guard names) ---------- */
+async function svReportDoc(c,mk,sid,pm){const rows=(window.SVR||[]).filter(r=>+r.cl===+c.id&&String(r.d||'').slice(0,7)===mk&&(sid==null||+r.site===+sid)&&r.f!=='gcfg');
+  const by=f=>rows.filter(r=>r.f===f), rd=by('round'), gt=by('gate').filter(r=>r.data&&r.data.slot!=null), inc=by('incident').sort((a,b)=>a.d<b.d?-1:1), vs=by('visit').sort((a,b)=>a.d<b.d?-1:1), ho=by('handover'), dl=by('daily');
+  const sites=sitesOf(c).filter(x=>sid==null||+x.id===+sid), nd=new Date(+mk.slice(0,4),+mk.slice(5,7),0).getDate(), days=Array.from({length:nd},(_,i)=>mk+'-'+String(i+1).padStart(2,'0'));
+  const gdone=gt.filter(r=>r.data.slot).length, glate=gt.filter(r=>r.data.late).length, gp=gt.reduce((a,r)=>a+(+r.data.pass||0),0);
+  const open=inc.filter(r=>r.st!=='closed').length, rates=vs.map(r=>+r.data.rate||0).filter(Boolean), avg=rates.length?(rates.reduce((a,b)=>a+b,0)/rates.length).toFixed(1):'—';
+  const sn=r=>{const u=sites.find(x=>+x.id===+r.site);return u?u.name||'':''};
+  const sign=async pth=>{try{if(!(window.LIVE&&LIVE.sb))return '';const u=await LIVE.sb.storage.from('selfies').createSignedUrl(pth,3600);return u.data?u.data.signedUrl:''}catch(e){return ''}};
+  const imgs=async l=>(await Promise.all(l.map(sign))).filter(Boolean).map(u=>`<img src="${u}" style="width:150px;height:112px;object-fit:cover;border-radius:6px;margin:2px">`).join('');
+  let incH='';for(const r of inc){const d=r.data||{};incH+=`<div style="margin:8px 0;page-break-inside:avoid"><b>${e_(r.d)} · ${e_(d.type||'')} · ${e_(d.where||'')} · ${e_(d.sev||'')} · ${r.st==='closed'?'Closed':'Open'}</b>${sites.length>1?' · '+e_(sn(r)):''}<br>${e_(d.text||'')}${d.close?'<br><i>Action: '+e_(d.close.note||'')+'</i>':''}<br>${pm!=='none'?await imgs(d.photos||[]):''}</div>`}
+  let visH='',acts='';for(const r of vs){const d=r.data||{};visH+=`<tr><td>${e_(r.d)}</td><td>${e_(d.pname||'—')}${d.pdesig?' ('+e_(d.pdesig)+')':''}</td><td>${sites.length>1?e_(sn(r))+' · ':''}${d.rate?d.rate+' / 5':'—'}</td></tr>`;(d.acts||[]).forEach(a=>{acts+=`<li>${e_(a.text||'')} — <b>${a.done?'Done':'Open'}</b></li>`})}
+  let sel='';if(pm==='sel'){const l=[];vs.forEach(r=>(r.data.photos||[]).slice(0,2).forEach(x=>l.push(x)));sel=await imgs(l.slice(0,8))}
+  const rowsD=days.map(d=>{const f=(a)=>a.filter(r=>r.d===d).length;return `<tr><td>${d.slice(8)}</td><td class="r">${f(rd)}</td><td class="r">${f(gt.filter(r=>r.data.slot))}</td><td class="r">${gt.filter(r=>r.d===d).reduce((a,r)=>a+(+r.data.pass||0),0)}</td><td class="r">${f(inc)||''}</td></tr>`}).join('');
+  const k=(n,t)=>`<div style="border:1px solid #bbb;border-radius:8px;padding:8px 10px"><b style="font-size:20px;color:#0f766e">${n}</b><br>${t}</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Surveillance report ${e_(c.name)} ${mkName(mk)}</title>${docCss}</head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
+  <h1>Surveillance report — ${e_(c.name)}</h1><p class="mut">${mkName(mk)}${sid!=null?' · '+e_((sites[0]||{}).name||''):sites.length>1?' · all sites':''}</p>
+  <h3>Summary of the month</h3><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${k(rd.length,'Rounds done (checkpoints ticked)')}${k(gdone+(glate?' ('+glate+' late)':''),'Gate register photos sent')}${k(gp,'Gate passes issued')}${k(inc.length+' ('+(inc.length-open)+' closed, '+open+' open)','Incidents')}${k(vs.length,'Field officer visits')}${k(avg+(rates.length?' / 5':''),'Visit rating (average)')}</div>
+  <p class="mut" style="margin-top:8px">Duty handovers recorded: ${ho.length} · Daily reports: ${dl.length}</p>
+  <h3>Day by day</h3><table><thead><tr><th>Day</th><th class="r">Rounds</th><th class="r">Gate register</th><th class="r">Gate passes</th><th class="r">Incidents</th></tr></thead><tbody>${rowsD}</tbody></table>
+  <h3 style="page-break-before:always">Incidents</h3>${incH||'<p class="mut">No incident this month.</p>'}
+  <h3 style="page-break-before:always">Field officer visits</h3>${visH?`<table><thead><tr><th>Date</th><th>Met</th><th>Rating</th></tr></thead><tbody>${visH}</tbody></table>`:'<p class="mut">No visit this month.</p>'}${acts?'<h3>Action points from visits</h3><ul>'+acts+'</ul>':''}${sel?'<h3>Selected photos</h3>'+sel:''}
+  </body></html>`}
+window.svReportDoc=svReportDoc;
+function svReportAsk(c,mk){const ss=sitesOf(c).filter(x=>x.id!=null);openModal(`<h3>${L('Surveillance report','सर्विलांस रिपोर्ट')} · ${e_(c.name)} · ${mkName(mk)}</h3><p style="font-size:12.5px;color:var(--muted)">${L('Guard names are not shown in this report.','इस रिपोर्ट में गार्ड के नाम नहीं आते।')}</p><div class="fgrid"><div><label>${L('Site','साइट')}</label><select class="inp" name="site"><option value="">${L('All sites together','सब साइट का जोड़')}</option>${ss.length>1?ss.map(x=>`<option value="${x.id}">${e_(x.name||'')}</option>`).join(''):''}</select></div><div><label>${L('Photos','फ़ोटो')}</label><select class="inp" name="pm"><option value="sel">${L('Selected','चुनी हुई')}</option><option value="inc">${L('Only incident photos','सिर्फ़ incident की')}</option><option value="none">${L('No photos','कोई नहीं')}</option></select></div></div><div class="acts"><button type="button" class="btn btn-o" data-close>${t_('cancel')}</button><button class="btn btn-p">${L('Make report','रिपोर्ट बनाएँ')}</button></div>`,async(f,close)=>{const v=Object.fromEntries(new FormData(f));close();toast(L('Making the report…','रिपोर्ट बन रही है…'));openDoc(await svReportDoc(c,mk,v.site===''?null:+v.site,v.pm))},false)}
 /* the client's own screen (cportal.js) opens the same invoice and duty sheet, with the company details it was given */
 window.clInvoiceDoc=(b,c,o)=>invoiceDoc(b,c,o);window.clAnnexDoc=(b,c)=>annexDoc(b,c);window.clOpenDoc=openDoc;
 /* ---------- reminders ---------- */
@@ -388,7 +413,7 @@ document.addEventListener('change',ev=>{if(state.page!=='clientlive')return;cons
   if(t.id==='clRs'){S.rsite=+t.value;S.rpost=null;S.rq=(document.getElementById('clRq')||{}).value||S.rq;render();return}
   if(t.id==='clRp')S.rpost=+t.value;
   if(t.id==='clRk')S.rk=t.value;if(t.id==='clRd')S.rd=t.value;if(t.id==='clRq')S.rq=t.value});
-document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const b=ev.target.closest('[data-clbgen],[data-clattpdf],[data-clpayb],[data-clphist],[data-clcell],[data-clmk],[data-cladd],[data-cldel],[data-clsub],[data-cllock],[data-clunlock],[data-clbmake],[data-clbapp],[data-clbdel],[data-clbsent],[data-clbpdf],[data-clbann],[data-clbgo],[data-clgoatt],[data-clpay],[data-clpdel],[data-clbopen]');if(!b)return;
+document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const b=ev.target.closest('[data-clbgen],[data-clattpdf],[data-clsvr],[data-clpayb],[data-clphist],[data-clcell],[data-clmk],[data-cladd],[data-cldel],[data-clsub],[data-cllock],[data-clunlock],[data-clbmake],[data-clbapp],[data-clbdel],[data-clbsent],[data-clbpdf],[data-clbann],[data-clbgo],[data-clgoatt],[data-clpay],[data-clpdel],[data-clbopen]');if(!b)return;
   const d=b.dataset;
   if(d.clbopen){ev.stopPropagation();const C=CL();C.v='view';C.cid=+d.clbopen;C.tab='bill';render();scrollTo(0,0);return}
   const c=curCli();if(!c)return;const H=isHR();
@@ -417,6 +442,7 @@ document.addEventListener('click',ev=>{if(state.page!=='clientlive')return;const
   const mkB=(()=>{const ms=mkList().filter(m=>m<curMk());return ms.includes(S.bmk)?S.bmk:ms[0]})();
   if(d.clbgo){S.bmk=d.clbgo;render();setTimeout(()=>{const x=[...document.querySelectorAll('h3')].find(h=>/Details|विवरण/.test(h.textContent));if(x)x.scrollIntoView({behavior:'smooth'})},50);return}
   if(d.clbgen)return genBill(c,d.clbgen);
+  if(d.clsvr){return svReportAsk(c,d.clsvr)}
   if(d.clattpdf){const M=window.cpoMonthOf&&cpoMonthOf(c,d.clattpdf);if(!M||!window.cpAttDoc)return toast(L('Could not make the sheet','शीट नहीं बनी'));const org=(typeof ORGS!=='undefined'&&ORGS)||{};return openDoc(cpAttDoc(M,{name:c.name,address:c.address||''},{org:org.org||''}))}
   if(d.clpayb){const b=CLBILL.find(x=>+x.id===+d.clpayb);if(H&&b)payModal(c,b);return}
   if(d.clphist){S.phist=S.phist===+d.clphist?null:+d.clphist;render();return}
