@@ -31,6 +31,11 @@ const LINKS={training:['tnset','tnsetup','Training setup','ट्रेनिं
  rewards:['rwset','rwsetup','Rewards setup','रिवॉर्ड्स सेटअप'],pms:['pmset','pmmaster','PMS setup','PMS सेटअप'],
  assets:['astset','astmst','Assets setup','एसेट सेटअप']};
 
+/* a module's setup shows only when the company has that module (the licence): no Stock setup for a company without Stock */
+const GMOD={tnset:'training',crset:'crm',mkset:'marketing',stset:'stock',rwset:'rewards',pmset:'pms',astset:'assets'};
+const TMOD={};GRP.forEach(g=>g.tabs.forEach(t=>TMOD[t]=GMOD[g.id]));
+try{const _sto=settingsTabOn;settingsTabOn=function(k){if(TMOD[k]&&!modOn(TMOD[k]))return false;return _sto.apply(this,arguments)}}catch(e){}
+try{const _nsg=navSections;navSections=function(P){const r=_nsg.apply(this,arguments);if(P!=='settings'||!Array.isArray(r))return r;return r.filter(x=>!(x&&x.tk==='sgrp'&&GMOD[x.tv]&&!modOn(GMOD[x.tv])))}}catch(e){}
 const _rSM=render;
 render=function(){const r=_rSM.apply(this,arguments);
   try{const m=$('#main'), k=LINKS[state.page];
