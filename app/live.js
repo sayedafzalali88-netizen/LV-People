@@ -744,7 +744,7 @@ function closeBar(m){let b=document.getElementById('closeBar');if(b)b.remove();i
 const _render=render;
 render=function(){_render.apply(this,arguments);if(LIVE.on){note();schedule()}};
 const _draw=drawLogin;
-drawLogin=function(){_draw.apply(this,arguments);const box=document.getElementById('loginForm');if(!box||LV.view!=='signin')return;
+drawLogin=function(){_draw.apply(this,arguments);try{document.body.classList.add('lvok')}catch(e){}const box=document.getElementById('loginForm');if(!box||LV.view!=='signin')return;
   box.querySelectorAll('.card').forEach(c=>c.remove());
   const u=document.getElementById('lgU');if(u&&!document.getElementById('lgC')){const lab=u.previousElementSibling;const wrap=document.createElement('div');
     wrap.innerHTML=`<label>${L('Company code','कंपनी कोड')}</label><input class="inp" id="lgC" autocomplete="organization" autocapitalize="characters" spellcheck="false" placeholder="DEMO" style="text-transform:uppercase">`;
@@ -807,7 +807,7 @@ function supportBar(){const old=document.getElementById('supBar');if(old)old.rem
 /*LOADSCREEN-START*/
 let loadTick=null;
 function loadHide(){clearInterval(loadTick);const x=document.getElementById('loadScr');if(x)x.remove()}
-function loadBox(inner){let x=document.getElementById('loadScr');if(!x){x=document.createElement('div');x.id='loadScr';x.setAttribute('role','status');x.style.cssText='position:fixed;inset:0;z-index:100000;background:var(--bg,#eef3f2);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(x)}
+function loadBox(inner){try{document.body.classList.add('lvok')}catch(e){}let x=document.getElementById('loadScr');if(!x){x=document.createElement('div');x.id='loadScr';x.setAttribute('role','status');x.style.cssText='position:fixed;inset:0;z-index:100000;background:var(--bg,#eef3f2);display:flex;align-items:center;justify-content:center;padding:16px';document.body.appendChild(x)}
   x.innerHTML='<div class="card" style="max-width:420px;width:100%;text-align:center;padding:28px 22px">'+inner+'</div>';return x}
 function loadWait(){clearInterval(loadTick);const t0=Date.now();
   loadBox('<style>@keyframes ldspin{to{transform:rotate(360deg)}}</style><div aria-hidden="true" style="width:38px;height:38px;margin:0 auto 14px;border-radius:50%;border:4px solid var(--line,#d8e2e0);border-top-color:var(--teal,#0f766e);animation:ldspin 1s linear infinite"></div><h3 style="margin:0 0 6px;justify-content:center;text-align:center">'+L('Opening your account…','आपका अकाउंट खुल रहा है…')+'</h3><p style="margin:0;color:var(--muted,#667);font-size:13px">'+L('You are signed in. The data is coming, please wait.','आप लॉगिन हैं। डेटा आ रहा है, कृपया रुकें।')+'</p><p id="loadSec" style="margin:10px 0 0;font-size:13px;color:var(--muted,#667)">0 '+L('seconds','सेकंड')+'</p>');
