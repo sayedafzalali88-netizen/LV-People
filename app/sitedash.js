@@ -20,7 +20,8 @@ function stat(c,d){const mk=d.slice(0,7), key=c.id+'|'+d+'|'+(CLDUTY.length)+'|'
 /* man-days of a month up to a day: expected (posts x days) and done (guards present + relief) */
 function mdays(c,d){const mk=d.slice(0,7);let K;try{K=slCalc(c,mk)}catch(e){K=null}const o={full:0,till:0,cur:0,posts:0,sites:[]};if(!K)return o;
  slSitesOf(c).forEach(s=>{const sl=K.slots.filter(x=>+x.site===+s.id);if(!sl.length)return;const q={s,full:0,till:0,cur:0,posts:0};
-  K.dates.forEach(dt=>{sl.forEach(x=>{if(x.a<=dt&&dt<=x.b){q.full+=x.str;if(dt<=d){q.till+=x.str;const y=x.day[dt]||{v:0,r:0};q.cur+=y.v+y.r}if(dt===d)q.posts+=x.str}})});
+  sl.forEach(x=>{q.full+=x.str*x.bdays}); /* K.dates stops at today, so the whole month comes from the days the slot runs */
+  K.dates.forEach(dt=>{sl.forEach(x=>{if(x.a<=dt&&dt<=x.b){if(dt<=d){q.till+=x.str;const y=x.day[dt]||{v:0,r:0};q.cur+=y.v+y.r}if(dt===d)q.posts+=x.str}})});
   ['full','till','cur'].forEach(k=>q[k]=r1(q[k]));o.sites.push(q);['full','till','cur','posts'].forEach(k=>o[k]=r1(o[k]+q[k]))});return o}
 const live=()=>X.my().filter(c=>c.active!==false);
 const foName=c=>{const e=DATA.emps.find(x=>+x.id===+c.fo);return e?e.name:''};
