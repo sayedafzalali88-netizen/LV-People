@@ -37,6 +37,12 @@ const css=`
  #mhrhome .t2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
  #mhrhome .tile{border:0;background:var(--card,#fff);border-radius:14px;padding:14px 8px;font-weight:600;font-size:14px;box-shadow:0 1px 3px #0001;color:inherit;min-height:56px;display:flex;flex-direction:column;align-items:center;gap:6px}
  #mhrhome .tile svg{width:26px;height:26px;color:var(--teal,#0f766e)}
+ #mhrhome h4{margin:16px 2px 8px;font-size:13px;color:var(--muted,#667)}
+ #mhrhome .t3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #mhrhome .t3 .tile{padding:12px 4px;font-size:12.5px;line-height:1.25;min-height:82px;justify-content:flex-start;overflow-wrap:anywhere}
+ #mhrhome .tile.all{background:none;box-shadow:none;border:1.5px dashed var(--teal,#0f766e);color:var(--teal,#0f766e)}
+ #mhrhome .mhn{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;margin:10px 0;font:inherit;color:inherit;text-align:left;min-height:48px}
+ #mhrhome .mhl{margin:10px 0 0}#mhrhome .mhl small{color:var(--muted,#667)}#mhrhome .mhb{display:flex;text-align:center;margin-top:6px}#mhrhome .mhb div{flex:1}#mhrhome .mhb b{display:block;font-size:20px;color:var(--teal,#0f766e)}
  #mhrhome details{margin-top:12px}#mhrhome summary{font-weight:700;font-size:15px;padding:12px;background:var(--card,#fff);border-radius:12px;cursor:pointer}
  /* tables as cards */
  body.mhrph table.mhrc{display:block;border:0}body.mhrph table.mhrc thead{display:none}body.mhrph table.mhrc tbody{display:block}
@@ -50,13 +56,15 @@ const css=`
  .mhrflt{display:none}body.mhrph .mhrflt{display:inline-flex;margin:0 0 10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);border-radius:10px;padding:10px 14px;font-weight:600;min-height:44px;align-items:center}
 }`;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
-const ico={home:'M3 12l9-9 9 9M5 10v10h14V10',inbox:'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.5-6.9A2 2 0 0016.8 4H7.2a2 2 0 00-1.7 1.1z',me:'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8',team:'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',req:'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',more:'M4 6h16M4 12h16M4 18h16',leave:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2',pay:'M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6',att:'M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0'};
+const ico={home:'M3 12l9-9 9 9M5 10v10h14V10',inbox:'M22 12h-6l-2 3h-4l-2-3H2M5.5 5.1L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.5-6.9A2 2 0 0016.8 4H7.2a2 2 0 00-1.7 1.1z',me:'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8',team:'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8M23 21v-2a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',req:'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',more:'M4 6h16M4 12h16M4 18h16',leave:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2',pay:'M6 3h12M6 8h12M6 3h4a5 5 0 010 10H6l8 8',help:'M3 14v-2a9 9 0 0118 0v2M3 14h3v5H3zM18 14h3v5h-3zM18 19a3 3 0 01-3 3h-2',att:'M12 8v4l3 3M21 12a9 9 0 11-18 0 9 9 0 0118 0'};
 const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const Lx=(a,b)=>typeof L==='function'?L(a,b):a;
 function midItem(){
   const r=state.role;
   if(r==='employee')return {p:'profile',ic:ico.me,l:Lx('My Space','मेरा स्पेस')};
   if(r==='manager')return {p:'team',ic:ico.team,l:Lx('Team','टीम')};
+  let e=true;try{e=can('employees','V')}catch(_){}
+  if(!e)return {p:'profile',ic:ico.me,l:Lx('My Space','मेरा स्पेस')};
   return {p:'employees',ic:ico.team,l:Lx('People','लोग')};
 }
 function inboxN(){const tg=document.querySelector('#nav [data-p=inbox] .tag');return tg?parseInt(tg.textContent,10)||0:0}
@@ -92,6 +100,33 @@ function more(){
     else if(k==='role'){const r=document.getElementById('roleSel');const o=['admin','hr','manager','employee'];const n=o[(o.indexOf(r.value)+1)%4];r.value=n;r.dispatchEvent(new Event('change'));closeSb()}};
   sb.appendChild(m);
 }
+/* ---------- Home boxes ----------
+   "My modules": only the modules this person has access to (can() = role right or access profile, and the module is on for the company).
+   A plain employee can open some pages only for his own things (attendance, payslip...): those are in "For me", never in "My modules". */
+const canV=p=>{try{return can(p,'V')}catch(_){return false}};
+const HSKIP=['dashboard','inbox','cockpit','analytics','myspace','mywork','setupck','profile','myasset','myreq','team','openpos','attendance','attreq','locreq','support','settings','licensing','policies'];
+const HORD={work:['employees','timeoffice','payroll','clientlive','recruit','reports','sales','surveil'],field:['sales','surveil','clientlive','employees','timeoffice','payroll','recruit']};
+/* rights on a page beyond one's own data, given by an access profile or by name */
+function given(p){try{const g=SRC.aprof.length&&apIdx().pages[p];if(g&&g.acts.has('V')&&g.scopes.some(x=>x.scope!=='self'))return true;return state.role==='employee'&&!!AP_GIVEN[p]&&AP_GIVEN[p]('V')}catch(_){return false}}
+const OWNP=['payroll','expense','library','leave','training','pms','crm','recruit','decision','engage','rewards'];
+function mods(){const r=state.role;if(r==='platform')return [];
+  const base=p=>((RIGHTS[r]||{})[p]||[]);
+  const ok=p=>{if(HSKIP.includes(p)||p==='reports'||!canV(p))return false;
+    if(r==='admin'||r==='hr')return p!=='leave';
+    if(r==='manager')return p!=='leave'&&(given(p)||!OWNP.includes(p)||base(p).some(a=>a!=='V'&&!(a==='A'&&((RIGHTS.employee||{})[p]||[]).includes('A'))));
+    return given(p)||(!((RIGHTS.employee||{})[p]||[]).includes('V')&&!OWNP.includes(p))};
+  const ids=NAV.map(n=>n.id).filter(ok), ord=r==='admin'||r==='hr'?HORD.work:HORD.field;
+  if(ids.length&&canV('reports'))ids.push('reports');
+  const at=p=>{const i=ord.indexOf(p);return i<0?50:i};
+  return ids.map((p,i)=>[p,i]).sort((a,b)=>at(a[0])-at(b[0])||a[1]-b[1]).map(x=>x[0])}
+const modL=p=>p==='timeoffice'?Lx('Attendance','हाज़िरी'):t(p);
+const modI=p=>p==='payroll'?ico.pay:p==='timeoffice'?ico.att:p==='employees'?ico.team:((NAV.find(n=>n.id===p)||{}).ic||ico.req);
+/* own leave, attendance and payslip open in Employee 360 of oneself: it shows only one's own rows, also to Admin and HR */
+const MINE={leave:'lv',attendance:'att',payroll:'sal'};
+function lvCard(id){try{const b=leaveBalance(id), ks=Object.keys(b).filter(k=>!b[k].na&&!b[k].unl&&b[k].tot>0).slice(0,3);if(!ks.length||!canV('leave'))return '';
+  return `<div class="card mhl"><small>${Lx('My leave balance','मेरी बची छुट्टियाँ')}</small><div class="mhb">${ks.map(k=>`<div><b>${b[k].avail}</b><small>${esc((LT[k]&&LT[k].m&&LT[k].m.name)||k)}</small></div>`).join('')}</div></div>`}catch(_){return ''}}
+function holCard(id){try{const h=HOLI.filter(x=>x[0]>TODAY_S&&isHoli(x[0],id)).sort((a,b)=>a[0]<b[0]?-1:1)[0];if(!h)return '';
+  return `<div class="card mhl"><small>${Lx('Next holiday','अगली छुट्टी')}</small><br><b style="font-size:16px">${esc(h[1])} · ${new Date(h[0]+'T00:00:00').toLocaleDateString(lang==='hi'?'hi-IN':'en-IN',{weekday:'short',day:'numeric',month:'short'})}</b></div>`}catch(_){return ''}}
 function home(){
   const main=document.getElementById('main');if(!main||state.page!=='dashboard'||main.querySelector('#mhrhome'))return;
   const me_=(typeof me==='function')?me():0, e=(typeof empById==='function'&&me_)?empById(me_):null;
@@ -99,23 +134,28 @@ function home(){
   const inT=state.checkedIn,outT=state.checkedOut;
   const st=outT?Lx('Out at ','आउट ')+outT:inT?Lx('In at ','इन ')+inT:Lx('Not punched in yet','अभी पंच इन नहीं');
   const btn=outT?'':inT?`<button class="big out" data-mh="out">${Lx('Punch Out','पंच आउट')}</button>`:`<button class="big" data-mh="in">${Lx('Punch In','पंच इन')}</button>`;
-  const T=(p,ic,l)=>`<button class="tile" data-mhg="${p}">${svg(ic)}${l}</button>`;
+  const T=(p,ic,l,x)=>`<button class="tile${x?' '+x:''}" data-mhg="${p}">${svg(ic)}<span>${l}</span></button>`;
   let team='';
   if(state.role==='manager'){try{const tm=reportees(me_);const pr=tm.filter(x=>TODAY[x.id]&&TODAY[x.id].in).length;team=`<div class="card" style="margin:10px 0"><b>${Lx('My team today','मेरी टीम आज')}</b><div style="display:flex;gap:10px;margin-top:8px"><div style="flex:1;text-align:center"><b style="font-size:22px">${pr}</b><br><small>${Lx('Present','उपस्थित')}</small></div><div style="flex:1;text-align:center"><b style="font-size:22px">${tm.length-pr}</b><br><small>${Lx('Not in yet','अभी नहीं आए')}</small></div></div></div>`}catch(_){}}
   const n=inboxN();
-  const need=n?`<div class="card" style="margin:10px 0"><b>${Lx('Needs your attention','आपका ध्यान चाहिए')}</b> <span class="pill p-bad" style="float:right">${n}</span><br><button class="btn btn-p btn-s" style="margin-top:8px" data-mhg="inbox">${Lx('Open Inbox','Inbox खोलें')}</button></div>`:'';
-  const tiles=state.role==='employee'||state.role==='manager'?`${T('leave',ico.leave,Lx('Apply leave','छुट्टी लगाएँ'))}${T('payroll',ico.pay,Lx('My payslip','मेरी पे-स्लिप'))}${T('attendance',ico.att,Lx('Attendance','हाज़िरी'))}${T('myreq',ico.req,Lx('New request','नई माँग'))}`
-    :`${T('attendance',ico.att,Lx('Attendance','हाज़िरी'))}${T('employees',ico.team,Lx('Employees','कर्मचारी'))}${T('payroll',ico.pay,Lx('Payroll','पेरोल'))}${T('myreq',ico.req,Lx('Requests','माँगें'))}`;
+  const need=n?`<button class="card mhn" data-mhg="inbox"><b>${Lx('Needs your attention','आपका ध्यान चाहिए')}</b><span class="pill p-bad">${n}</span></button>`:'';
+  const ms=mods();
+  const modT=ms.length?`<h4>${Lx('My modules','मेरे मॉड्यूल')}</h4><div class="t3">${ms.slice(0,6).map(p=>T(p,modI(p),esc(modL(p)))).join('')}${T('__menu',ico.more,Lx('All modules','सभी मॉड्यूल'),'all')}</div>`:'';
+  const my=[['leave',ico.leave,Lx('Apply leave','छुट्टी लगाएँ'),1],['attendance',ico.att,Lx('My attendance','मेरी हाज़िरी'),1],['payroll',ico.pay,Lx('My payslip','मेरी पे-स्लिप'),1],
+    ...(ms.length?[]:[['myreq',ico.req,Lx('New request','नई माँग')],['myspace',ico.me,Lx('My Space','मेरा स्पेस')],['support',ico.help,Lx('Support','सहायता')]])].filter(x=>canV(x[0]));
+  const forMe=my.length?`<h4>${Lx('For me','मेरे लिए')}</h4><div class="t3">${my.map(x=>T(x[3]&&canV('myspace')?'@'+x[0]:x[0],x[1],x[2])).join('')}</div>`:'';
+  const extra=ms.length?'':lvCard(me_)+holCard(me_);
   const wrap=document.createElement('div');wrap.id='mhrhome';
   wrap.innerHTML=`<div style="font-size:12px;color:var(--muted)">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:22px;font-weight:700">${Lx('Hi','नमस्ते')}${nm?', '+nm:''}</div>
-   <div class="card" style="margin:10px 0"><b>${Lx('Today','आज')}</b><div style="font-size:20px;font-weight:700;margin-top:4px">${st}</div></div>${btn}${need}${team}<div class="t2">${tiles}</div>`;
+   <div class="card" style="margin:10px 0"><b>${Lx('Today','आज')}</b><div style="font-size:20px;font-weight:700;margin-top:4px">${st}</div></div>${btn}${need}${team}${modT}${forMe}${extra}`;
   const det=document.createElement('details');det.innerHTML=`<summary>${Lx('More on this page','इस पेज पर और')}</summary>`;
   while(main.firstChild)det.appendChild(main.firstChild);
   wrap.appendChild(det);main.appendChild(wrap);
   wrap.onclick=e=>{const b=e.target.closest('[data-mh],[data-mhg]');if(!b)return;
     if(b.dataset.mh==='in'){if(typeof gpsModal==='function')gpsModal()}
     else if(b.dataset.mh==='out'){state.checkedOut=nowStr();toast(t('toast_out'));render()}
-    else{state.page=b.dataset.mhg;try{resetViews()}catch(_){}render();window.scrollTo(0,0)}};
+    else if(b.dataset.mhg==='__menu')openSb();
+    else{const g=b.dataset.mhg, m=g[0]==='@'?g.slice(1):'';state.page=m?'myspace':g;try{resetViews()}catch(_){}if(m){state.msSec=null;state.mst=MINE[m];state['s360_'+MINE[m]]=m+'|mine'}else if(g==='myspace'){state.msSec=null;state.mst='ov'}render();window.scrollTo(0,0)}};
 }
 function cards(){
   document.querySelectorAll('#main table').forEach(tb=>{
