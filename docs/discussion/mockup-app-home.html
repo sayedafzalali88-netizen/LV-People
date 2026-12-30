@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:Inter,"Noto Sans",Arial,sans-serif;color:#15292a;width:1230px}
+.w{padding:22px 24px 10px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;align-items:start}
+.cap{font-size:15px;font-weight:700;margin-bottom:2px}.cs{font-size:12px;color:#5f7779;margin-bottom:9px;min-height:32px;line-height:1.35}
+.ph{background:#dfeaea;border-radius:22px;border:6px solid #223;padding:12px 10px 14px}
+.hi{font-size:18px;font-weight:700;margin-bottom:8px}.c{background:#fff;border-radius:11px;padding:10px 12px;margin-bottom:8px;font-size:13px}
+.c b{font-size:15px;display:block;margin-top:2px}.c small{color:#5f7779;font-size:11.5px}.p{background:#0f766e;color:#fff;text-align:center;border-radius:11px;padding:12px;font-weight:700;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center}.pill{background:#fde7e7;color:#b91c1c;border-radius:9px;padding:2px 8px;font-weight:700;font-size:12px}
+h4{margin:12px 2px 7px;font-size:12px;color:#5f7779;letter-spacing:.03em}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.t{background:#fff;border-radius:11px;padding:10px 3px 9px;text-align:center;font-size:11px;font-weight:600;line-height:1.25;min-height:50px}.t i{display:block;font-style:normal;font-size:19px;margin-bottom:4px}
+.t.a{background:none;border:1.5px dashed #0f766e;color:#0f766e;padding:8px 2px}
+.bal{display:flex;text-align:center}.bal div{flex:1}.bal b{font-size:18px;color:#0f766e}
+.n{margin:6px 24px 24px;border-left:4px solid #0f766e;padding:2px 14px;font-size:14px;line-height:1.75}
+</style><div class="w" id="w"></div><div class="n"><b>Rules</b><br>
+1. "My modules" shows only the modules the person has access to. No access = the box is not there.<br>
+2. If a module is off for the company, nobody sees its box.<br>
+3. At most 6 module boxes. "All modules" opens the full menu, which is also only what the person may see.<br>
+4. "For me" is for everyone and shows only their own leave, attendance and payslip.<br>
+5. A new access right shows its box by itself at the next login. Nothing to set here.</div>
+<script>
+const t=x=>`<div class="t ${x[2]||''}"><i>${x[0]}</i>${x[1]}</div>`,g=a=>`<div class="g">${a.map(t).join('')}</div>`;
+const ME=[['🌴','Apply leave'],['🕘','My attendance'],['🧾','My payslip'],['📝','New request'],['🙂','My Space'],['💬','Support']], ALL=['☰','All modules','a'];
+const P=[
+['Admin','All rights: work boxes first, own work below','Rahul',12,[['👥','Employees'],['🕘','Attendance'],['₹','Payroll'],['🏢','Clients &amp; Sites'],['🧑‍💼','Recruitment'],['📊','Reports'],ALL],ME.slice(0,3)],
+['HR, without Payroll right','Payroll box is not there at all','Priya',5,[['👥','Employees'],['🕘','Attendance'],['🧑‍💼','Recruitment'],['📊','Reports'],ALL],ME.slice(0,3)],
+['Field Officer','Employee who has a few module rights','Kabir',3,[['➕','New Clients'],['🛡️','Daily Surveillance'],['📍','Sites'],ALL],ME.slice(0,3)],
+['Only employee','No module right: only own things','Neha',1,null,ME]];
+w.innerHTML=P.map(p=>{const need=`<div class="c row"><span>Needs your attention</span><span class="pill">${p[3]}</span></div>`;
+return `<div><div class="cap">${p[0]}</div><div class="cs">${p[1]}</div><div class="ph"><div class="hi">Hi, ${p[2]}</div><div class="c"><small>Today</small><b>Not punched in yet</b></div><div class="p">Punch In</div>${need}
+${p[4]?`<h4>MY MODULES</h4>${g(p[4])}`:''}<h4>FOR ME</h4>${g(p[5])}${p[4]?'':`<div class="c" style="margin-top:8px"><small>My leave balance</small><div class="bal" style="margin-top:4px"><div><b>4</b><small>Casual</small></div><div><b>6</b><small>Sick</small></div><div><b>11</b><small>Earned</small></div></div></div><div class="c" style="margin:0"><small>Next holiday</small><b>Republic Day · 26 Jan</b></div>`}</div></div>`}).join('')</script>
