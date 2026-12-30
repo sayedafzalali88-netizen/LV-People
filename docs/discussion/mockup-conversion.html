@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:Inter,"Noto Sans",Arial,sans-serif;color:#15292a;width:1230px}
+.w{padding:26px 34px;display:grid;grid-template-columns:372px 1fr;gap:34px}h3{margin:0 0 10px;font-size:16px}
+.ph{background:#dfeaea;border-radius:22px;border:7px solid #223;padding:16px 11px 20px}.pc{background:#dfeaea;border-radius:14px;padding:20px}
+h1{font-size:19px;margin:0 0 4px}.sub{color:#5f7779;font-size:12.5px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.pc .g{grid-template-columns:repeat(5,1fr) 1.75fr;gap:10px}
+.t{background:#fff;border-radius:11px;padding:11px}.t small{color:#5f7779;font-size:12px;display:block}.t>b{font-size:19px;display:block;margin:5px 0}.go{color:#0f766e;font-size:11.5px}
+.n{border:2px solid #0f766e;padding:10px}.r{margin-top:6px}.r i{font-style:normal;color:#5f7779;font-size:10.5px;display:block}.r b{font-size:18px;color:#0f766e}.r span{font-size:11px;color:#5f7779;margin-left:4px;white-space:nowrap}
+.pc .two{display:flex;gap:18px}.pc .r b{font-size:21px}.pc .r span{font-size:12px}
+.note{margin-top:22px;border-left:4px solid #0f766e;padding:4px 14px;font-size:14px;line-height:1.75}
+</style><div class="w"><div><h3>Phone</h3><div class="ph"><h1>New Clients</h1><div class="sub">Clients tab</div><div class="g" id="a"></div></div></div>
+<div><h3>Computer</h3><div class="pc"><h1>New Clients</h1><div class="sub">Clients tab</div><div class="g" id="b"></div></div>
+<div class="note"><b>How it is counted</b><br>This month: 9 clients first visited in December, 2 of those 9 are live = <b>22%</b><br>Overall: 48 clients visited till today, 11 of them are live = <b>23%</b><br>Live = the client has reached Active Client.<br>A client visited in November who goes live in December counts in November and in Overall.<br>The box follows the field officer filter, like the other boxes.</div>
+<p style="color:#5f7779;font-size:12.5px">Numbers here are examples only.</p></div></div>
+<script>const T=[['Visited',48],['Interested',6],['Quotation',9],['Active Client',11],['Not interested',5]].map(x=>`<div class="t"><small>${x[0]}</small><b>${x[1]}</b><span class="go">See list ›</span></div>`).join('');
+const C='<div class="t n"><small>Conversion</small><div class="two"><div class="r"><i>This month</i><b>22%</b><span>2 of 9</span></div><div class="r"><i>Overall</i><b>23%</b><span>11 of 48</span></div></div></div>';a.innerHTML=b.innerHTML=T+C</script>
