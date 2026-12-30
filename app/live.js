@@ -39,9 +39,27 @@ const sig=(kind,o)=>JSON.stringify(kind==='emps'?[toRow(kind,o),isHRrole()?toPri
 
 /* ---------- load ---------- */
 async function q(t,sel){const r=await sb.from(t).select(sel||'*');if(r.error)throw r.error;return r.data||[]}
+/* every row of a table, 1000 at a time: the first page brings the total, the other pages are asked for together. The order is fixed (ord = a unique key), so no row is missed or read twice.
+   If rows were added or removed while the pages came, they are read again one after the other */
+async function allRows(build,ord,keyOf){
+  const N=1000, pg=(i,cnt)=>{let x=build(cnt?{count:'exact'}:undefined);ord.forEach(c=>{x=x.order(c)});return x.range(i*N,i*N+N-1)};
+  const f=await pg(0,true);if(f.error)throw f.error;let rows=f.data||[];const total=f.count;
+  if(total!=null&&rows.length>=total)return rows;
+  if(total!=null&&rows.length===N){const n=Math.ceil(total/N), out=[rows];
+    for(let i=1;i<n;i+=6){const rs=await Promise.all(Array.from({length:Math.min(6,n-i)},(_,j)=>pg(i+j)));for(const r of rs){if(r.error)throw r.error;out.push(r.data||[])}}
+    rows=[].concat(...out);if(rows.length===total&&new Set(rows.map(keyOf)).size===total)return rows}
+  rows=[];for(let i=0;;i++){const r=await pg(i);if(r.error)throw r.error;rows=rows.concat(r.data||[]);if(!r.data||r.data.length<N)break}
+  const seen=new Map();rows.forEach(r=>seen.set(keyOf(r),r));return [...seen.values()]}
+const getStores=()=>allRows(o=>sb.from('app_store').select('store,key,data',o),['client_id','store','key'],r=>r.store+'\n'+r.key);
+const getAttendance=()=>{const from=PERIODS.length?payKey(PERIODS[0])+'-01':TODAY_S;return allRows(o=>sb.from('attendance').select('employee_id,work_date,in_time,out_time,source',o).gte('work_date',from),['employee_id','work_date'],r=>r.employee_id+'|'+r.work_date)};
+const getKpis=()=>Promise.all([q('kpi_library'),q('client_kpi_pack')]);
+const getAccounts=async()=>isHRrole()?await sb.from('profiles').select('user_id,employee_id,role,active,must_change_password,created_at'):null;
 async function loadLive(){
+  /* everything is asked for together; it is put in place below in the same order as before */
+  const pre={priv:q('employee_private'),att:getAttendance(),stores:getStores(),kpis:getKpis(),acc:getAccounts()};
+  Object.values(pre).forEach(x=>x.catch(()=>{})); /* a failure is reported where the answer is used */
   const [br,dv,dp,fn,dg,em,sd]=await Promise.all([q('branches'),q('divisions'),q('departments'),q('job_functions'),q('designations'),q('employees'),q('sub_divisions')]);
-  let pv=[];try{pv=await q('employee_private')}catch(e){pv=[]}
+  let pv=[];try{pv=await pre.priv}catch(e){pv=[]}
   const pick=(kind,rows,keyOf,build)=>{const old=DATA[kind].slice(), used=new Set();let next=Math.max(0,...old.map(x=>+x.id||0),...rows.map(r=>+r.num_id||0))+1;const out=[];
     rows.sort((a,b)=>(a.num_id||1e9)-(b.num_id||1e9));
     rows.forEach(r=>{let o, id;
@@ -72,7 +90,7 @@ async function loadLive(){
   try{orgCodesFill()}catch(e){}
   if(isHRrole())for(const [t,uuid,n] of LIVE.needNum){await sb.from(t).update({num_id:n}).eq('id',uuid)}
   try{if(typeof accSync==='function')accSync()}catch(e){}
-  await loadAttendance();await loadStores();try{if(typeof salehUnpack==='function')salehUnpack()}catch(e){console.warn('sale history',e)}try{if(BIOP.length)bioProcess()}catch(e){console.warn('bio',e)}await loadKpis();await loadAccounts();try{await pullPortal()}catch(e){console.warn('portal',e)}
+  await loadAttendance(pre.att);await loadStores(pre.stores);try{if(typeof salehUnpack==='function')salehUnpack()}catch(e){console.warn('sale history',e)}try{if(BIOP.length)bioProcess()}catch(e){console.warn('bio',e)}await loadKpis(pre.kpis);await loadAccounts(pre.acc);try{await pullPortal()}catch(e){console.warn('portal',e)}
 }
 
 /* ---------- attendance punches: the attendance table <-> ATT ---------- */
@@ -84,9 +102,8 @@ LIVE.attSnap={};
 const attSig=v=>JSON.stringify({in:v.in||'',out:v.out||'',status:v.status||'',src:v.src||''});
 /* night shift: an out time earlier than the in time is on the next day */
 const outTs=(date,v)=>{if(!v.out)return null;if(v.in&&toMin(v.out)<toMin(v.in))return toTs(addD(date,1),v.out);return toTs(date,v.out)};
-async function loadAttendance(){
-  const from=PERIODS.length?payKey(PERIODS[0])+'-01':TODAY_S;let rows=[], page=0;
-  while(true){const r=await sb.from('attendance').select('employee_id,work_date,in_time,out_time,source').gte('work_date',from).range(page*1000,page*1000+999);if(r.error)throw r.error;rows=rows.concat(r.data||[]);if(!r.data||r.data.length<1000)break;page++}
+async function loadAttendance(pre){
+  const rows=await (pre||getAttendance());
   Object.keys(ATT).forEach(k=>delete ATT[k]);
   rows.forEach(r=>{const n=LIVE.rev.emps[r.employee_id];if(!n)return;ATT[n+'|'+r.work_date]={in:t12(r.in_time),out:t12(r.out_time),src:r.source==='Web'?'GPS selfie':r.source,bio:true}});
   LIVE.attSnap={};Object.keys(ATT).forEach(k=>LIVE.attSnap[k]=attSig(ATT[k]));
@@ -125,8 +142,9 @@ const ref=n=>{try{return eval(n)}catch(e){return undefined}};
 const hasFn=x=>{try{return /^function|=>/.test('')||Object.values(x||{}).some(y=>typeof y==='function')}catch(e){return true}};
 const itemsOf=n=>{const v=ref(n);if(v==null||typeof v!=='object'||hasFn(v)||(Array.isArray(v)&&v.some(x=>x&&typeof x==='object'&&hasFn(x))))return null;const o={};if(Array.isArray(v))v.forEach((x,i)=>{o[x&&x.id!=null?'id:'+x.id:'i:'+i]=x});else Object.keys(v).forEach(k=>o['k:'+k]=v[k]);return o};
 LIVE.stSnap={};
-async function loadStores(){
-  let rows=[], page=0;while(true){const r=await sb.from('app_store').select('store,key,data').range(page*1000,page*1000+999);if(r.error)throw r.error;rows=rows.concat(r.data||[]);if(!r.data||r.data.length<1000)break;page++}
+async function loadStores(pre){
+  const rows=await (pre||getStores());
+  const ppl=sb.rpc('org_people').then(r=>r,e=>({error:e})), flr=sb.rpc('next_floor').then(r=>r,e=>({error:e}));
   const demo=LIVE.client&&LIVE.client.code==='demo';
   /* the sample alteration jobs, manager verifications, highest-bill rows, viva and duplicate-bill lists are not saved anywhere and point to sample people: a real company starts with none */
   if(!demo){for(const f of [()=>ALTJ,()=>ALTC,()=>ATV,()=>BIGB,()=>VIVA,()=>DUPS]){try{f().length=0}catch(e){}}}
@@ -157,8 +175,8 @@ async function loadStores(){
   try{if(mx>=seq)seq=mx+1}catch(e){}
   /* a person may not be able to read every record: the server tells the highest id and task number of the whole company */
   /* who is Admin and HR here, by their real logins; the sample company keeps its sample people */
-  try{const r=await sb.rpc('org_people');if(!r.error&&r.data&&(r.data.admins||[]).length&&!(LIVE.client&&LIVE.client.code==='demo')){ORG_PEOPLE={admins:r.data.admins.map(Number),hrs:(r.data.hrs||[]).map(Number)};applyPeople()}else ORG_PEOPLE=null}catch(e){console.warn('people',e)}
-  try{const r=await sb.rpc('next_floor');if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0;NO_FLOOR={...(r.data.heads||{})}}}catch(e){console.warn('numbers',e)}
+  try{const r=await ppl;if(!r.error&&r.data&&(r.data.admins||[]).length&&!(LIVE.client&&LIVE.client.code==='demo')){ORG_PEOPLE={admins:r.data.admins.map(Number),hrs:(r.data.hrs||[]).map(Number)};applyPeople()}else ORG_PEOPLE=null}catch(e){console.warn('people',e)}
+  try{const r=await flr;if(!r.error&&r.data){const id=+r.data.max_id||0;if(id>=seq)seq=id+1;TSK_FLOOR=+r.data.max_task||0;NO_FLOOR={...(r.data.heads||{})}}}catch(e){console.warn('numbers',e)}
 }
 const mgr0=()=>!!(LIVE.profile&&LIVE.profile.role==='manager');
 /* a person who is not HR cannot write the letter stores: only the acknowledgement of the own letter goes up, through the server function */
@@ -231,8 +249,8 @@ async function syncStores(){
 /* ---------- KPIs: one library kept by Mirror-HR, one pack per client ---------- */
 LIVE.lib={};LIVE.pack={};LIVE.kpiSnap={};
 const kpiKey=k=>JSON.stringify([+k.max,k.active!==false]);
-async function loadKpis(){
-  const [lib,pack]=await Promise.all([q('kpi_library'),q('client_kpi_pack')]);
+async function loadKpis(pre){
+  const [lib,pack]=await (pre||getKpis());
   LIVE.lib={};lib.forEach(r=>LIVE.lib[r.id]=r);LIVE.pack={};pack.forEach(r=>LIVE.pack[r.kpi_id]=r);
   const mods=(LIVE.client&&LIVE.client.modules)||[];
   KPI.length=0;
@@ -428,7 +446,7 @@ bindExtra=function(){_bx3.apply(this,arguments);if(state.page!=='kpilib')return;
 /* ---------- accounts (Settings > Accounts): the real logins ---------- */
 LIVE.prof={};
 const tmpPw=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz',D='23456789',a=new Uint32Array(10);crypto.getRandomValues(a);let p='';for(let i=0;i<8;i++)p+=A[a[i]%A.length];return p+D[a[8]%8]+D[a[9]%8]};
-async function loadAccounts(){if(!isHRrole())return;const r=await sb.from('profiles').select('user_id,employee_id,role,active,must_change_password,created_at');LIVE.prof={};
+async function loadAccounts(pre){if(!isHRrole())return;const r=await (pre||getAccounts());LIVE.prof={};
   (r.data||[]).forEach(p=>{const n=LIVE.rev.emps[p.employee_id];if(n)LIVE.prof[n]=p});
   try{DATA.emps.forEach(e=>{const p=LIVE.prof[e.id], a=ACC[e.id]||(ACC[e.id]={uid:e.code,hist:[],fails:0,lockUntil:0,by:'System'});
     a.uid=e.code;a.status=p?(p.active?'Active':'Closed'):'Closed';a.must=p?p.must_change_password:false;a.tempUntil='';a.created=p?(p.created_at||'').slice(0,10):'';a.roleOver=p&&p.role!==roleOf(e)?p.role:'';a.last=p&&!p.must_change_password?a.last||'yes':'';a.noLogin=!p})}catch(e){}}
