@@ -147,7 +147,7 @@ function home(){
   const extra=ms.length?'':lvCard(me_)+holCard(me_);
   const wrap=document.createElement('div');wrap.id='mhrhome';
   wrap.innerHTML=`<div style="font-size:12px;color:var(--muted)">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:22px;font-weight:700">${Lx('Hi','नमस्ते')}${nm?', '+nm:''}</div>
-   <div class="card" style="margin:10px 0"><b>${Lx('Today','आज')}</b><div style="font-size:20px;font-weight:700;margin-top:4px">${st}</div></div>${btn}${need}${team}${modT}${forMe}${extra}`;
+   <div class="card" style="margin:10px 0"><b>${Lx('Today','आज')}</b><div style="font-size:20px;font-weight:700;margin-top:4px">${st}</div></div>${btn}${window.puHomeBox?puHomeBox():''}${need}${team}${modT}${forMe}${extra}`;
   const det=document.createElement('details');det.innerHTML=`<summary>${Lx('More on this page','इस पेज पर और')}</summary>`;
   while(main.firstChild)det.appendChild(main.firstChild);
   wrap.appendChild(det);main.appendChild(wrap);
