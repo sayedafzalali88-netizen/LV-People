@@ -820,6 +820,8 @@ function supportBar(){const old=document.getElementById('supBar');if(old)old.rem
   const d=document.createElement('div');d.id='supBar';d.style.cssText='background:#fff1c9;border:1px solid #ecd27a;color:#6a4e00;border-radius:10px;padding:9px 14px;font-size:13px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap';
   d.innerHTML=`<span>🛠 ${L('You are in','आप यहाँ हैं')} <b>${esc(LIVE.client.name)}</b> ${L('as','के रूप में')} <b>${L('Support','सपोर्ट')} (${esc(LIVE.support.name)})</b>. ${L('Everything you do is written to the Audit log.','आपका हर काम Audit log में लिखा जाता है।')}</span><a href="#" id="supSwitch" style="color:#6a4e00;text-decoration:underline">${L('Go to another client','दूसरे क्लाइंट में जाएँ')}</a>`;
   m.insertBefore(d,m.firstChild);d.querySelector('#supSwitch').onclick=async e=>{e.preventDefault();try{clearTimeout(syncT);for(let i=0;i<20&&LIVE.busy;i++)await new Promise(r=>setTimeout(r,250));await syncNow()}catch(x){}try{await sb.rpc('support_leave')}catch(x){}location.reload()}}
+/* save what is still waiting, before a refresh (newver.js) */
+window.lvFlush=async()=>{if(!LIVE.on)return;clearTimeout(syncT);for(let i=0;i<20&&LIVE.busy;i++)await new Promise(r=>setTimeout(r,250));await syncNow();return LIVE.err||''};
 {const _rS=render;render=function(){const r=_rS.apply(this,arguments);try{supportBar()}catch(e){}return r}}
 /* ---------- the waiting screen while the data of the account is loaded (after sign in or a page refresh) ---------- */
 /*LOADSCREEN-START*/

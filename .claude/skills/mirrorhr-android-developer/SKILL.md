@@ -27,7 +27,7 @@ The owner is not a software or app developer. Always: say what we do next in one
 - Never commit keystore, passwords, service-account JSON or tokens. Tell the owner where a secret must be stored.
 - Test on a real mid-range phone and a small screen; test offline; test back button; test Hindi.
 - Keep the same Supabase rules: a phone login must never read ERP data it could not read on the web.
-- Bump `?v=` in `app/index.html` and verify the Cloudflare deploy for every web change; the app must keep working if the web assets are older (version check).
+- Bump the version with `tools/bump.sh <version>` (it writes `?v=` in `app/index.html` and `app/version.txt`; open pages show "Refresh" from it) and verify the Cloudflare deploy for every web change; the app must keep working if the web assets are older (version check).
 
 ## Owner needs to provide (ask only when the phase needs it)
 Phase 2: an Android phone (or we use an emulator in the cloud), USB debugging on. Phase 3: Firebase project (free). Phase 6: Google Play developer account, privacy-policy page, app name/logo.

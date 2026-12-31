@@ -7,6 +7,8 @@
   Cache-Control: no-cache
 /
   Cache-Control: no-cache
+/version.txt
+  Cache-Control: no-store
 /*.js
   Cache-Control: no-cache
 /guide/*
