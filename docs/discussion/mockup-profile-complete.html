@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><style>
+body{margin:0;background:#fff;font-family:Inter,"Noto Sans",Arial,sans-serif;color:#15292a;width:1300px}
+.w{padding:22px 24px 10px;display:grid;grid-template-columns:290px 290px 1fr;gap:20px;align-items:start}
+.cap{font-size:15px;font-weight:700;margin-bottom:2px}.cs{font-size:12px;color:#5f7779;margin-bottom:9px;min-height:32px;line-height:1.35}
+.ph{background:#dfeaea;border-radius:22px;border:6px solid #223;padding:12px 10px 14px}.pc{background:#dfeaea;border-radius:12px;border:4px solid #223;padding:16px}
+.hi{font-size:18px;font-weight:700;margin-bottom:8px}.c{background:#fff;border-radius:11px;padding:11px 13px;margin-bottom:8px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.r{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #e6eeee}.r:last-child{border:0}
+small{color:#5f7779;font-size:11.5px}.b{height:8px;border-radius:9px;background:#e3ebeb;overflow:hidden;margin:8px 0}.b i{display:block;height:100%;border-radius:9px}
+.g{background:#15803d}.o{background:#d97706}.d{background:#dc2626}.l{color:#0f766e;font-weight:700;font-size:12px}.ok{color:#15803d;font-weight:700}.wt{color:#92580a;font-weight:700;font-size:12px}
+.p{background:#0f766e;color:#fff;text-align:center;border-radius:11px;padding:11px;font-weight:700;font-size:13px;margin-bottom:8px}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}.k .c{margin:0}.k b{font-size:21px;display:block}.sel{outline:2px solid #0f766e}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid #e6eeee}th{font-size:11.5px;color:#5f7779}td .b{width:80px;margin:0;display:inline-block;vertical-align:middle;margin-right:7px}
+.bt{border:1.5px solid #0f766e;color:#0f766e;border-radius:8px;padding:5px 9px;font-weight:700;font-size:12px;white-space:nowrap}
+.n{margin:6px 24px 24px;border-left:4px solid #0f766e;padding:2px 14px;font-size:14px;line-height:1.75}
+</style><div class="w">
+<div><div class="cap">1. Employee: Home</div><div class="cs">Shows on Home until it is 100%, then goes away</div><div class="ph"><div class="hi">Hi, Neha</div><div class="c"><small>Today</small><br><b>Not punched in yet</b></div><div class="p">Punch In</div>
+<div class="c sel"><div class="row"><b>My profile</b><b style="color:#d97706">60%</b></div><div class="b"><i class="o" style="width:60%"></i></div><div class="row"><small>4 things are left</small><span class="l">Complete now →</span></div></div><div class="c row"><span>Needs your attention</span><b>1</b></div></div></div>
+<div><div class="cap">2. Employee: My profile</div><div class="cs">Tells exactly what is left. A tap opens that form</div><div class="ph"><div class="hi">My profile</div><div class="c"><div class="row"><b>Profile complete</b><b style="color:#d97706">60%</b></div><div class="b"><i class="o" style="width:60%"></i></div>
+<div class="r"><span>Emergency contact</span><span class="l">Fill</span></div><div class="r"><span>Bank proof</span><span class="l">Upload</span></div><div class="r"><span>Education certificate</span><span class="l">Upload</span></div><div class="r"><span>Photo</span><span class="wt">With HR</span></div></div>
+<div class="c"><span class="ok">✓ 6 done</span><br><small>Mobile and address, Education, Bank details, PAN and Aadhaar number, Aadhaar card, PAN card</small></div></div></div>
+<div><div class="cap">3. HR and Admin: Employees page</div><div class="cs">Boxes on top, a "Profile" column in the list. A tap on a box shows only those people</div><div class="pc"><div class="hi">Employees</div>
+<div class="k"><div class="c"><small>Average</small><b>72%</b></div><div class="c"><small>Complete</small><b style="color:#15803d">7</b></div><div class="c sel"><small>Not complete</small><b style="color:#dc2626">11</b></div><div class="c"><small>Waiting for HR</small><b style="color:#d97706">3</b></div></div>
+<div class="c"><div class="row"><b>Not complete (11)</b><span class="bt">🔔 Remind all 11</span></div><table><tr><th>Employee</th><th>Profile</th><th>What is left</th><th></th></tr>
+<tr><td><b>Salim Ansari</b><br><small>E013 · Security Guard</small></td><td><span class="b"><i class="d" style="width:30%"></i></span><b>30%</b></td><td><small>Address, Emergency contact, Bank details, Bank proof +3</small></td><td><span class="bt">Remind</span></td></tr>
+<tr><td><b>Neha Gupta</b><br><small>E006 · Accountant</small></td><td><span class="b"><i class="o" style="width:60%"></i></span><b>60%</b></td><td><small>Emergency contact, Bank proof, Education certificate, Photo</small></td><td><span class="bt">Remind</span></td></tr>
+<tr><td><b>Dev Patel</b><br><small>E010 · Security Guard</small></td><td><span class="b"><i class="o" style="width:90%"></i></span><b>90%</b></td><td><small>Education certificate</small></td><td><span class="bt">Remind</span></td></tr></table></div>
+<small>The same list is in Reports, to download in Excel.</small></div></div>
+</div><div class="n"><b>How the % is counted: 10 things, 10% each</b><br>
+<b>Details (5):</b> Mobile and address · Emergency contact · Education · Bank details · PAN and Aadhaar number<br>
+<b>Documents (5):</b> Aadhaar card · PAN card · Bank proof · Photo · Education certificate<br>
+1. A thing counts only after HR approves it. Until then it says "With HR".<br>
+2. Experience letter and other papers are not counted, because a fresher does not have them.<br>
+3. An employee sees only their own %. HR and Admin see everyone's. "Remind" sends a message to the employee's Inbox.</div>
