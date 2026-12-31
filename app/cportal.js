@@ -98,7 +98,10 @@ function screenHTML(v,S,pv){
   else if(S.tab==='req')body=`<div class="clg"><div style="min-width:0">${reqTable(v,v.reqs,pv,true)}</div><div>${reqForm(v,pv)}<p style="font-size:12px;color:var(--muted)">${L('Your request goes to the field officer of the site. If it is not solved in time, it goes to the branch head, then HR.','आपका अनुरोध साइट के फ़ील्ड ऑफ़िसर के पास जाता है। समय पर हल न हो तो ब्रांच हेड, फिर HR के पास।')}</p></div></div>`;
   else if(S.tab==='users')body=`<div class="card tw"><p style="font-size:13px;color:var(--muted);margin-top:0">${L('A Site Head sees the bills only when you turn it on here.','साइट हेड को बिल तभी दिखते हैं जब आप यहाँ चालू करें।')}</p><table class="tbl"><thead><tr><th>${L('Site head','साइट हेड')}</th><th>${L('Sites','साइट')}</th><th>${L('Last login','आख़िरी लॉगिन')}</th><th>${L('Sees bills','बिल देखें')}</th></tr></thead><tbody>${v.users.map(u=>`<tr><td><b>${e_(u.name)}</b>${u.active?'':` <span class="pill p-bad">${L('Off','बंद')}</span>`}</td><td>${e_(u.sites.join(', '))}</td><td>${u.last?fd(u.last):L('Not yet','अभी नहीं')}</td><td><label style="display:flex;gap:6px;margin:0;font-weight:400"><input type="checkbox" data-cpobill="${e_(u.id)}" ${u.bills?'checked':''} ${pv?'disabled':''}> ${u.bills?L('Yes','हाँ'):L('No','नहीं')}</label></td></tr>`).join('')}</tbody></table></div>`;
   return `<div class="cpo-nav" role="tablist">${tabs.map(([k,l])=>`<button type="button" role="tab" data-cpotab="${k}" class="${S.tab===k?'on':''}">${l}</button>`).join('')}</div><div class="cpo-in">${body}</div>`}
-function topHTML(v,me){return `<div class="cpo-top"><div><small>${e_(v.org.org||v.company||'')} · ${L('Client screen','क्लाइंट स्क्रीन')}</small><h2>${e_(v.client.name)}</h2></div>
+/* the logo of the security company: it comes with the login (portal_me); in HR's preview it is the ERP's own */
+const okLogo=x=>typeof x==='string'&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x);
+const cpLogo=()=>{const h=window.clientLogoImg?clientLogoImg(44):'';return h?`<span style="float:left;background:#fff;border-radius:8px;padding:4px 6px 0;margin-right:12px;line-height:0">${h}</span>`:''};
+function topHTML(v,me){return `<div class="cpo-top"><div>${cpLogo()}<small>${e_(v.org.org||v.company||'')} · ${L('Client screen','क्लाइंट स्क्रीन')}</small><h2>${e_(v.client.name)}</h2></div>
   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:13px">${e_(v.me.name)} · <b>${v.me.role==='admin'?L('Client Admin','क्लाइंट एडमिन'):L('Site Head','साइट हेड')}</b>${v.me.role==='site'?' · '+e_(v.me.sites.join(', ')):''}</span>
   <button type="button" class="btn btn-s" data-cpolang>${lang==='hi'?'English':'हिंदी'}</button>${me?`<button type="button" class="btn btn-s" data-cpopw>${L('Password','पासवर्ड')}</button><button type="button" class="btn btn-s" data-cpoout>${L('Logout','लॉगआउट')}</button>`:''}</div></div>`}
 
@@ -185,6 +188,7 @@ function draw(){let root=document.getElementById('cpo');if(!root){root=document.
   const y=scrollY;root.innerHTML=topHTML(v,true)+(CPO.err?`<div class="cpo-in" style="padding-bottom:0"><div class="card" style="color:var(--bad)">${e_(CPO.err)}</div></div>`:'')+screenHTML(v,CPO.S,false)+(CPO.busy?`<div style="position:fixed;bottom:14px;right:14px" class="pill p-teal">${L('Loading…','लोड हो रहा है…')}</div>`:'');scrollTo(0,y)}
 window.cpoReload=()=>load();
 window.cpoStart=function(user,me){CPO.me=me;window.LIVE.portal=me;LIVE.on=false;
+  if(okLogo(me&&me.logo))ORGS.logo=me.logo;else delete ORGS.logo;
   ['login','app'].forEach(id=>{const x=document.getElementById(id);if(x)x.classList.add('hidden')});
   try{document.title=(me.company||'')+' · '+L('Client screen','क्लाइंट स्क्रीन')}catch(e){}
   draw();load();
