@@ -326,7 +326,7 @@ function annexDoc(b,c){const s0=b.snap||{rows:[],relief:[],extraRows:[]}, x=b.ca
   if(b.site!=null&&s0.slots){const xs=s0.slots.filter(f), sm=k=>r2(xs.reduce((a,y)=>a+(+y[k]||0),0));Object.assign(s,{req:sm('req'),done:sm('done'),short:sm('short'),extra:sm('extra')})}
   const sc=b.site==null&&new Set((s0.rows||[]).map(r=>r.site)).size>1, cs=r=>sc?` · ${e_(r.siteName||'')}`:'';
   return `<!doctype html><html><head><meta charset="utf-8"><title>Annexure ${e_(b.no||'')}</title>${docCss}</head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
-  <h1>Duty annexure — ${e_(c.name)}${b.site!=null?' · '+e_(x.siteName||''):''}</h1><p class="mut">${mkName(b.mk)} · Invoice ${e_(b.no||'Draft')} · Strength ${x.str} · Days ${s.days||x.bdays}</p>
+  ${window.clientLogoImg?clientLogoImg(56):''}<h1>Duty annexure — ${e_(c.name)}${b.site!=null?' · '+e_(x.siteName||''):''}</h1><p class="mut">${mkName(b.mk)} · Invoice ${e_(b.no||'Draft')} · Strength ${x.str} · Days ${s.days||x.bdays}</p>
   <table><thead><tr><th>#</th><th>Guard</th><th>Code</th><th class="r">Duties</th><th class="r">Absent</th></tr></thead><tbody>
   ${s.rows.map((r,i)=>`<tr><td>${i+1}</td><td>${e_(r.name)}${cs(r)}</td><td>${e_(r.code||'')}</td><td class="r">${r.duty}</td><td class="r">${r.ab||''}</td></tr>`).join('')}
   ${s.relief.map(r=>`<tr><td></td><td>${e_(r.name)} (relief)${cs(r)}</td><td>${e_(r.code||'')}</td><td class="r">${r.n}</td><td></td></tr>`).join('')}
@@ -350,7 +350,7 @@ async function svReportDoc(c,mk,sid,pm){const rows=(window.SVR||[]).filter(r=>+r
   const rowsD=days.map(d=>{const f=(a)=>a.filter(r=>r.d===d).length;return `<tr><td>${d.slice(8)}</td><td class="r">${f(rd)}</td><td class="r">${f(gt.filter(r=>r.data.slot))}</td><td class="r">${gt.filter(r=>r.d===d).reduce((a,r)=>a+(+r.data.pass||0),0)}</td><td class="r">${f(inc)||''}</td></tr>`}).join('');
   const k=(n,t)=>`<div style="border:1px solid #bbb;border-radius:8px;padding:8px 10px"><b style="font-size:20px;color:#0f766e">${n}</b><br>${t}</div>`;
   return `<!doctype html><html><head><meta charset="utf-8"><title>Surveillance report ${e_(c.name)} ${mkName(mk)}</title>${docCss}</head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
-  <h1>Surveillance report — ${e_(c.name)}</h1><p class="mut">${mkName(mk)}${sid!=null?' · '+e_((sites[0]||{}).name||''):sites.length>1?' · all sites':''}</p>
+  ${window.clientLogoImg?clientLogoImg(56):''}<h1>Surveillance report — ${e_(c.name)}</h1><p class="mut">${mkName(mk)}${sid!=null?' · '+e_((sites[0]||{}).name||''):sites.length>1?' · all sites':''}</p>
   <h3>Summary of the month</h3><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">${k(rd.length,'Rounds done (checkpoints ticked)')}${k(gdone+(glate?' ('+glate+' late)':''),'Gate register photos sent')}${k(gp,'Gate passes issued')}${k(inc.length+' ('+(inc.length-open)+' closed, '+open+' open)','Incidents')}${k(vs.length,'Field officer visits')}${k(avg+(rates.length?' / 5':''),'Visit rating (average)')}</div>
   <p class="mut" style="margin-top:8px">Duty handovers recorded: ${ho.length} · Daily reports: ${dl.length}</p>
   <h3>Day by day</h3><table><thead><tr><th>Day</th><th class="r">Rounds</th><th class="r">Gate register</th><th class="r">Gate passes</th><th class="r">Incidents</th></tr></thead><tbody>${rowsD}</tbody></table>

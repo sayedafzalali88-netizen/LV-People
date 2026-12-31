@@ -122,7 +122,7 @@ window.cpAttDoc=function(M,cli,org){const E=x=>String(x==null?'':x).replace(/[&<
   .t{width:auto;min-width:60%}.t td,.t th{text-align:left}.r{text-align:right!important}.ok{border:1px solid #9bc9b4;border-radius:6px;padding:8px}
   .sg{display:flex;justify-content:space-between;margin-top:46px}.sg div{border-top:1px solid #333;padding-top:4px;width:30%;text-align:center}
   @page{size:A4 landscape;margin:10mm}@media print{button{display:none}}</style></head><body><button onclick="print()" style="float:right">Print / Save PDF</button>
-  <h1>${L('Attendance sheet','अटेंडेंस शीट')} · ${E(mkName(M.mk))}</h1><div>${E(org.org||'')} → <b>${E(cli.name)}</b>${cli.address?' · '+E(cli.address):''}</div>
+  ${window.clientLogoImg?clientLogoImg(50):''}<h1>${L('Attendance sheet','अटेंडेंस शीट')} · ${E(mkName(M.mk))}</h1><div>${E(org.org||'')} → <b>${E(cli.name)}</b>${cli.address?' · '+E(cli.address):''}</div>
   <div style="color:#555">P ${L('present','हाज़िर')} · A ${L('absent','ग़ैरहाज़िर')} · WO ${L('week off','साप्ताहिक छुट्टी')} · ½ ${L('half day','आधा दिन')} · · ${L('not marked','दर्ज नहीं')}</div>
   ${sites}${ap}<div class="sg"><div>${L('Field officer','फ़ील्ड ऑफ़िसर')}</div><div>${L('Client (sign and stamp)','क्लाइंट (हस्ताक्षर व मुहर)')}</div><div>${L('For','की ओर से')} ${E(org.org||'')}</div></div></body></html>`};
 window.cpoMonthOf=(c,mk)=>{try{return buildLocal(c,{role:'admin',sites:[],bills:true,name:''},mk).month}catch(e){return null}};
