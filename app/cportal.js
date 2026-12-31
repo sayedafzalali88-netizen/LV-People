@@ -200,7 +200,7 @@ const att=()=>{const o={};try{Object.keys(ATT).forEach(k=>{const a=ATT[k];if(a)o
 function buildLocal(c,as,mk){const emps={}, dz={};DATA.emps.forEach(e=>emps[e.id]={name:e.name,code:e.code,desig:e.desig,mobile:e.mobile||''});(DATA.desigs||[]).forEach(d=>dz[d.id]=d.name);
   const users=(CPO.users[c.id]&&CPO.users[c.id].list)||CPO.demo[c.id]||[];
   return cpBuild({u:as,cli:c,maps:CLMAP,duty:typeof CLDUTY!=='undefined'?CLDUTY:[],mon:typeof CLMON!=='undefined'?CLMON:[],bills:typeof CLBILL!=='undefined'?CLBILL:[],pays:typeof CLPAY!=='undefined'?CLPAY:[],emps,desigs:dz,att:att(),
-    reqs:CPO.reqs.filter(r=>+r.cl===+c.id),users,org:{org:ORGS.org,address:ORGS.address,gstin:ORGS.gstin,bank:ORGS.bank},today:T0(),mk})}
+    reqs:CPO.reqs.filter(r=>+r.cl===+c.id),users,org:{org:ORGS.org,address:ORGS.address,gstin:ORGS.gstin,bank:ORGS.bank,pan:ORGS.pan,stCode:ORGS.stCode,sac:ORGS.sac,lhPhone:ORGS.lhPhone,lhEmail:ORGS.lhEmail,website:ORGS.website,invTerms:ORGS.invTerms},today:T0(),mk})}
 function preview(c,as){const P=CPO.prev={c,as,S:{tab:'home',site:'',mk:null},v:null};
   const root=document.createElement('div');root.className='cpo-pv';document.body.appendChild(root);
   const ctx={S:P.S,pv:true,v:()=>P.v,draw:()=>dr(),load:()=>dr()};

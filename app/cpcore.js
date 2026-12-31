@@ -109,7 +109,8 @@ function build(I){
   return{
     me:{name:s_(u.name,80),role:admin?'admin':'site',bills:seeBills,sites:vis.map(s=>s_(s.name||'Main site',80))},
     client:{name:s_(c.name,120),address:s_(c.address,300),gstin:s_(c.gstin,20),person:s_(c.person,80),mobile:s_(c.mobile,15),sl:vis.map(s=>({id:sid(s),name:s_(s.name,80),address:s_(s.address,200)}))},
-    org:{org:s_(org.org,120),address:s_(org.address,300),gstin:s_(org.gstin,20),bank:s_(org.bank,200)},
+    org:{org:s_(org.org,120),address:s_(org.address,300),gstin:s_(org.gstin,20),bank:s_(org.bank,200),
+      ...(seeBills?{pan:s_(org.pan,20),stCode:s_(org.stCode,4),sac:s_(org.sac,12).replace(/[^0-9A-Za-z]/g,''),lhPhone:s_(org.lhPhone,60),lhEmail:s_(org.lhEmail,120),website:s_(org.website,120),invTerms:s_(org.invTerms,3000)}:{})},
     today:T,sites,
     month:{mk,st,dates,sites:asite,all:vis.length===all.length,
       sub:mon&&mon.subBy&&st!=='open'?{by:s_((emps[mon.subBy]||{}).name,80),at:s_(mon.subAt,16)}:null,

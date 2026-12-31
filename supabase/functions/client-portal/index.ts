@@ -52,7 +52,7 @@ async function view(req: Request, body: Record<string, unknown>) {
   if (!cli || cli.active === false) throw new Err("Your company's service is not active here", 403);
   const [maps, duty, mon, bills, pays, orgR, dg, reqR, usersR] = await Promise.all([
     store(cid, "CLMAP"), store(cid, "CLDUTY", cl), store(cid, "CLMON", cl), store(cid, "CLBILL", cl), store(cid, "CLPAY", cl),
-    sb.from("app_store").select("key,data").eq("client_id", cid).eq("store", "ORGS").in("key", ["k:org", "k:address", "k:gstin", "k:bank"]),
+    sb.from("app_store").select("key,data").eq("client_id", cid).eq("store", "ORGS").in("key", ["k:org", "k:address", "k:gstin", "k:bank", "k:pan", "k:stCode", "k:sac", "k:lhPhone", "k:lhEmail", "k:website", "k:invTerms"]),
     sb.from("designations").select("id,num_id,name").eq("client_id", cid),
     sb.from("portal_requests").select("*").eq("client_id", cid).eq("cl", cl).order("id", { ascending: false }).limit(200),
     pu.role === "admin" ? sb.from("portal_users").select("user_id,name,role,sites,bills,last_login,active").eq("client_id", cid).eq("cl", cl) : Promise.resolve({ data: [] }),
