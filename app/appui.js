@@ -125,7 +125,7 @@ const modI=p=>p==='payroll'?ico.pay:p==='timeoffice'?ico.att:p==='employees'?ico
 const MINE={leave:'lv',attendance:'att',payroll:'sal'};
 function lvCard(id){try{const b=leaveBalance(id), ks=Object.keys(b).filter(k=>!b[k].na&&!b[k].unl&&b[k].tot>0).slice(0,3);if(!ks.length||!canV('leave'))return '';
   return `<div class="card mhl"><small>${Lx('My leave balance','मेरी बची छुट्टियाँ')}</small><div class="mhb">${ks.map(k=>`<div><b>${b[k].avail}</b><small>${esc((LT[k]&&LT[k].m&&LT[k].m.name)||k)}</small></div>`).join('')}</div></div>`}catch(_){return ''}}
-function holCard(id){try{const h=HOLI.filter(x=>x[0]>TODAY_S&&isHoli(x[0],id)).sort((a,b)=>a[0]<b[0]?-1:1)[0];if(!h)return '';
+function holCard(id){try{const h=(window.myHolis?myHolis(id,TODAY_S):HOLI).filter(x=>x[0]>TODAY_S).sort((a,b)=>a[0]<b[0]?-1:1)[0];if(!h)return '';
   return `<div class="card mhl"><small>${Lx('Next holiday','अगली छुट्टी')}</small><br><b style="font-size:16px">${esc(h[1])} · ${new Date(h[0]+'T00:00:00').toLocaleDateString(lang==='hi'?'hi-IN':'en-IN',{weekday:'short',day:'numeric',month:'short'})}</b></div>`}catch(_){return ''}}
 function home(){
   const main=document.getElementById('main');if(!main||state.page!=='dashboard'||main.querySelector('#mhrhome'))return;

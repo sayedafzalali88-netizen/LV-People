@@ -85,7 +85,7 @@ const _r=render;render=function(){const r=_r.apply(this,arguments);
       the profile change requests. Its Actions (same as My work and the search box) and Insights (same as the Inbox and Analytics) are gone.
    c. The summary screens of Recruitment, Training (division participation) and Library are on the Reports page, above
       the module's reports, not as a tab of the module.
-   d. Clearer names: Late-entry window, Close PMS month, Holiday names, Holiday calendar.
+   d. Clearer names: Late-entry window, Close PMS month, Holiday bank, Holiday calendar.
    ===================================================================================== */
 (function(){
 const div=h=>{const d=document.createElement('div');d.innerHTML=h;return d};
@@ -130,7 +130,7 @@ try{const _tt=trainingTabs;trainingTabs=function(){const a=_tt.apply(this,argume
 window.libHideReport=()=>rOk('library')&&DASH.library[0]();
 
 /* ---------- d. clearer names ---------- */
-Object.assign(NEWT,{close:['Late-entry window','देर से एंट्री की खिड़की'],hbank:['Holiday names','छुट्टियों के नाम'],hcal:['Holiday calendar','छुट्टियों का कैलेंडर']});
+Object.assign(NEWT,{close:['Late-entry window','देर से एंट्री की खिड़की'],hbank:['Holiday bank','छुट्टी बैंक'],hcal:['Holiday calendar','छुट्टियों का कैलेंडर']});
 Object.assign(T.en,{pm_close:'Close PMS month'});Object.assign(T.hi,{pm_close:'PMS महीना बंद करें'});
 
 /* old places open the new ones */
