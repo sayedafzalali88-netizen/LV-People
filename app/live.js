@@ -34,7 +34,10 @@ function toRow0(kind,o){const M=LIVE.map, c=LIVE.profile.client_id;
     manager_id:o.mgr?(M.emps[+o.mgr]||null):null,education:nz(o.edu),education_detail:nz(o.edu2),functional_manager_id:o.fm?(M.emps[+o.fm]||null):null,level:+o.level||1,status:o.status||'Working',lwd:nz(o.lwd),active:o.active!==false,caste:nz(o.caste),marital_status:nz(o.marital),weekly_off:nz(o.wo),emergency:em,
     /* values without a column of their own are kept in extra; what is already there stays */
     extra:o.bio?{...(o.xtra||{}),bio:String(o.bio)}:Object.fromEntries(Object.entries(o.xtra||{}).filter(([k])=>k!=='bio'))}}
-function toPriv(o){return{client_id:LIVE.profile.client_id,ctc:+o.ctc||0,pan:nz(o.pan),aadhaar:nz(o.aadhaar),uan:nz(o.uan),esi:nz(o.esi),bank_name:nz(o.bank),ifsc:nz(o.ifsc),account_no:nz(o.acc),father_name:nz(o.father),emp_type:nz(o.etype),bank_branch:nz(o.bbranch),pay_mode:nz(o.paymode)}}
+function toPriv(o){return{client_id:LIVE.profile.client_id,ctc:+o.ctc||0,pan:nz(o.pan),aadhaar:nz(o.aadhaar),uan:nz(o.uan),esi:nz(o.esi),bank_name:nz(o.bank),ifsc:nz(o.ifsc),account_no:nz(o.acc),father_name:nz(o.father),emp_type:nz(o.etype),bank_branch:nz(o.bbranch),pay_mode:nz(o.paymode),address:addrOut(o)}}
+/* current and permanent address: one value on the private row (only the person and HR read it) */
+const ADDR=['c_line','c_s','c_d','c_y','c_pin','p_same','p_line','p_s','p_d','p_y','p_pin'];
+function addrOut(o){const a={};ADDR.forEach(k=>{if(o[k])a[k]=o[k]});return a}
 const sig=(kind,o)=>JSON.stringify(kind==='emps'?[toRow(kind,o),isHRrole()?toPriv(o):null]:toRow(kind,o));
 
 /* ---------- load ---------- */
@@ -81,7 +84,7 @@ async function loadLive(){
   pick('emps',em,codeKey,(o,r)=>{const p=pv.find(z=>z.employee_id===r.id)||{}, ec=r.emergency||[];
     Object.assign(o,{code:r.code,name:r.name,edu:r.education||'',edu2:r.education_detail||'',mobile:r.mobile||'',email:r.email||'',dob:r.dob||'',gender:r.gender||'',doj:r.doj||'',branch:LIVE.rev.branches[r.branch_id]||'',division:LIVE.rev.divisions[r.division_id]||'',subdiv:LIVE.rev.subdivs[r.sub_division_id]||'',dept:LIVE.rev.depts[r.department_id]||'',func:LIVE.rev.functions[r.function_id]||'',desig:LIVE.rev.desigs[r.designation_id]||'',
       level:r.level||1,status:r.status||'Working',lwd:r.lwd||'',active:r.active,caste:r.caste||o.caste||'',marital:r.marital_status||'',wo:r.weekly_off||'',xtra:r.extra||{},bio:(r.extra&&r.extra.bio)||'',
-      ctc:+p.ctc||0,pan:p.pan||'',aadhaar:p.aadhaar||'',uan:p.uan||'',esi:p.esi||'',bank:p.bank_name||'',ifsc:p.ifsc||'',acc:p.account_no||'',father:p.father_name||'',etype:p.emp_type||'',bbranch:p.bank_branch||'',paymode:p.pay_mode||'',
+      ctc:+p.ctc||0,pan:p.pan||'',aadhaar:p.aadhaar||'',uan:p.uan||'',esi:p.esi||'',bank:p.bank_name||'',ifsc:p.ifsc||'',acc:p.account_no||'',father:p.father_name||'',etype:p.emp_type||'',bbranch:p.bank_branch||'',paymode:p.pay_mode||'',...(p.address&&Object.keys(p.address).length?Object.fromEntries(ADDR.map(k=>[k,p.address[k]||''])):{}),
       ec1_name:(ec[0]||{}).name||'',ec1_rel:(ec[0]||{}).relation||'',ec1_mob:(ec[0]||{}).mobile||'',ec2_name:(ec[1]||{}).name||'',ec2_rel:(ec[1]||{}).relation||'',ec2_mob:(ec[1]||{}).mobile||'',
       hist:o.hist||[],lvlHist:o.lvlHist||[{from:'0000-00',lvl:r.level||1,desig:LIVE.rev.desigs[r.designation_id]||''}],createdAt:o.createdAt||(r.created_at||'').slice(0,10),fm:o.fm||''})});
   DATA.emps.forEach(o=>{const r=em.find(z=>z.id===LIVE.map.emps[o.id]);o.mgr=r&&r.manager_id&&LIVE.rev.emps[r.manager_id]?String(LIVE.rev.emps[r.manager_id]):'';o.fm=r&&r.functional_manager_id&&LIVE.rev.emps[r.functional_manager_id]?String(LIVE.rev.emps[r.functional_manager_id]):''});
