@@ -14212,7 +14212,8 @@ function esslCard(){
    Keys that are the user's own settings (sign-in, pins, recent searches, the menu) stay. */
 const VIEW_KEEP=new Set(['role','page','sess','checkedIn','checkedOut','approvals','myReq','navOpen','navPage','navG','navSub','_navPg','sgSeen','ckpins','ckrecent','ckrecentEmp','esBusy','gt','msFrom']);
 let VIEW0=null;window.PAGE_RESET=window.PAGE_RESET||[];
-const viewCopy=v=>{try{return v==null||typeof v!=='object'?v:JSON.parse(JSON.stringify(v))}catch(e){return v}};
+/* a Set, Map or Date stays what it is: JSON would turn a Set into a plain object, and the page that uses it would not open */
+const viewCopy=v=>v==null||typeof v!=='object'?v:v instanceof Set?new Set(v):v instanceof Map?new Map(v):v instanceof Date?new Date(v):Array.isArray(v)?v.map(viewCopy):Object.getPrototypeOf(v)===Object.prototype?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,viewCopy(x)])):v;
 addEventListener('load',()=>{VIEW0={};Object.keys(state).forEach(k=>{VIEW0[k]=viewCopy(state[k])})});
 /* an add-on with its own page state registers it here, so it starts fresh as well */
 window.viewReset=o=>{const z={};Object.keys(o).forEach(k=>z[k]=viewCopy(o[k]));PAGE_RESET.push(()=>{Object.keys(o).forEach(k=>{if(!(k in z))delete o[k]});Object.keys(z).forEach(k=>o[k]=viewCopy(z[k]))})};
