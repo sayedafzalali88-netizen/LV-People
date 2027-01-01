@@ -2,10 +2,10 @@
    Mirror One: one tab in the left menu, under Clients & Sites, in place of the module groups.
    It opens one page with every module the person's menu would have listed, as phone-app icons.
    sbEnhance (index.html) hands over the menu blocks it has already checked for access (oneTake), so nothing
-   new can be opened from here. A person with fewer than MIN modules keeps them straight in the menu.
+   new can be opened from here. The pages that only the old My Space page listed (a plain employee's tasks, polls,
+   votes) come from nwCards (nav2.js); My Space itself is out of the menu and an old link to it opens this page.
    ===================================================================================== */
 (function(){
-const MIN=4;
 const esc_=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GEM='M6 3h12l4 6-10 12L2 9zM2 9h20M12 21L8 9l4-6 4 6z', RUPEE='M6 4h12M6 9h12M6 4h4a5 5 0 010 9H6l8 8', SLIDE='M4 6h10M18 6h2M4 12h2M10 12h10M4 18h8M16 18h4M14 4v4M8 10v4M14 16v4';
 /* colours of an icon: light end, deep end (white reads on both) */
@@ -16,6 +16,9 @@ const CG={people:CO.workforce,time:CO.timeoffice,perf:CO.pms,biz:CO.assets,admin
 const ORD=['people','time','perf','biz','admin'];
 const GOF={team:'people',openpos:'people',trkmon:'admin',policies:'admin',licensing:'admin'};
 const canV=p=>{try{return can(p,'V')}catch(e){return false}};
+/* pages that hold only the person's own things when they have no other section: they open in Employee 360, so they need no icon here */
+const OWN=['leave','attreq','payroll','pms','expense','training','library'];
+const own360=p=>OWN.includes(p)&&!secs(p).length;
 const secs=p=>{try{return navSections(p)}catch(e){return[]}};
 let ONE=null;
 const pageOf=el=>el.dataset.p||(el.dataset.first||'').split('|')[0];
@@ -26,15 +29,28 @@ window.oneTake=function(blocks){ONE=null;if(state.role==='platform')return;
   const mine=blocks.filter(x=>{if(x.hide||x.cs||!x.els[0]||x.els[0].classList.contains('nav-me'))return false;const p=pageOf(x.els[0]);return p==='team'||(p!=='analytics'&&!['home','me'].includes(x.g))});
   /* Analytics is a tab of the Dashboard now: its old menu row only led there */
   const an=blocks.filter(x=>x.els[0]&&pageOf(x.els[0])==='analytics');
-  const mods=[];mine.forEach(x=>{const el=x.els[0], k=el.dataset.ng, G=k?NAVMODS.find(g=>(g.h?g.h[0]:g.ids[0])===k):null, ps=(G?G.ids:[pageOf(el)]).filter(canV), title=clean(el.textContent);
+  let mods=[];mine.forEach(x=>{const el=x.els[0], k=el.dataset.ng, G=k?NAVMODS.find(g=>(g.h?g.h[0]:g.ids[0])===k):null, ps=(G?G.ids:[pageOf(el)]).filter(p=>canV(p)&&!own360(p)), title=clean(el.textContent);
     /* Administration is a heading, not a module: each of its pages is one icon */
     (G&&G.h&&G.h[0]==='Administration'?ps.map(p=>[[p],t(p)]):[[ps,title]]).forEach(([pp,tt])=>{if(pp.length)mods.push({key:pp.join('+'),pages:pp,title:tt,grp:GOF[pp[0]]||SB_PG[pp[0]]||'biz'})})});
   mods.forEach(m=>{if(!ORD.includes(m.grp))m.grp='biz'});
-  if(mods.length<MIN)return;
+  /* what the old My Space page also listed, so that nothing is left without a way to it */
+  try{const have=new Set(mods.flatMap(m=>m.pages));
+    /* three modules or fewer given by the menu (a guard's Daily Surveillance): they stay straight in the menu */
+    if(mods.length<=3){mods=[];mine.length=0}
+    /* the pages under Clients & Sites have their own row in the menu */
+    blocks.filter(x=>x.cs&&!x.hide).forEach(x=>{const k=x.els[0].dataset.ng, G=k&&NAVMODS.find(g=>(g.h?g.h[0]:g.ids[0])===k);(G?G.ids:[pageOf(x.els[0])]).forEach(p=>have.add(p))});
+    const HOME=['support','reports','myreq','myspace','dashboard','inbox'], to=mods.find(m=>m.pages.includes('timeoffice')), extra=[];
+    nwCards().forEach(c=>{const ps=[...new Set(c.items.map(i=>i.p))].filter(p=>!have.has(p)&&!own360(p)&&!HOME.includes(p)&&!(window.csMapped&&csMapped()&&(window.CSP||[]).includes(p)));if(!ps.length)return;
+      if(to&&ps.every(p=>['attreq','locreq','attendance','leave'].includes(p))){to.pages=to.pages.concat(ps);to.key=to.pages.join('+');ps.forEach(p=>have.add(p));return}
+      ps.forEach(p=>have.add(p));extra.push({key:ps.join('+'),pages:ps,title:c.title,grp:GOF[ps[0]]||SB_PG[ps[0]]||'biz'})});
+    if(!have.has('openpos')&&canV('openpos')&&state.role==='employee')extra.push({key:'openpos',pages:['openpos'],title:t('openpos'),grp:'people'});
+    extra.forEach(m=>{if(!ORD.includes(m.grp))m.grp='biz';mods.push(m)})}catch(e){console.warn('mirror one list',e)}
+  {const i=blocks.findIndex(x=>x.els[0]&&pageOf(x.els[0])==='mywork');if(i>=0){blocks[i].els.forEach(el=>el.remove());blocks.splice(i,1)}}
+  if(!mods.length)return;
   ONE=mods;mine.concat(an).forEach(x=>{x.hide=true});
   const cur=mods.find(m=>m.pages.includes(state.page)), from=state.msFrom&&state.msFrom.p===state.page, b=document.createElement('button');
   b.type='button';b.id='oneTab';b.className=(state.page==='one'||(cur&&!from))?'on':'';
-  b.innerHTML=`${svg(GEM)}<span>Mirror One<small>${cur?esc_(cur.title):mods.length+' '+L('modules','मॉड्यूल')}</small></span><em>›</em>`;
+  b.innerHTML=`${svg(GEM)}<span>Mirror One<small>${cur?esc_(cur.title):mods.length+' '+L('modules','मॉड्यूल')}</small></span>${(n=>n?`<i class="tag" title="${n} ${L('waiting','बाकी')}">${n>999?'999+':n}</i>`:'')(mods.reduce((a,m)=>a+waitOf(m),0))}<em>›</em>`;
   b.onclick=()=>sbGo('one');blocks.push({g:'home',els:[b],i:9999,one:true});
   /* after the last row of Home, before the other parts of the menu */
   blocks.sort((p,q)=>(p.g==='home'?0:1)-(q.g==='home'?0:1))};
@@ -85,7 +101,7 @@ function bindPage(){const m=document.getElementById('main');bindTiles(m);const r
 
 try{Object.keys(RIGHTS).forEach(r=>{RIGHTS[r].one=r==='platform'?[]:['V']})}catch(e){console.error('mirror one',e)}
 try{Object.assign(T.en,{one:'Mirror One'});Object.assign(T.hi,{one:'Mirror One'});const _ph=placeholder;placeholder=function(P){return P==='one'?'<div id="onePage"></div>':_ph.apply(this,arguments)}}catch(e){console.error('mirror one',e)}
-try{const _r=render;render=function(){hidePop();closeSw();const r=_r.apply(this,arguments);try{const m=document.getElementById('main');
+try{const _r=render;render=function(){hidePop();closeSw();if(state.page==='mywork'){state.page='one';state.msFrom=null}const r=_r.apply(this,arguments);try{const m=document.getElementById('main');
   /* the menu is drawn after the page, so the icons are filled in here, when the list of modules is known */
   if(state.page==='one'){const d=m.querySelector('#onePage');if(d){d.outerHTML=page();bindPage();const tt=document.getElementById('mhrttl');if(tt)tt.textContent='Mirror One'}}
   else if(ONE){const c=ONE.find(x=>x.pages.includes(state.page));if(c){
@@ -100,7 +116,7 @@ try{const _r=render;render=function(){hidePop();closeSw();const r=_r.apply(this,
 
 const st=document.createElement('style');st.textContent=`
 #nav #oneTab{margin-top:10px;padding:9px 12px;border-radius:12px;background:linear-gradient(120deg,#0f8a7f,#3568c4);color:#fff;font-weight:700;font-size:14px;gap:11px;width:100%}
-#nav #oneTab span{flex:1;min-width:0}#nav #oneTab small{display:block;font-weight:500;font-size:11px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nav #oneTab em{font-style:normal;font-size:16px}
+#nav #oneTab span{flex:1;min-width:0}#nav #oneTab small{display:block;font-weight:500;font-size:11px;opacity:.9;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nav #oneTab .tag{font-style:normal;background:#E9C54A;color:#2B2200;margin-left:0}#nav #oneTab em{font-style:normal;font-size:16px}
 #nav #oneTab:hover{filter:brightness(1.08)}#nav #oneTab.on{box-shadow:0 0 0 2px #E9C54A}
 .one-p{border-radius:16px;padding:18px 20px 22px;min-height:60vh;background:linear-gradient(135deg,color-mix(in srgb,#2f9fc0 11%,var(--card)),color-mix(in srgb,#8a63e8 10%,var(--card)) 60%,color-mix(in srgb,#e88a4a 11%,var(--card)))}
 .one-h{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:12px}.one-h h1{margin:0;font-size:22px;flex:1}.one-h .inp{max-width:300px;margin:0}

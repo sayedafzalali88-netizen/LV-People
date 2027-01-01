@@ -38,7 +38,7 @@ function cards(){const mine=state.role==='employee'?NAV.map(n=>n.id).filter(p=>c
   NAV.forEach(n=>{const p=n.id;if(used.has(p)||SKIP.includes(p)||(cs&&CSP.includes(p))||!canV(p)||(mine&&!mine.includes(p)))return;const ss=navSections(p);
     out.push({key:p,title:t(p),grp:SB_PG[p]||'biz',items:ss.length?ss.map(s=>({p,tk:s.tk,tv:s.tv,label:s.label,sub:'',n:pend()[p+'|'+s.tv]||0})):[{p,tk:'',tv:'',label:t(p),sub:'',n:0}],n:pend()[p]||0})});
   return out}
-window.nwPend=pend;
+window.nwPend=pend;window.nwCards=cards;
 window.myWorkCount=()=>{try{return hasWork()?cards().reduce((a,c)=>a+c.n,0):0}catch(e){return 0}};
 
 let CARDS=[];

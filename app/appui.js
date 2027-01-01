@@ -61,10 +61,10 @@ const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const Lx=(a,b)=>typeof L==='function'?L(a,b):a;
 function midItem(){
   const r=state.role;
-  if(r==='employee')return {p:'profile',ic:ico.me,l:Lx('My Space','मेरा स्पेस')};
+  if(r==='employee')return {p:'profile',ic:ico.me,l:Lx('Employee 360','एम्प्लॉई 360')};
   if(r==='manager')return {p:'team',ic:ico.team,l:Lx('Team','टीम')};
   let e=true;try{e=can('employees','V')}catch(_){}
-  if(!e)return {p:'profile',ic:ico.me,l:Lx('My Space','मेरा स्पेस')};
+  if(!e)return {p:'profile',ic:ico.me,l:Lx('Employee 360','एम्प्लॉई 360')};
   return {p:'employees',ic:ico.team,l:Lx('People','लोग')};
 }
 function inboxN(){const tg=document.querySelector('#nav [data-p=inbox] .tag');return tg?parseInt(tg.textContent,10)||0:0}
@@ -142,7 +142,7 @@ function home(){
   const ms=mods();
   const modT=ms.length?`<h4>${Lx('My modules','मेरे मॉड्यूल')}</h4><div class="t3">${ms.slice(0,6).map(p=>T(p,modI(p),esc(modL(p)))).join('')}${T('__menu',ico.more,Lx('All modules','सभी मॉड्यूल'),'all')}</div>`:'';
   const my=[['leave',ico.leave,Lx('Apply leave','छुट्टी लगाएँ'),1],['attendance',ico.att,Lx('My attendance','मेरी हाज़िरी'),1],['payroll',ico.pay,Lx('My payslip','मेरी पे-स्लिप'),1],
-    ...(ms.length?[]:[['myreq',ico.req,Lx('New request','नई माँग')],['myspace',ico.me,Lx('My Space','मेरा स्पेस')],['support',ico.help,Lx('Support','सहायता')]])].filter(x=>canV(x[0]));
+    ...(ms.length?[]:[['myreq',ico.req,Lx('New request','नई माँग')],['myspace',ico.me,Lx('Employee 360','एम्प्लॉई 360')],['support',ico.help,Lx('Support','सहायता')]])].filter(x=>canV(x[0]));
   const forMe=my.length?`<h4>${Lx('For me','मेरे लिए')}</h4><div class="t3">${my.map(x=>T(x[3]&&canV('myspace')?'@'+x[0]:x[0],x[1],x[2])).join('')}</div>`:'';
   const extra=ms.length?'':lvCard(me_)+holCard(me_);
   const wrap=document.createElement('div');wrap.id='mhrhome';

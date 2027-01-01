@@ -164,9 +164,9 @@ document.addEventListener('input',ev=>{if(ev.target.id!=='opQ')return;S.q=ev.tar
 function setTab(){const o=ops(), E=can('settings','E')||can('settings','A')||isHR(), dis=E?'':'disabled';
   const sw=(k,en,hi,hen,hhi)=>`<label class="op-sw"><input type="checkbox" name="${k}" ${o[k]?'checked':''} ${dis}><span><b>${L(en,hi)}</b><small>${L(hen,hhi)}</small></span></label>`;
   const V=vacs();
-  return `<p style="color:var(--muted);font-size:13px;margin:6px 0 12px">${L('Open vacancies of Recruitment show to every employee in My Space › Open Positions. Choose here what they see and can do.','भर्ती की खुली वैकेंसी हर कर्मचारी को My Space › खुली वैकेंसी में दिखती हैं। यहाँ तय करें कि वे क्या देखें और क्या करें।')}</p>
+  return `<p style="color:var(--muted);font-size:13px;margin:6px 0 12px">${L('Open vacancies of Recruitment show to every employee in Mirror One › Open Positions. Choose here what they see and can do.','भर्ती की खुली वैकेंसी हर कर्मचारी को Mirror One › खुली वैकेंसी में दिखती हैं। यहाँ तय करें कि वे क्या देखें और क्या करें।')}</p>
    <form id="opSetF"><div class="card"><div class="op-sws">
-    ${sw('on','Show Open Positions in My Space','My Space में खुली वैकेंसी दिखाएँ','Off: nobody sees the page.','बंद: पेज किसी को नहीं दिखेगा।')}
+    ${sw('on','Show Open Positions in Mirror One','Mirror One में खुली वैकेंसी दिखाएँ','Off: nobody sees the page.','बंद: पेज किसी को नहीं दिखेगा।')}
     ${sw('notice','Bell notice when a new vacancy opens','नई वैकेंसी पर घंटी की सूचना','Goes to every active employee, once per vacancy.','हर सक्रिय कर्मचारी को, हर वैकेंसी पर एक बार।')}
     ${sw('apply','Employees can say "I\'m interested"','कर्मचारी "मुझे रुचि है" कह सकें','HR gets an internal candidate; the reporting manager is told.','HR को अंदरूनी उम्मीदवार मिलता है; रिपोर्टिंग मैनेजर को बताया जाता है।')}
     ${sw('sal','Show the salary range','सैलरी रेंज दिखाएँ','From the salary structure of the post (vacancy level to next level), or what you type on a vacancy below.','पद के सैलरी स्ट्रक्चर से (वैकेंसी लेवल से अगले लेवल तक), या नीचे वैकेंसी पर लिखी रेंज।')}
