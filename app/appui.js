@@ -19,19 +19,27 @@ const css=`
  body.mhrph #sb{padding-bottom:96px;overflow-y:auto}
  body.mhrph main{padding:12px 12px 92px}
  body.mhrph header{padding:8px 12px;gap:8px;min-height:52px}
- #mhrttl{font-weight:700;font-size:17px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #mhrttl{font-weight:700;font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  body.mhrph header .sp{display:none}
- #mhrbn{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card,#fff);border-top:1px solid var(--line,#e3e7ea);display:flex;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px))}
- #mhrbn button{flex:1;border:0;background:none;color:var(--muted,#667);font:600 11px system-ui,sans-serif;padding:4px 2px;min-height:48px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
- #mhrbn button svg{width:24px;height:24px}
- #mhrbn button.on{color:var(--teal,#0f766e)}
- #mhrbn .bdg{position:absolute;top:0;left:55%;background:#b91c1c;color:#fff;border-radius:10px;font-size:10px;padding:1px 5px}
+ /* the two bars of the phone: the company's theme colour (green in our own theme), the open page in the theme's accent (gold) */
+ body.mhrph,#mhrbn{--bar:linear-gradient(120deg,color-mix(in srgb,var(--sb-bg,#0b3b3a) 72%,var(--teal,#0f766e)),color-mix(in srgb,var(--sb-bg,#0b3b3a) 12%,var(--teal,#0f766e)))}
+ body.mhrph header{background:var(--bar);border-bottom:0;color:#fff;box-shadow:0 2px 10px rgba(8,43,42,.22)}
+ body.mhrph header .ic{color:#fff;background:none}
+ #mhrttl{display:flex;align-items:center;gap:10px}#mhrttl svg{width:26px;height:30px;flex:none}#mhrttl b{line-height:1.1;font-size:18px}#mhrttl small{display:block;font-size:11px;font-weight:500;color:#F2D67C;margin-top:2px}
+ #mhrttl .tx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+ #mhrbn{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--bar);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 12px rgba(8,43,42,.22)}
+ #mhrbn button{flex:1;min-width:0;border:0;border-radius:0;background:none;color:#D5E9E6;font:600 11.5px system-ui,sans-serif;padding:2px 1px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative}
+ #mhrbn button .pl{display:flex;align-items:center;justify-content:center;width:52px;height:30px;border-radius:16px;transition:background .15s}
+ #mhrbn button .tl{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+ #mhrbn button svg{width:22px;height:22px}
+ #mhrbn button.on{color:#fff;background:none}#mhrbn button.on .pl{background:var(--bar-on,#F0CB5B);color:var(--bar-ont,#1F2A12)}
+ #mhrbn .bdg{position:absolute;top:-2px;left:calc(50% + 6px);background:#c81e1e;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
  body.mhrph .ps-fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
  body.mhrph .ps-win{left:8px;right:8px;width:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));height:calc(100dvh - 170px)}
  #mhrmore{display:none}
- body.mhrph #mhrmore{display:block;margin:12px;padding:10px;border-top:1px solid var(--line,#e3e7ea)}
+ body.mhrph #mhrmore{display:block;margin:12px;padding:10px;border-top:1px solid rgba(255,255,255,.22);color:#E3F0EE}
  #mhrmore button,#mhrmore select{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 6px;font-size:15px;color:inherit;min-height:48px}
- #mhrmore button.out{color:#b91c1c}
+ #mhrmore button.out{color:#FFB0A8;font-weight:600}
  #mhrhome .big{display:block;width:100%;border:0;border-radius:14px;padding:16px;font-size:18px;font-weight:700;color:#fff;background:#0f766e;margin:10px 0}
  #mhrhome .big.out{background:#b45309}
  #mhrhome .t2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
@@ -61,10 +69,10 @@ const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const Lx=(a,b)=>typeof L==='function'?L(a,b):a;
 function midItem(){
   const r=state.role;
-  if(r==='employee')return {p:'profile',ic:ico.me,l:Lx('Employee 360','एम्प्लॉई 360')};
+  if(r==='employee')return {p:'profile',ic:ico.me,l:Lx('My 360','मेरा 360')};
   if(r==='manager')return {p:'team',ic:ico.team,l:Lx('Team','टीम')};
   let e=true;try{e=can('employees','V')}catch(_){}
-  if(!e)return {p:'profile',ic:ico.me,l:Lx('Employee 360','एम्प्लॉई 360')};
+  if(!e)return {p:'profile',ic:ico.me,l:Lx('My 360','मेरा 360')};
   return {p:'employees',ic:ico.team,l:Lx('People','लोग')};
 }
 function inboxN(){const tg=document.querySelector('#nav [data-p=inbox] .tag');return tg?parseInt(tg.textContent,10)||0:0}
@@ -74,16 +82,18 @@ function bar(){
   if(!on){if(b)b.remove();return}
   const mid=midItem();
   const items=[{p:'dashboard',ic:ico.home,l:Lx('Home','होम')},{p:'inbox',ic:ico.inbox,l:Lx('Inbox','इनबॉक्स'),n:inboxN()},mid,{p:'myreq',ic:ico.req,l:Lx('Requests','माँगें')},{p:'__more',ic:ico.more,l:Lx('More','और')}];
-  const html=items.map(i=>`<button data-bn="${i.p}" class="${state.page===i.p?'on':''}">${svg(i.ic)}${i.n?`<span class="bdg">${i.n>99?'99+':i.n}</span>`:''}<span>${i.l}</span></button>`).join('');
+  /* Employee 360 opens as its own page; any page that is not on the bar belongs to More */
+  const pg=state.page==='myspace'&&mid.p==='profile'?'profile':state.page, onP=items.some(i=>i.p===pg)?pg:'__more';
+  const html=items.map(i=>`<button data-bn="${i.p}" class="${onP===i.p?'on':''}"${onP===i.p?' aria-current="page"':''}><span class="pl">${svg(i.ic)}</span>${i.n?`<span class="bdg">${i.n>99?'99+':i.n}</span>`:''}<span class="tl">${i.l}</span></button>`).join('');
   if(!b){b=document.createElement('nav');b.id='mhrbn';document.body.appendChild(b);b.onclick=e=>{const x=e.target.closest('[data-bn]');if(!x)return;const p=x.dataset.bn;if(p==='__more'){openSb();return}state.page=p;try{resetViews()}catch(_){}render();window.scrollTo(0,0)}}
   if(b.dataset.h!==html){b.innerHTML=html;b.dataset.h=html}
 }
 function titleBar(){
   const h=document.querySelector('header');if(!h)return;let t=document.getElementById('mhrttl');
   if(!t){t=document.createElement('span');t.id='mhrttl';const sp=h.querySelector('.sp');h.insertBefore(t,sp||null)}
-  let name='';try{name=state.page==='dashboard'?'Mirror-HR':(typeof t==='function'?'':'')}catch(_){}
   const ph=document.querySelector('#main .page-h h1');
-  t.textContent=state.page==='dashboard'?'Mirror-HR':(ph?ph.textContent:state.page);
+  if(state.page==='dashboard'){if(t.dataset.h!=='1'){t.dataset.h='1';t.innerHTML='<svg viewBox="6 1 28 38" aria-hidden="true"><ellipse cx="20" cy="18" rx="12.5" ry="15" fill="rgba(255,255,255,.12)" stroke="#F2CF63" stroke-width="3"/><path d="M13.5 24l5-6 3.5 3.5 6-8" fill="none" stroke="#F2CF63" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 33v5" stroke="#F2CF63" stroke-width="3" stroke-linecap="round"/></svg><b>Mirror-HR<small>Grow with Clarity</small></b>'}return}
+  t.dataset.h='';t.innerHTML='<span class="tx"></span>';t.firstChild.textContent=state.page==='one'?'Mirror One':(ph?ph.textContent:state.page);
 }
 function more(){
   const sb=document.getElementById('sb');if(!sb)return;
@@ -140,7 +150,7 @@ function home(){
   const n=inboxN();
   const need=n?`<button class="card mhn" data-mhg="inbox"><b>${Lx('Needs your attention','आपका ध्यान चाहिए')}</b><span class="pill p-bad">${n}</span></button>`:'';
   const ms=mods();
-  const modT=ms.length?`<h4>${Lx('My modules','मेरे मॉड्यूल')}</h4><div class="t3">${ms.slice(0,6).map(p=>T(p,modI(p),esc(modL(p)))).join('')}${T('__menu',ico.more,Lx('All modules','सभी मॉड्यूल'),'all')}</div>`:'';
+  const modT=ms.length?`<h4>${Lx('My modules','मेरे मॉड्यूल')}</h4><div class="t3">${ms.slice(0,6).map(p=>T(p,modI(p),esc(modL(p)))).join('')}${T('one','M6 3h12l4 6-10 12L2 9zM2 9h20M12 21L8 9l4-6 4 6z','Mirror One','all')}</div>`:'';
   const my=[['leave',ico.leave,Lx('Apply leave','छुट्टी लगाएँ'),1],['attendance',ico.att,Lx('My attendance','मेरी हाज़िरी'),1],['payroll',ico.pay,Lx('My payslip','मेरी पे-स्लिप'),1],
     ...(ms.length?[]:[['myreq',ico.req,Lx('New request','नई माँग')],['myspace',ico.me,Lx('Employee 360','एम्प्लॉई 360')],['support',ico.help,Lx('Support','सहायता')]])].filter(x=>canV(x[0]));
   const forMe=my.length?`<h4>${Lx('For me','मेरे लिए')}</h4><div class="t3">${my.map(x=>T(x[3]&&canV('myspace')?'@'+x[0]:x[0],x[1],x[2])).join('')}</div>`:'';

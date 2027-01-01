@@ -103,7 +103,7 @@ try{Object.keys(RIGHTS).forEach(r=>{RIGHTS[r].one=r==='platform'?[]:['V']})}catc
 try{Object.assign(T.en,{one:'Mirror One'});Object.assign(T.hi,{one:'Mirror One'});const _ph=placeholder;placeholder=function(P){return P==='one'?'<div id="onePage"></div>':_ph.apply(this,arguments)}}catch(e){console.error('mirror one',e)}
 try{const _r=render;render=function(){hidePop();closeSw();if(state.page==='mywork'){state.page='one';state.msFrom=null}const r=_r.apply(this,arguments);try{const m=document.getElementById('main');
   /* the menu is drawn after the page, so the icons are filled in here, when the list of modules is known */
-  if(state.page==='one'){const d=m.querySelector('#onePage');if(d){d.outerHTML=page();bindPage();const tt=document.getElementById('mhrttl');if(tt)tt.textContent='Mirror One'}}
+  if(state.page==='one'){const d=m.querySelector('#onePage');if(d){d.outerHTML=page();bindPage()}}
   else if(ONE){const c=ONE.find(x=>x.pages.includes(state.page));if(c){
     /* the menu no longer lists the pages of a module: its own tabs show on top of the page */
     if(state.page!=='settings'){const P=state.page, ss=secs(P), ph=m.querySelector('.page-h');let t0=m.querySelector('.page-h + .tabs');
