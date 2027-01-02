@@ -19,6 +19,9 @@ public class TrackService extends Service implements LocationListener, SensorEve
     private static TrackService me;
     private boolean gpsOn = false, netOn = false, stepOn = false;
     private String shownMode = "";
+    private PowerManager.WakeLock wl;
+    private boolean sending = false;
+    private long lastUp = 0;
     private LocationManager lm;
     private SensorManager sm;
     private Handler h;
@@ -29,7 +32,11 @@ public class TrackService extends Service implements LocationListener, SensorEve
     static void startIfNeeded(Context c) {
         try {
             TrackService t = me;
-            if (running && t != null) { new Handler(Looper.getMainLooper()).post(t::startSensors); return; }
+            if (running && t != null) {
+                Runnable go = () -> { t.startSensors(); t.beat(); };
+                if (Looper.myLooper() == Looper.getMainLooper()) go.run(); else new Handler(Looper.getMainLooper()).post(go);
+                return;
+            }
             if (!TrackStore.inShift(c)) return;
             ContextCompat.startForegroundService(c, new Intent(c, TrackService.class));
         } catch (Exception e) { /* the phone may refuse a background start; the app or next alarm retries */ }
@@ -91,7 +98,12 @@ public class TrackService extends Service implements LocationListener, SensorEve
     }
 
     @Override public void onLocationChanged(Location l) {
-        if (l == null || l.getAccuracy() > 150) return;
+        if (!TrackStore.inShift(this)) { beat(); return; }   /* the shift is over: nothing more is saved */
+        if (l != null) save(l);
+        beat();
+    }
+    private void save(Location l) {
+        if (l.getAccuracy() > 150) return;
         int everyMin = TrackStore.p(this).getInt("every_min", 2), everyM = TrackStore.p(this).getInt("every_m", 50);
         long now = System.currentTimeMillis();
         if (lastSaved != null && now - lastSavedAt < everyMin * 60000L && l.distanceTo(lastSaved) < everyM) return;
@@ -111,19 +123,40 @@ public class TrackService extends Service implements LocationListener, SensorEve
     @Override public void onProviderDisabled(String p) { }
 
     private final Runnable tick = new Runnable() {
-        @Override public void run() {
-            new Thread(() -> {
-                upload(TrackService.this);
-                h.post(() -> {
-                    if (!TrackStore.inShift(TrackService.this)) { stopSelf(); return; }
+        @Override public void run() { beat(); h.postDelayed(this, UPLOAD_MS); }
+    };
+
+    /**
+     * Sends the saved points when 2 minutes have passed, and stops when the shift is over. Main thread only.
+     * The tick above stands still while the phone sleeps, so each new location and the 15-minute alarm call this too.
+     */
+    private void beat() {
+        if (!running || sending) return;
+        long now = SystemClock.elapsedRealtime();
+        if (TrackStore.inShift(this) && lastUp > 0 && now - lastUp < UPLOAD_MS - 5000) return;
+        sending = true; lastUp = now;
+        try {
+            if (wl == null) {
+                wl = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mirrorhr:track");
+                wl.setReferenceCounted(false);
+            }
+            wl.acquire(60000);   /* keeps the phone awake only for this one sending */
+        } catch (Exception e) { }
+        new Thread(() -> {
+            upload(TrackService.this);
+            h.post(() -> {
+                sending = false;
+                if (!TrackStore.inShift(TrackService.this)) stopSelf();
+                else {
                     startSensors();
                     if (!shownMode.equals(TrackStore.p(TrackService.this).getString("mode", "shift")))
                         try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(7001, note()); } catch (Exception e) { }
-                    h.postDelayed(tick, UPLOAD_MS);
-                });
-            }).start();
-        }
-    };
+                }
+                free();
+            });
+        }).start();
+    }
+    private void free() { try { if (wl != null && wl.isHeld()) wl.release(); } catch (Exception e) { } }
 
     /** Send saved points (and the phone's status) and read the settings back. Also used by the app. */
     static synchronized boolean upload(Context c) {
@@ -158,6 +191,7 @@ public class TrackService extends Service implements LocationListener, SensorEve
         try { if (lm != null) lm.removeUpdates(this); } catch (Exception e) { }
         try { if (sm != null) sm.unregisterListener(this); } catch (Exception e) { }
         if (h != null) h.removeCallbacksAndMessages(null);
+        free();
         super.onDestroy();
     }
 }
