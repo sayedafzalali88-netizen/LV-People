@@ -61,7 +61,7 @@ const css=`
  body.mhrph table.mhrc td::before{content:attr(data-l);color:var(--muted,#667);font-size:12px;text-align:left;flex:0 0 38%}
  body.mhrph table.mhrc td:empty{display:none}
  body.mhrph table.mhrc td:first-child{font-weight:700;font-size:15px;justify-content:flex-start}body.mhrph table.mhrc td:first-child::before{display:none}
- body.mhrph table.mhrc td:nth-child(n+5):not(:last-child){display:none}
+ body.mhrph table.mhrc td:nth-child(n+5):not(:last-child):not(.phs){display:none}
  body.mhrph .tools,body.mhrph .filters{display:none}body.mhrph .tools.mhropen,body.mhrph .filters.mhropen{display:flex;flex-wrap:wrap}
  .mhrflt{display:none}body.mhrph .mhrflt{display:inline-flex;margin:0 0 10px;border:1px solid var(--line,#ccd);background:var(--card,#fff);border-radius:10px;padding:10px 14px;font-weight:600;min-height:44px;align-items:center}
 }`;
