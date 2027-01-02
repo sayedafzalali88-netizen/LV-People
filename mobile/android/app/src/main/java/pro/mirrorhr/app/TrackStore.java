@@ -57,7 +57,9 @@ class TrackStore {
         e.putBoolean("on", r.optBoolean("on", false));
         e.putString("mode", r.optString("mode", "shift"));
         if (r.has("wins")) e.putString("wins", r.optJSONArray("wins").toString());
-        e.putString("off", r.optJSONArray("off") != null ? r.optJSONArray("off").toString() : "[]");
+        /* only the app knows the holidays and leave; the server's reply has no "off" and must not wipe them */
+        if (r.optJSONArray("off") != null) e.putString("off", r.optJSONArray("off").toString());
+        e.putString("cfg_day", istDayPad());
         e.putInt("every_min", Math.max(1, r.optInt("every_min", 2)));
         e.putInt("every_m", Math.max(10, r.optInt("every_m", 50)));
         e.apply();
