@@ -16,6 +16,9 @@ import java.net.*;
 /** Foreground service: records GPS + steps during the shift even with the app closed, uploads by itself. */
 public class TrackService extends Service implements LocationListener, SensorEventListener {
     static volatile boolean running = false;
+    private static TrackService me;
+    private boolean gpsOn = false, netOn = false, stepOn = false;
+    private String shownMode = "";
     private LocationManager lm;
     private SensorManager sm;
     private Handler h;
@@ -25,7 +28,9 @@ public class TrackService extends Service implements LocationListener, SensorEve
 
     static void startIfNeeded(Context c) {
         try {
-            if (running || !TrackStore.inShift(c)) return;
+            TrackService t = me;
+            if (running && t != null) { new Handler(Looper.getMainLooper()).post(t::startSensors); return; }
+            if (!TrackStore.inShift(c)) return;
             ContextCompat.startForegroundService(c, new Intent(c, TrackService.class));
         } catch (Exception e) { /* the phone may refuse a background start; the app or next alarm retries */ }
     }
@@ -36,11 +41,7 @@ public class TrackService extends Service implements LocationListener, SensorEve
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26)
             nm.createNotificationChannel(new NotificationChannel("mhr_track", "Tracking", NotificationManager.IMPORTANCE_LOW));
-        Notification n = new NotificationCompat.Builder(this, "mhr_track")
-                .setSmallIcon(getApplicationInfo().icon)
-                .setContentTitle("Mirror-HR · Tracking On")
-                .setContentText("Your location is recorded only during your shift. Only Admin can see it.")
-                .setOngoing(true).setPriority(NotificationCompat.PRIORITY_LOW).build();
+        Notification n = note();
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(7001, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
             else startForeground(7001, n);
@@ -48,6 +49,7 @@ public class TrackService extends Service implements LocationListener, SensorEve
         if (!TrackStore.inShift(this)) { stopSelf(); return START_NOT_STICKY; }
         if (!running) {
             running = true;
+            me = this;
             h = new Handler(Looper.getMainLooper());
             startSensors();
             h.postDelayed(tick, 20000);
@@ -55,21 +57,36 @@ public class TrackService extends Service implements LocationListener, SensorEve
         return START_STICKY;
     }
 
+    /** The text says what is true for this person: all day, or only during the shift. */
+    private Notification note() {
+        shownMode = TrackStore.p(this).getString("mode", "shift");
+        return new NotificationCompat.Builder(this, "mhr_track")
+                .setSmallIcon(getApplicationInfo().icon)
+                .setContentTitle("Mirror-HR · Tracking On")
+                .setContentText("24h".equals(shownMode) ? "Your location is recorded all day (24 hours). Only Admin can see it."
+                        : "Your location is recorded only during your shift. Only Admin can see it.")
+                .setOngoing(true).setOnlyAlertOnce(true).setPriority(NotificationCompat.PRIORITY_LOW).build();
+    }
+
+    /** Starts whatever is not running yet. Called again when the app is opened and on each upload, so a permission given later works without a restart. */
     private void startSensors() {
+        if (!running) return;
         try {
             if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-                lm = (LocationManager) getSystemService(LOCATION_SERVICE);
-                if (lm.isProviderEnabled(LocationManager.GPS_PROVIDER))
-                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000, 0, this, Looper.getMainLooper());
-                if (lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER))
-                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 60000, 0, this, Looper.getMainLooper());
+                if (lm == null) lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+                if (!gpsOn && lm.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000, 0, this, Looper.getMainLooper()); gpsOn = true;
+                }
+                if (!netOn && lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
+                    lm.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 60000, 0, this, Looper.getMainLooper()); netOn = true;
+                }
             }
         } catch (SecurityException e) { }
-        try {
+        if (!stepOn) try {
             sm = (SensorManager) getSystemService(SENSOR_SERVICE);
             Sensor s = sm.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
             boolean act = Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(this, Manifest.permission.ACTIVITY_RECOGNITION) == PackageManager.PERMISSION_GRANTED;
-            if (s != null && act) sm.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL);
+            if (s != null && act) stepOn = sm.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL);
         } catch (Exception e) { }
     }
 
@@ -99,6 +116,9 @@ public class TrackService extends Service implements LocationListener, SensorEve
                 upload(TrackService.this);
                 h.post(() -> {
                     if (!TrackStore.inShift(TrackService.this)) { stopSelf(); return; }
+                    startSensors();
+                    if (!shownMode.equals(TrackStore.p(TrackService.this).getString("mode", "shift")))
+                        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(7001, note()); } catch (Exception e) { }
                     h.postDelayed(tick, UPLOAD_MS);
                 });
             }).start();
@@ -134,7 +154,7 @@ public class TrackService extends Service implements LocationListener, SensorEve
     }
 
     @Override public void onDestroy() {
-        running = false;
+        running = false; me = null;
         try { if (lm != null) lm.removeUpdates(this); } catch (Exception e) { }
         try { if (sm != null) sm.unregisterListener(this); } catch (Exception e) { }
         if (h != null) h.removeCallbacksAndMessages(null);

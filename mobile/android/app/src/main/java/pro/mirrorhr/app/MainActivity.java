@@ -8,4 +8,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MhrTrackPlugin.class);
         super.onCreate(savedInstanceState);
     }
+    /** Also runs when a permission box closes: tracking picks up what was just allowed. */
+    @Override public void onResume() {
+        super.onResume();
+        TrackService.startIfNeeded(this);
+    }
 }
