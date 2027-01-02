@@ -9,26 +9,31 @@ const jget=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){re
 const rad=x=>x*Math.PI/180;
 const dist=(a,b)=>{const R=6371000,x=Math.sin(rad(b.lat-a.lat)/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(rad(b.lng-a.lng)/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 async function rpc(n,a){const r=await LIVE.sb.rpc(n,a||{});if(r.error)throw r.error;return r.data}
+/* the sites whose gate QR this person must scan (none = punch as before) */
+let CUR=null;const qrReq=()=>CUR&&CUR.qr&&CUR.qr.length?CUR.qr:null;
 async function getCfg(){
-  try{const c=await rpc('punch_my_cfg');localStorage.setItem(CFGK,JSON.stringify(c));return c}
-  catch(e){const c=jget(CFGK,null);if(c&&(navigator.onLine===false||/fetch|network/i.test(String(e.message))))return c;throw e}
+  try{const c=CUR=await rpc('punch_my_cfg');localStorage.setItem(CFGK,JSON.stringify(c));return c}
+  catch(e){const c=jget(CFGK,null);if(c&&(navigator.onLine===false||/fetch|network/i.test(String(e.message))))return CUR=c;throw e}
 }
 function pos(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej(new Error('nogps'));navigator.geolocation.getCurrentPosition(p=>res(p.coords),e=>rej(e),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
 const _gps=window.gpsModal;
 function legacy(kind){if(kind==='in'){if(typeof _gps==='function')_gps()}else{state.checkedOut=nowStr();toast(t('toast_out'));render()}}
 
-async function flow(kind){
-  if(!native()||!live())return legacy(kind);
+async function flow(kind,msg){
+  if(!live()||(!native()&&!qrReq()))return legacy(kind);
   if(LIVE.support){toast(L('Support login has no employee record. Punch with an employee login.','सपोर्ट लॉगिन का कोई कर्मचारी रिकॉर्ड नहीं है। कर्मचारी लॉगिन से पंच करें।'));return}
   if(kind==='in'&&window.TRKGATE&&!(await TRKGATE.check()))return;
   let cfg;try{cfg=await getCfg()}catch(e){return legacy(kind)}
   if(!cfg||!cfg.emp){toast(L('No employee is linked to this login','इस लॉगिन से कोई कर्मचारी नहीं जुड़ा'));return}
+  const sites=qrReq();let qr=null,noqr=false;
+  if(sites){const r=await siteQrScan(sites,kind,msg);if(!r)return;if(r.none)noqr=true;else qr=r.code}
   const needSelfie=!!cfg.selfie,br=cfg.branch;
   const o=document.createElement('div');o.className='mhroff-ov';o.style.zIndex=2147483050;
   o.innerHTML=`<div class="mhroff-card" style="max-width:360px"><h2>${kind==='in'?L('Punch In','पंच इन'):L('Punch Out','पंच आउट')}</h2>
    <div id="sp_loc" style="font-size:13px;margin-bottom:8px">📍 ${L('Getting your location…','आपकी लोकेशन ली जा रही है…')}</div>
    ${needSelfie?`<video id="sp_v" autoplay playsinline muted style="width:100%;border-radius:12px;background:#1b2a29;max-height:260px;object-fit:cover;transform:scaleX(-1)"></video>`:''}
    <div id="sp_rs" style="display:none"><input id="sp_r" placeholder="${L('Reason for punching from here','यहाँ से पंच का कारण')}" style="font-size:15px;letter-spacing:0;text-align:left"></div>
+   ${noqr?`<div style="background:#fff8e6;border:1px solid #ecd9a0;border-radius:10px;padding:8px;margin:6px 0;font-size:12.5px;text-align:left"><b style="color:#8a5a00">${L('Punch without the QR','QR के बिना पंच')}</b><br>${L('Write what happened to the sticker. It goes to your Reporting Manager, then HR, for approval.','स्टिकर का क्या हुआ, लिखें। यह मंज़ूरी के लिए रिपोर्टिंग मैनेजर, फिर HR को जाएगा।')}</div><input id="sp_nq" placeholder="${L('Reason','कारण')}" style="font-size:15px;letter-spacing:0;text-align:left">`:qr?`<div style="color:#11683f;font-weight:600;font-size:13px">✓ ${L('QR scanned','QR स्कैन हो गया')}</div>`:''}
    <div class="mhroff-err" id="sp_e"></div>
    <button id="sp_go" disabled>${needSelfie?L('Take selfie and Punch','सेल्फ़ी लें और पंच करें'):L('Punch','पंच करें')}</button><button id="sp_x" class="ghost">${L('Cancel','रद्द करें')}</button></div>`;
   document.body.appendChild(o);
@@ -37,7 +42,7 @@ async function flow(kind){
   $('#sp_x').onclick=close;
   const offline=navigator.onLine===false;
   let camOk=!needSelfie;
-  if(needSelfie){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});$('#sp_v').srcObject=stream;camOk=true}catch(e){$('#sp_e').textContent=L('Camera is off. Allow Camera for Mirror-HR in phone Settings › Apps.','कैमरा बंद है। फ़ोन Settings › Apps में Mirror-HR को Camera की अनुमति दें।')}}
+  if(needSelfie){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640}},audio:false});$('#sp_v').srcObject=stream;$('#sp_v').muted=true;$('#sp_v').play().catch(()=>{});camOk=true}catch(e){$('#sp_e').textContent=L('Camera is off. Allow Camera for Mirror-HR in phone Settings › Apps.','कैमरा बंद है। फ़ोन Settings › Apps में Mirror-HR को Camera की अनुमति दें।')}}
   try{coords=await pos();const here={lat:coords.latitude,lng:coords.longitude};
     $('#sp_loc').textContent='📍 '+L('Location captured','लोकेशन ली गई')}
   catch(e){gpsErr=e&&e.code===1?L('Location is not allowed. Allow Location for Mirror-HR in phone Settings › Apps.','लोकेशन की अनुमति नहीं है। फ़ोन Settings › Apps में Mirror-HR को Location की अनुमति दें।'):L('Could not get location. Turn on GPS and try again.','लोकेशन नहीं मिली। GPS चालू करके दोबारा कोशिश करें।');$('#sp_loc').innerHTML='<span style="color:#a12">📍 '+gpsErr+'</span>'}
@@ -57,7 +62,8 @@ async function flow(kind){
   $('#sp_go').onclick=async()=>{
     const btn=$('#sp_go');btn.disabled=true;$('#sp_e').textContent='';
     try{
-      const reason=($('#sp_r')&&$('#sp_r').value||'').trim();
+      const reason=($(noqr?'#sp_nq':'#sp_r')&&$(noqr?'#sp_nq':'#sp_r').value||'').trim();
+      if(noqr&&reason.length<3){$('#sp_e').textContent=L('Please write a reason','कृपया कारण लिखें');btn.disabled=false;return}
       if(ask&&!reason){$('#sp_e').textContent=L('Please write a reason','कृपया कारण लिखें');btn.disabled=false;return}
       let from=null,to=null,pname='';
       if(ask&&kind==='in'){pname=($('#sp_pn').value||'').trim();if(!pname){$('#sp_e').textContent=L('Write the place name','जगह का नाम लिखें');btn.disabled=false;return}
@@ -69,17 +75,22 @@ async function flow(kind){
         if(navigator.onLine!==false){const path=cfg.emp+'/'+Date.now()+'.jpg';const up=await LIVE.sb.storage.from('selfies').upload(path,blob,{contentType:'image/jpeg'});if(up.error)throw up.error;photo=photoDone=path}
       }
       const args={lat_:coords?coords.latitude:null,lng_:coords?coords.longitude:null,acc_:coords?coords.accuracy:null,photo:photo,reason:reason||null,offline:navigator.onLine===false};
+      if(qr)args.qr=qr;
       if(args.offline)args.ts=new Date().toISOString();
       if(ask&&kind==='in'&&coords&&window.PLOC&&navigator.onLine!==false)await window.PLOC.request({name:pname,lat:coords.latitude,lng:coords.longitude,from:from,to:to,reason:reason}),reqSent=true;
       window.__geoPunch=Date.now();
       const r=await rpc('punch_geo',args);
+      if(noqr&&r!=='offline'){if(window.PLOC&&PLOC.refresh)PLOC.refresh()}
       if(kind==='in')TODAY[me()]={in:nowStr(),src:'GPS selfie'};else state.checkedOut=nowStr();
-      close();toast(args.offline||r==='offline'?L('Saved. It will be sent when internet is back','सेव हुआ। इंटरनेट आने पर भेजा जाएगा'):(reqSent?L('Punched in. Your location request has gone to your Reporting Manager, then HR.','पंच हो गया। आपकी लोकेशन की माँग रिपोर्टिंग मैनेजर, फिर HR को भेज दी गई है।'):kind==='in'?t('toast_in'):t('toast_out')));render();
-    }catch(e){window.__geoPunch=0;const m=String(e.message||e);if(/^OUTSIDE/.test(m)){showAsk(m.replace(/^OUTSIDE:\s*/,''));$('#sp_e').textContent=''}else $('#sp_e').textContent=m;btn.disabled=false}
+      close();toast(args.offline||r==='offline'?L('Saved. It will be sent when internet is back','सेव हुआ। इंटरनेट आने पर भेजा जाएगा'):(noqr?L('Punched without the QR. It has gone to your Reporting Manager, then HR, for approval.','QR के बिना पंच हो गया। मंज़ूरी के लिए रिपोर्टिंग मैनेजर, फिर HR को भेज दिया है।'):reqSent?L('Punched in. Your location request has gone to your Reporting Manager, then HR.','पंच हो गया। आपकी लोकेशन की माँग रिपोर्टिंग मैनेजर, फिर HR को भेज दी गई है।'):kind==='in'?t('toast_in'):t('toast_out')));render();
+    }catch(e){window.__geoPunch=0;const m=String(e.message||e);
+      if(/^QRBAD|^QRNEEDED/.test(m)){close();try{await getCfg()}catch(x){}return flow(kind,/^QRBAD/.test(m)?L('That was not the QR of your site. Scan the one at your gate.','वह आपकी साइट का QR नहीं था। अपने गेट वाला स्कैन करें।'):'')}
+      const qf=/^QRFAR: You are (\d+) m from (.*?)\. Go/.exec(m);if(qf){$('#sp_e').textContent=L(`You are ${qf[1]} m from ${qf[2]}. Go to the site and punch again.`,`आप ${qf[2]} से ${qf[1]} मीटर दूर हैं। साइट पर जाकर दोबारा पंच करें।`);coords=await pos().catch(()=>coords);btn.disabled=false;return}
+      if(/^OUTSIDE/.test(m)){showAsk(m.replace(/^OUTSIDE:\s*/,''));$('#sp_e').textContent=''}else $('#sp_e').textContent=m;btn.disabled=false}
   };
 }
 window.gpsModal=gpsModal=function(){flow('in')};
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#co,[data-mh=out]');if(!b||!native()||!live())return;e.preventDefault();e.stopImmediatePropagation();flow('out')},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#co,[data-mh=out]');if(!b||!live()||(!native()&&!qrReq()))return;e.preventDefault();e.stopImmediatePropagation();flow('out')},true);
 
 /* ---- first login: explain and ask for Location and Camera ---- */
 async function askPerms(){
@@ -94,7 +105,7 @@ async function askPerms(){
     try{await pos()}catch(e){}
     try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});s.getTracks().forEach(t=>t.stop())}catch(e){}};
 }
-const w=setInterval(()=>{if(live()){clearInterval(w);setTimeout(askPerms,2500)}},3000);
+const w=setInterval(()=>{if(live()){clearInterval(w);setTimeout(askPerms,2500);if(!native()&&LIVE.profile.employee_id)getCfg().catch(()=>{})}},3000);
 
 /* ---- Core Setting: branch points, who needs a selfie, punch log ---- */
 const S={loaded:false,loading:false,err:'',cfg:{},branches:[],sel:{},log:null,logDate:'',q:'',fb:'',fd:'',fg:'',fs:''};
@@ -143,7 +154,7 @@ async function showLog(){
   const d=document.getElementById('splogd').value;S.logDate=d;const box=document.getElementById('splog');box.textContent='…';
   try{const rows=await rpc('punch_log',{d});
     const one=async(g,label)=>{if(!g)return '';let img='';if(g.photo){const u=await LIVE.sb.storage.from('selfies').createSignedUrl(g.photo,300);if(u.data)img=`<img src="${u.data.signedUrl}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;vertical-align:middle;margin-right:6px">`}
-      return `<div style="margin:4px 0">${img}<b>${label}</b> ${g.far?`<span class="pill p-bad">${g.dist} m</span>`:g.dist!=null?`<span class="pill p-ok">${g.dist} m</span>`:''} ${g.reason?esc(g.reason):''} ${g.nophoto?`<span class="pill p-warn">${L('No selfie','सेल्फ़ी नहीं')}</span>`:''} ${g.unapproved?`<span class="pill p-bad">${L('Location not approved','लोकेशन मंज़ूर नहीं')}</span>`:''} ${g.locreq?`<span class="pill p-ok">${L('Location request','लोकेशन रिक्वेस्ट')}</span>`:''} ${g.offline?`<span class="pill p-gray">${L('Offline','ऑफ़लाइन')}</span>`:''}</div>`};
+      return `<div style="margin:4px 0">${img}<b>${label}</b> ${g.far?`<span class="pill p-bad">${g.dist} m</span>`:g.dist!=null?`<span class="pill p-ok">${g.dist} m</span>`:''} ${g.reason?esc(g.reason):''} ${g.nophoto?`<span class="pill p-warn">${L('No selfie','सेल्फ़ी नहीं')}</span>`:''} ${g.unapproved?`<span class="pill p-bad">${L('Location not approved','लोकेशन मंज़ूर नहीं')}</span>`:''} ${g.qr?`<span class="pill ${g.qr==='ok'?'p-ok':'p-bad'}">${g.qr==='ok'?'QR ✓ '+esc(g.site||''):g.qr==='bad'?L('Wrong QR','ग़लत QR'):g.qr==='far'?L('QR, but far from the site','QR, पर साइट से दूर'):g.qr==='nogps'?L('QR, no GPS','QR, GPS नहीं'):L('Without QR','QR के बिना')}</span>`:''} ${g.locreq?`<span class="pill p-ok">${L('Location request','लोकेशन रिक्वेस्ट')}</span>`:''} ${g.offline?`<span class="pill p-gray">${L('Offline','ऑफ़लाइन')}</span>`:''}</div>`};
     let h='';for(const r of rows){h+=`<div style="border-top:1px solid var(--line);padding:8px 0"><b>${esc(r.name)}</b> <small>${r.in?new Date(r.in).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''} – ${r.out?new Date(r.out).toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}):''}</small>${await one(r.in_geo,L('In','इन'))}${await one(r.out_geo,L('Out','आउट'))}</div>`}
     box.innerHTML=h||`<small>${L('No selfie or location punches on this day.','इस दिन कोई सेल्फ़ी/लोकेशन पंच नहीं।')}</small>`;
   }catch(e){box.textContent=e.message}

@@ -112,7 +112,9 @@ const period=r=>r.use_branch?'':!r.vf?L('Permanent','हमेशा'):(r.vf===r
 window.PLOC={async request(o){
   const id=await rpc('punch_loc_request',{name_:o.name,lat_:o.lat,lng_:o.lng,from_:o.from||null,to_:o.to||null,reason_:o.reason||null});
   /* a load that was already running may have read the list before this request existed: wait for it, then reload and start the approval flow now */
-  try{for(let i=0;i<25&&P.loading;i++)await new Promise(r=>setTimeout(r,200));P.last=0;await load(true);startFlows();try{render()}catch(e){}}catch(e){}return id}};
+  try{for(let i=0;i<25&&P.loading;i++)await new Promise(r=>setTimeout(r,200));P.last=0;await load(true);startFlows();try{render()}catch(e){}}catch(e){}return id},
+/* the server itself made a request (a punch without the gate QR): start its approval */
+refresh(){P.last=0;return load(true)}};
 
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest&&ev.target.closest('[data-plgps],[data-pladd],[data-pladdo],[data-pladdx],[data-pldel],[data-pldelok],[data-pldelx]');if(!b)return;
