@@ -51,7 +51,7 @@ window.trkTab=function(){
   const rows=trkShown().map(e=>{const c=TRK.cfg[uu(e.id)]||{},on=!!c.on,b=(x,lab,yes)=>`<button class="btn ${yes?'btn-p':'btn-o'} btn-s" ${x}>${lab}</button>`;
     return `<tr data-trkq="${esc((e.name+' '+(e.code||'')).toLowerCase())}"><td><b>${esc(e.name)}</b> <small>${esc(e.code||'')}</small></td><td>${esc(nm('branches',e.branch)||'')}</td><td>${esc(nm('desigs',e.desig)||'')}</td>
      <td style="white-space:nowrap">${b(`data-trkset="${e.id}|1"`,L('On','चालू'),on)} <button class="btn ${on?'btn-o':'btn-p'} btn-s" ${on?'':'style="background:#c0392b;border-color:#c0392b"'} data-trkset="${e.id}|0">${L('Off','बंद')}</button></td>
-     <td style="white-space:nowrap">${on?b(`data-trkmode="${e.id}|shift"`,L('Shift hours','शिफ़्ट के घंटे'),c.mode!=='24h')+' '+b(`data-trkmode="${e.id}|24h"`,L('24 hours','24 घंटे'),c.mode==='24h'):'—'}</td>
+     <td style="white-space:nowrap">${on?L('Shift hours only','सिर्फ़ शिफ़्ट के घंटे'):'—'}</td>
      <td style="white-space:nowrap">${on?b(`data-trkblk="${e.id}|1"`,L('Yes','हाँ'),!!c.block)+' '+b(`data-trkblk="${e.id}|0"`,L('No','नहीं'),!c.block):'—'}</td></tr>`}).join('');
   const s=TRK.set;
   return `<div class="card" style="margin-bottom:12px"><b>${L('Who is tracked','किसे ट्रैक करना है')}</b>
@@ -124,12 +124,11 @@ async function dayReport(num,date){
 }
 const today=()=>new Date(Date.now()+19800000).toISOString().slice(0,10);
 document.addEventListener('click',async ev=>{
-  const t_=ev.target.closest&&ev.target.closest('[data-trkset],[data-trkmode],[data-trkblk],[data-trkallset],[data-trksel],[data-trkon],[data-trkoff],[data-trkall],[data-trksave],[data-trkvsave],[data-trklive],[data-trkday],[data-trkgo],[data-trkwho],[data-trkblock],[data-trkopen]');if(!t_)return;
+  const t_=ev.target.closest&&ev.target.closest('[data-trkset],[data-trkblk],[data-trkallset],[data-trksel],[data-trkon],[data-trkoff],[data-trkall],[data-trksave],[data-trkvsave],[data-trklive],[data-trkday],[data-trkgo],[data-trkwho],[data-trkblock],[data-trkopen]');if(!t_)return;
   const d=t_.dataset;
   try{
     const done=()=>{TRK.loaded=false;toast(L('Saved','सेव हुआ'));load()};
     if(d.trkset!==undefined){const [i,v]=d.trkset.split('|'),u=uu(+i);if(!u)return;await rpc('track_set',{emps:[u],on_:v==='1',mode_:'shift'});done();return}
-    if(d.trkmode!==undefined){const [i,m]=d.trkmode.split('|'),u=uu(+i);if(!u)return;await rpc('track_set',{emps:[u],on_:true,mode_:m});done();return}
     if(d.trkblk!==undefined){const [i,v]=d.trkblk.split('|'),u=uu(+i);if(!u)return;await rpc('track_set_block',{emps:[u],on_:v==='1'});done();return}
     if(d.trkallset!==undefined){const on=d.trkallset==='1',ids=trkShown().filter(e=>!!(TRK.cfg[uu(e.id)]||{}).on!==on).map(e=>uu(e.id));if(!ids.length){toast(L('Nothing to change','बदलने को कुछ नहीं'));return}
       await rpc('track_set',{emps:ids,on_:on,mode_:'shift'});done();return}
