@@ -31,6 +31,7 @@ async function pa(body){
 /* ---------- styles (the app's own colours and shapes) ---------- */
 {const st=document.createElement('style');st.textContent=`
 .ps-fab{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:35;display:flex;align-items:center;gap:8px;background:var(--teal);color:#fff;border-radius:28px;padding:11px 16px 11px 13px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(15,118,110,.35)}
+@media(min-width:761px){#main::after{content:'';display:block;height:56px}}
 .ps-fab:hover{background:var(--teal-d)}.ps-fab svg{width:20px;height:20px}
 .ps-win{position:fixed;right:calc(18px + env(safe-area-inset-right,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:36;width:390px;height:min(620px,calc(100vh - 36px));height:min(620px,calc(100dvh - 36px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden}
 .ps-head{background:var(--teal);color:#fff;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:10px}

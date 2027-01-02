@@ -35,6 +35,8 @@ const css=`
  #mhrbn button.on{color:#fff;background:none}#mhrbn button.on .pl{background:var(--bar-on,#F0CB5B);color:var(--bar-ont,#1F2A12)}
  #mhrbn .bdg{position:absolute;top:-2px;left:calc(50% + 6px);background:#c81e1e;color:#fff;border-radius:10px;font-size:10px;font-weight:700;padding:1px 5px}
  body.mhrph .ps-fab{bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+ /* the end of every page scrolls clear of the round HR Assistant button, so it never covers Submit / Save */
+ body.mhrph #main::after{content:'';display:block;height:72px}
  body.mhrph .ps-win{left:8px;right:8px;width:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));height:calc(100dvh - 170px)}
  #mhrmore{display:none}
  body.mhrph #mhrmore{display:block;margin:12px;padding:10px;border-top:1px solid rgba(255,255,255,.22);color:#E3F0EE}
