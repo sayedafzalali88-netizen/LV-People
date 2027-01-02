@@ -161,8 +161,10 @@ function home(){
   wrap.innerHTML=`<div style="font-size:12px;color:var(--muted)">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'short'})}</div><div style="font-size:22px;font-weight:700">${Lx('Hi','नमस्ते')}${nm?', '+nm:''}</div>
    <div class="card" style="margin:10px 0"><b>${Lx('Today','आज')}</b><div style="font-size:20px;font-weight:700;margin-top:4px">${st}</div></div>${btn}${window.puHomeBox?puHomeBox():''}${need}${team}${modT}${forMe}${extra}`;
   const det=document.createElement('details');det.innerHTML=`<summary>${Lx('More on this page','इस पेज पर और')}</summary>`;
+  /* the tracking line stays in sight at the top, not inside the closed part */
+  const trk=main.querySelector('#trkbar');if(trk)trk.remove();
   while(main.firstChild)det.appendChild(main.firstChild);
-  wrap.appendChild(det);main.appendChild(wrap);
+  wrap.appendChild(det);if(trk)main.appendChild(trk);main.appendChild(wrap);
   wrap.onclick=e=>{const b=e.target.closest('[data-mh],[data-mhg]');if(!b)return;
     if(b.dataset.mh==='in'){if(typeof gpsModal==='function')gpsModal()}
     else if(b.dataset.mh==='out'){state.checkedOut=nowStr();toast(t('toast_out'));render()}
