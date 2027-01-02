@@ -1,4 +1,5 @@
 -- Attendance QR of a client site. The code is never readable by an employee: no direct access to the table, only the functions below.
+-- Applied as migration site_attendance_qr (2 Jan 2027).
 create table public.site_qr(
   client_id uuid not null references public.clients(id) on delete cascade,
   cl bigint not null, site bigint not null,
