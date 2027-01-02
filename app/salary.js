@@ -8,10 +8,11 @@ const mode=()=>{try{return salDef().mode}catch(e){return 'level'}};
 Object.assign(state,{saltype:''});
 const chosenType=()=>mode()==='ctc'?'ctc':mode()==='level'?'level':(state.saltype||'level');
 
-/* an Inbox row can name the employee: "struct@12" opens the salary dialog of employee 12, "edit@12" opens the employee to choose the level */
-try{const _g=goTo;goTo=function(page,tab){const m=/^(struct|edit)@(\d+)$/.exec(tab||'');if(!m)return _g(page,tab);
+/* an Inbox row can name the employee: "struct@12" opens the salary dialog of employee 12, "stasg@12" the statutory dialog, "edit@12" opens the employee to choose the level */
+try{const _g=goTo;goTo=function(page,tab){const m=/^(struct|stasg|edit)@(\d+)$/.exec(tab||'');if(!m)return _g(page,tab);
   const id=+m[2], e=empById(id);if(!e||!e.id)return _g(page);
   if(m[1]==='edit'){if(!can('employees','V'))return toast(L('You do not have access to that page','उस पेज का आपको अधिकार नहीं'));state.page='employees';resetViews();state.view={type:'edit',id};return render()}
+  if(m[1]==='stasg'){_g(page,'stasg');if(can('payroll','E')&&!statPend(id))setTimeout(()=>{try{stasgModal(id)}catch(x){}},80);return}
   _g(page,'struct');state.ctcq=e.code;render();setTimeout(()=>{try{ctcModal(id)}catch(x){}},80)}}catch(e){console.warn('goTo hook',e)}
 
 /* the salary part of the Add employee form */
