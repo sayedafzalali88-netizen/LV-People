@@ -1,4 +1,5 @@
 -- The field officer of a site saves its GPS point (attendance QR and round checkpoints) with a photo; HR prints the sticker.
+-- Applied as migration site_gps_officer (2 Jan 2027).
 -- Also: guards, supervisors and officers can save their own Daily Surveillance entries (store SVR was refused by the server),
 -- and the selfies bucket is limited to the own company.
 alter table public.site_qr add column by_num integer, add column acc integer, add column photo text, add column taken_at timestamptz, add column retake boolean not null default false;
